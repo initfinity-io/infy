@@ -22,7 +22,7 @@ const { bundle, hash, diagnostics } = createBundle(flow, stdRegistry());
 console.log(hash, bundle?.declaration, diagnostics);
 ```
 
-The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

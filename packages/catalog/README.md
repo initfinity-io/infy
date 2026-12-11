@@ -16,7 +16,7 @@ if (result.ok) console.log(result.catalog.nodes.map((n) => n.typeKey));
 
 `data/catalog.de.json` has the German text.
 
-The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 
