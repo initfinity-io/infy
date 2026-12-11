@@ -2,6 +2,10 @@
 
 A typed client for the Initfinity cloud API (`/api/cli/v1`). The types are generated from the API's OpenAPI document (`openapi.json`, also served at `/api/cli/v1/openapi.json`), so a wrong path, a missing `If-Match` header or a misspelled body field is a compile error.
 
+```sh
+npm install @initfinity/client
+```
+
 ```ts
 import { createClient, ApiError } from '@initfinity/client';
 
@@ -26,3 +30,11 @@ try {
 - Works anywhere with `fetch` (Node 22+, browsers, Workers); pass your own with the `fetch` option.
 
 `openapi.json` and `src/schema.ts` are generated from the server's API description; do not edit them by hand. Tests fail if either file is stale.
+
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+
+## License
+
+Apache-2.0; see `LICENSE` and `NOTICE`.
+
+Initfinity is a trademark of Magos Holdings, LLC.

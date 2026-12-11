@@ -1,5 +1,8 @@
 # Initfinity CLI
 
+[![CI](https://github.com/initfinity-io/infy/actions/workflows/ci.yml/badge.svg)](https://github.com/initfinity-io/infy/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20FSL--1.1--ALv2-blue)](#licenses)
+
 The command line for [Initfinity](https://initfinity.io): run, test, check, format, diff and plan FDL flow files, search the node catalog, and give coding agents the same tools over MCP.
 
 ```sh
@@ -7,13 +10,31 @@ npx initfinity --help
 npm install -g initfinity      # installs `initfinity` and the short alias `infy`
 ```
 
-Start with the [command-line guide](docs/command-line.md): install, first flow, commands and permissions.
+Start with the [command-line guide](docs/command-line.md): install, first flow, commands and permissions. The [Initfinity docs](https://initfinity.io/docs) cover the app and the hosted service.
 
 On npm, `initfinity` is the command and the `@initfinity/*` packages are libraries for people who build on the flow format or write node packs. You do not need the libraries to use the command.
 
 The command sends no telemetry. It makes a network request only when you ask for one: signing in, a hosted command, a node reaching an address you allowed, `infy doctor` checking for a newer version (skip with `--offline`), or a project that sets `"catalog": "latest"`.
 
 Report problems and ideas in an issue, or send a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md), [CLA.md](CLA.md), [SECURITY.md](SECURITY.md), and the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## How the packages fit
+
+An arrow means "depends on". The command line bundles the packages it depends on, so `npm install -g initfinity` needs none of them separately. The diagram leaves out a few links to keep it readable.
+
+```mermaid
+flowchart TD
+  cli["initfinity (command line, language server, MCP)"]
+  vscode["VS Code extension"] -. runs .-> cli
+  cli --> toolchain & hostnode["host-node"] & nodesstd["nodes-std"] & fdl & plugin["plugin-sdk"] & client & catalog
+  toolchain --> runtime
+  hostnode --> runtime
+  nodesstd --> runtime
+  runtime --> nodeapi["node-api"]
+  runtime --> schema["flow-schema"]
+  fdl --> schema
+  sdk --> schema
+```
 
 | Path | npm | License | What it is |
 | --- | --- | --- | --- |

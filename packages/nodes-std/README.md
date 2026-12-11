@@ -6,9 +6,15 @@ The standard `std.*` nodes for the Initfinity flow runtime: data and text handli
 npm install @initfinity/nodes-std
 ```
 
+```js
+import { stdNodes, stdRegistry } from '@initfinity/nodes-std';
+
+console.log(stdNodes.length, 'nodes, for example', stdRegistry().keys().slice(0, 3));
+```
+
 `stdRegistry()` gives the compiler the node types and `stdImpls()` gives a host their implementations; `@initfinity/host-node` has a complete example. To browse the nodes, run `infy nodes list` with the command line installed.
 
-The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

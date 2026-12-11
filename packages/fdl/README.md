@@ -26,7 +26,7 @@ const text = writeFlowFdl(flow).text;                          // back to FDL
 const same = await decodeFlowFlob(await encodeFlowFlob(flow)); // through the binary form
 ```
 
-The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The FDL 1 and FLOB 1 formats are stable. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 
