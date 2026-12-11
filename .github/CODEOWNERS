@@ -1,0 +1,15 @@
+# Every change needs a maintainer's review. The later entries name the paths where that matters most,
+# so they keep an owner if the default is ever split up.
+*                      @initfinity-io/maintainers
+/.github/              @initfinity-io/maintainers
+/scripts/release/      @initfinity-io/maintainers
+/packages/runtime/     @initfinity-io/maintainers
+/packages/nodes-std/   @initfinity-io/maintainers
+/packages/host-node/   @initfinity-io/maintainers
+/packages/toolchain/   @initfinity-io/maintainers
+/LICENSE               @initfinity-io/maintainers
+/NOTICE                @initfinity-io/maintainers
+/CLA.md                @initfinity-io/maintainers
+/CLA-CORPORATE.md      @initfinity-io/maintainers
+/LICENSE-PLEDGE.md     @initfinity-io/maintainers
+/TRADEMARK.md          @initfinity-io/maintainers

@@ -3,3 +3,8 @@
 *.flob binary
 *.wasm binary
 *.png binary
+
+# Generated files: collapsed in diffs and left out of the language statistics.
+packages/catalog/data/catalog.json linguist-generated
+packages/client/src/schema.ts linguist-generated
+packages/flow-schema/flow.schema.json linguist-generated

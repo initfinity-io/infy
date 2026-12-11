@@ -30,7 +30,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
+    "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
     "test": "vitest run --passWithNoTests",
     "check-types": "tsc --noEmit"
   },
