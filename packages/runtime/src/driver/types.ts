@@ -29,7 +29,6 @@ export interface Invocation {
   /** Aborts on cancel, timeout or run end; a cooperative node stops when it fires. */
   signal: AbortSignal;
   effects: Effects;
-  /** `ctx.emit`: resolves once the reducer admits the wave. */
   /** Run state; reads taint what the node returns. */
   state: { get(key: string): Json | undefined; set(key: string, value: Json): void; node: { get(key: string): Json | undefined; set(key: string, value: Json): void } };
   blob: BlobStore;
@@ -40,6 +39,7 @@ export interface Invocation {
   log(level: string, message: string): void;
   /** Registers a best-effort cancel for an external call (`mcp`, `remote`); runs when the activation is aborted and its outcome is logged. */
   onCancel(kind: string, cancel: () => Promise<void> | void): void;
+  /** `ctx.emit`: resolves once the reducer admits the wave. */
   emit(outputs: { [port: string]: Json | undefined }): Promise<void>;
 }
 
