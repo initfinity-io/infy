@@ -24,7 +24,7 @@
     "./flow.schema.json": "./flow.schema.json"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
+    "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
     "generate": "node scripts/generate.mjs",
     "test": "vitest run",
     "check-types": "tsc --noEmit"
