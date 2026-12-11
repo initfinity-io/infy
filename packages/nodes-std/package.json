@@ -2,13 +2,27 @@
   "name": "@initfinity/nodes-std",
   "version": "0.1.0",
   "license": "FSL-1.1-ALv2",
+  "author": {
+    "name": "Magos Holdings, LLC",
+    "url": "https://initfinity.io"
+  },
   "description": "Headless standard nodes for the Initfinity flow runtime.",
+  "keywords": [
+    "initfinity",
+    "flows",
+    "nodes",
+    "standard-library",
+    "runtime"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/nodes-std"
   },
   "homepage": "https://initfinity.io",
+  "bugs": {
+    "url": "https://github.com/initfinity-io/infy/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -29,6 +43,7 @@
       "default": "./dist/index.js"
     }
   },
+  "sideEffects": false,
   "scripts": {
     "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
     "test": "vitest run --passWithNoTests",

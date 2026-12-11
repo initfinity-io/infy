@@ -2,13 +2,27 @@
   "name": "@initfinity/sdk",
   "version": "0.1.0",
   "license": "Apache-2.0",
+  "author": {
+    "name": "Magos Holdings, LLC",
+    "url": "https://initfinity.io"
+  },
   "description": "Typed builder that emits initfinity.flow/1. No network, no engine dependency.",
+  "keywords": [
+    "initfinity",
+    "flows",
+    "sdk",
+    "builder",
+    "typescript"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/sdk"
   },
   "homepage": "https://initfinity.io",
+  "bugs": {
+    "url": "https://github.com/initfinity-io/infy/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -29,6 +43,7 @@
       "default": "./dist/index.js"
     }
   },
+  "sideEffects": false,
   "scripts": {
     "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
     "test": "vitest run",

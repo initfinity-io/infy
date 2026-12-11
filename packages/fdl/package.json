@@ -2,13 +2,28 @@
   "name": "@initfinity/fdl",
   "version": "1.0.0",
   "license": "Apache-2.0",
+  "author": {
+    "name": "Magos Holdings, LLC",
+    "url": "https://initfinity.io"
+  },
   "description": "FDL 1 and FLOB 1: the text and binary forms of an initfinity.flow/1 flow. Reader, writer and formatter. No engine dependency.",
+  "keywords": [
+    "initfinity",
+    "flows",
+    "fdl",
+    "flob",
+    "parser",
+    "formatter"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/fdl"
   },
   "homepage": "https://initfinity.io",
+  "bugs": {
+    "url": "https://github.com/initfinity-io/infy/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -29,6 +44,7 @@
       "default": "./dist/index.js"
     }
   },
+  "sideEffects": false,
   "scripts": {
     "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
     "test": "vitest run",

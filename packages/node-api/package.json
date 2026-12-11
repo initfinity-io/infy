@@ -2,13 +2,27 @@
   "name": "@initfinity/node-api",
   "version": "0.1.0",
   "license": "Apache-2.0",
+  "author": {
+    "name": "Magos Holdings, LLC",
+    "url": "https://initfinity.io"
+  },
   "description": "defineNode, port and field builders, NodeError and the ctx types for Initfinity flow nodes.",
+  "keywords": [
+    "initfinity",
+    "flows",
+    "nodes",
+    "plugin",
+    "defineNode"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/node-api"
   },
   "homepage": "https://initfinity.io",
+  "bugs": {
+    "url": "https://github.com/initfinity-io/infy/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -18,10 +32,19 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist", "PACKS.md", "LICENSE", "NOTICE"],
+  "files": [
+    "dist",
+    "PACKS.md",
+    "LICENSE",
+    "NOTICE"
+  ],
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
+  "sideEffects": false,
   "scripts": {
     "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
     "test": "vitest run",

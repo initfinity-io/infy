@@ -4,6 +4,17 @@
   "license": "Apache-2.0",
   "private": true,
   "description": "Initfinity command line: command registry, argv layer and handlers. No engine dependency.",
+  "keywords": [
+    "initfinity",
+    "flows",
+    "cli",
+    "fdl",
+    "mcp",
+    "workflow"
+  ],
+  "bugs": {
+    "url": "https://github.com/initfinity-io/infy/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
