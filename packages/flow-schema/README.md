@@ -20,7 +20,7 @@ const { flow, diagnostics } = validateFlow({
 
 The JSON Schema is exported as `@initfinity/flow-schema/flow.schema.json` for editors and other languages.
 
-The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

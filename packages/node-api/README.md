@@ -21,7 +21,7 @@ export default defineNode({
 
 A node reaches the network, files or credentials only through `ctx`, and only when it declares them in `needs`. The pack format and registry protocol are in `PACKS.md`, which ships with this package.
 
-The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

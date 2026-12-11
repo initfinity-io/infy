@@ -35,7 +35,7 @@ console.log(result.status, result.state.outputs['s.out']); // succeeded 5
 
 Nothing is granted unless `permissions` says so.
 
-The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

@@ -3,12 +3,32 @@
 The Initfinity flow runtime: compiles an `initfinity.flow/1` flow into a plan, runs it with a pure scheduler and a driver that performs the side effects, and records traces.
 
 ```sh
-npm install @initfinity/runtime
+npm install @initfinity/runtime @initfinity/nodes-std @initfinity/host-node
 ```
 
-`compile(flow, registry, host)` returns a `plan` and `diagnostics`. Running a plan needs a host; on Node use `@initfinity/host-node`, whose README has a complete example. To only run flows, install the command line instead: `npm install -g initfinity`.
+```js
+import { compile } from '@initfinity/runtime';
+import { stdImpls, stdRegistry } from '@initfinity/nodes-std';
+import { createNodeHost } from '@initfinity/host-node';
 
-The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+const flow = {
+  format: 'initfinity.flow/1',
+  id: 'hello',
+  name: 'Hello',
+  nodes: [{ id: 'a', type: 'std.const', version: 1, config: { value: 'hello' } }],
+  edges: [],
+};
+
+const host = createNodeHost({ nodes: stdImpls(), permissions: { net: false, fs: false, env: false, exec: false, code: true, secrets: false, caps: [] } });
+const { plan, diagnostics } = compile(flow, stdRegistry(), host.info);
+host.dispose();
+
+console.log(plan ? 'compiled' : 'failed', diagnostics);
+```
+
+`compile(flow, registry, host)` returns a `plan` and `diagnostics`. Running a plan needs a host; on Node use `@initfinity/host-node`, whose README shows how to run it. To only run flows, install the command line instead: `npm install -g initfinity`.
+
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 
