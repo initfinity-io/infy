@@ -9,6 +9,11 @@
     "build": "pnpm -r run build",
     "check-types": "pnpm -r run check-types",
     "test": "node --test \"scripts/**/*.test.mjs\" && pnpm -r run test",
+    "check:packages": "node scripts/release/pack-for-check.mjs",
     "guard:public": "node scripts/guards/public-packages.mjs --tarball"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "publint": "^0.3.25"
   }
 }
