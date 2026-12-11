@@ -1,13 +1,14 @@
 # License pledge
 
-Magos Holdings, LLC ("we") publishes Initfinity under two licenses, and makes these commitments so you can build on it with confidence.
+Magos Holdings, LLC ("we") publishes Initfinity under the licenses below. This pledge says how we intend to treat them, so you can build on Initfinity with confidence.
 
-1. **The contracts stay Apache-2.0.** `@initfinity/node-api`, `@initfinity/flow-schema`, the pack format and registry protocol (`PACKS.md`), the flow format, and the command-line tool's own code are licensed under Apache-2.0. We will not relicense a released version of them under more restrictive terms. The `initfinity` package and binaries also contain the runtime described below, so as a whole they are `Apache-2.0 AND FSL-1.1-ALv2`.
-2. **The runtime is source-available and converts.** `@initfinity/runtime`, `@initfinity/nodes-std`, `@initfinity/host-node` and `@initfinity/toolchain` are licensed under the Functional Source License, Version 1.1, Apache 2.0 Future License (FSL-1.1-ALv2). Each release becomes available under Apache-2.0 on the second anniversary of the date we first make it available. We will not change that conversion.
-3. **No tightening.** We will not change the FSL terms of a released version to be more restrictive, and we will not remove a permitted use that exists today. A future release may use a different license only if the change does not take away rights you already have in earlier releases.
-4. **What the FSL allows.** You may use, copy, modify and redistribute the runtime for any purpose except a Competing Use: offering a commercial product or service that substitutes for Initfinity or offers substantially similar functionality. Internal use, CI, agents, consulting, research, education and building your own products on the runtime are permitted.
-5. **Plain words.** We call the runtime "source-available" or "Fair Source", not "open source". Apache-2.0 components are open source.
-6. **Trademarks are separate.** Licenses do not grant rights to our names and marks. See `TRADEMARK.md`.
-7. **Changing this pledge.** We will change this pledge only through the public RFC process (`RFC-PROCESS.md`), with at least 90 days of notice, and never retroactively for releases already published.
+1. **The contracts stay Apache-2.0.** `@initfinity/node-api`, `@initfinity/flow-schema`, the pack format and registry protocol (`PACKS.md`), and the flow format are licensed under Apache-2.0. We intend to keep future versions of them under Apache-2.0 too.
+2. **The command line is Apache-2.0, with other parts inside.** The command-line tool's own code is licensed under Apache-2.0. The `initfinity` package and binaries also contain the runtime (FSL-1.1-ALv2) and the catalog data (Initfinity Catalog Data License).
+3. **The runtime is source-available and converts.** `@initfinity/runtime`, `@initfinity/nodes-std`, `@initfinity/host-node`, and `@initfinity/toolchain` are licensed under the Functional Source License, Version 1.1, Apache 2.0 Future License (FSL-1.1-ALv2). Each release becomes available under Apache-2.0 on the second anniversary of the date we first make it available. The license grants this irrevocably.
+4. **What the FSL allows.** You may use, copy, modify, and redistribute the runtime for any purpose except a Competing Use: making it available to others in a commercial product or service that substitutes for it, substitutes for another product or service we offer using it, or offers the same or substantially similar functionality. Internal use, non-commercial education and research, and professional services for others who use it under the license are all permitted. You can build your own products on it, as long as they are not a Competing Use.
+5. **Released versions stay as released.** We will not try to withdraw or tighten the license of a version we have already published. Future versions of the command line or the runtime may be licensed differently.
+6. **Plain words.** We call the runtime "source-available" or "Fair Source", not "open source". Apache-2.0 components are open source.
+7. **Trademarks are separate.** Licenses do not grant rights to our names and marks. See `TRADEMARK.md`.
+8. **Changing this pledge.** We intend to change this pledge only through the public RFC process (`RFC-PROCESS.md`), with at least 90 days of notice.
 
-This pledge is a statement of intent and does not modify the license texts. Where they differ, the license text of the release you use controls.
+This pledge is a statement of intent. It is not a contract, it creates no enforceable rights, and it does not change any license or agreement. What binds us and you is the license of the release you use.

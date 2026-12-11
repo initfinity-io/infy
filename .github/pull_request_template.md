@@ -6,6 +6,6 @@
 
 - [ ] Tests cover the change, and `pnpm test` passes.
 - [ ] Docs are updated if behavior changed.
-- [ ] Commits are signed off (`git commit -s`), per the [DCO](../DCO.md).
+- [ ] If an AI tool generated a substantial part of this change, I said so above.
 
 Security problem? Do not post it here; see [SECURITY.md](../SECURITY.md).

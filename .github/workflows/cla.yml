@@ -23,7 +23,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           path-to-document: https://github.com/initfinity-io/infy/blob/main/CLA.md
-          path-to-signatures: signatures/cla.json
+          # One folder per agreement version, so a signature always says which text was accepted.
+          path-to-signatures: signatures/v1/cla.json
           branch: cla-signatures
-          allowlist: dependabot[bot],github-actions[bot]
+          # The maintainers' accounts are covered by their assignment to Magos.
+          allowlist: dependabot[bot],github-actions[bot],Universal-Syntax-LLC,mathiscode,magos-holdings
           lock-pullrequest-aftermerge: true
