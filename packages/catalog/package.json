@@ -2,13 +2,27 @@
   "name": "@initfinity/catalog",
   "version": "0.1.0",
   "license": "Apache-2.0",
+  "author": {
+    "name": "Magos Holdings, LLC",
+    "url": "https://initfinity.io"
+  },
   "description": "Generated node catalog (metadata only) and its schema. No engine code.",
+  "keywords": [
+    "initfinity",
+    "flows",
+    "catalog",
+    "nodes",
+    "metadata"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/catalog"
   },
   "homepage": "https://initfinity.io",
+  "bugs": {
+    "url": "https://github.com/initfinity-io/infy/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -33,6 +47,7 @@
     "./package.json": "./package.json",
     "./data/*": "./data/*"
   },
+  "sideEffects": false,
   "scripts": {
     "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
     "test": "vitest run",

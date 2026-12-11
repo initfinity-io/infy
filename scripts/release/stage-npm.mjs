@@ -40,6 +40,7 @@ const pkg = {
   engines: { node: '>=22' },
   repository: { type: 'git', url: 'git+https://github.com/initfinity-io/infy.git' },
   homepage: 'https://initfinity.io',
+  bugs: { url: 'https://github.com/initfinity-io/infy/issues' },
   keywords: ['initfinity', 'flows', 'fdl', 'cli', 'mcp', 'workflow'],
   publishConfig: { access: 'public' },
 };

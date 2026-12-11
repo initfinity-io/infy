@@ -2,6 +2,13 @@
   "name": "initfinity-vscode",
   "displayName": "Initfinity",
   "description": "FDL flow files: syntax highlighting, diagnostics, completion, hover, outline, formatting, quick-fixes, references and rename, CodeLens, a graph view and a read-only .flob viewer, powered by `initfinity lsp`.",
+  "keywords": [
+    "initfinity",
+    "flows",
+    "vscode",
+    "fdl",
+    "language-server"
+  ],
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
@@ -127,5 +134,8 @@
     "url": "https://github.com/initfinity-io/infy.git",
     "directory": "packages/vscode"
   },
-  "homepage": "https://initfinity.io"
+  "homepage": "https://initfinity.io",
+  "bugs": {
+    "url": "https://github.com/initfinity-io/infy/issues"
+  }
 }

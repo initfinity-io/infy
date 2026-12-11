@@ -2,13 +2,27 @@
   "name": "@initfinity/runtime",
   "version": "0.1.0",
   "license": "FSL-1.1-ALv2",
+  "author": {
+    "name": "Magos Holdings, LLC",
+    "url": "https://initfinity.io"
+  },
   "description": "Initfinity flow runtime: compile, reducer, driver and traces.",
+  "keywords": [
+    "initfinity",
+    "flows",
+    "runtime",
+    "workflow-engine",
+    "automation"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/runtime"
   },
   "homepage": "https://initfinity.io",
+  "bugs": {
+    "url": "https://github.com/initfinity-io/infy/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -18,9 +32,30 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist", "LICENSE", "NOTICE"],
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "scripts": { "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist", "test": "vitest run --passWithNoTests", "check-types": "tsc --noEmit" },
-  "dependencies": { "@initfinity/flow-schema": "workspace:*", "@initfinity/node-api": "workspace:*" },
-  "devDependencies": { "@types/node": "^22.20.7", "typescript": "^5.9.3", "vitest": "^5.1.2" }
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
+    "test": "vitest run --passWithNoTests",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@initfinity/flow-schema": "workspace:*",
+    "@initfinity/node-api": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
 }

@@ -2,13 +2,27 @@
   "name": "@initfinity/host-node",
   "version": "0.1.0",
   "license": "FSL-1.1-ALv2",
+  "author": {
+    "name": "Magos Holdings, LLC",
+    "url": "https://initfinity.io"
+  },
   "description": "Node host for the Initfinity flow runtime.",
+  "keywords": [
+    "initfinity",
+    "flows",
+    "runtime",
+    "node",
+    "sandbox"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/host-node"
   },
   "homepage": "https://initfinity.io",
+  "bugs": {
+    "url": "https://github.com/initfinity-io/infy/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -33,6 +47,9 @@
       "default": "./dist/portable.js"
     }
   },
+  "sideEffects": [
+    "./dist/worker-entry.js"
+  ],
   "scripts": {
     "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
     "pretest": "pnpm run build",
