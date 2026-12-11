@@ -110,11 +110,6 @@ function describeTool(command: AnyCommand, tool: ReturnType<Registry['toMcpTools
   return { ...out, description: `${out.description}.${needs}${sure}`.replace('..', '.'), inputSchema: schema };
 }
 
-/**
- * A small MCP server core: `handle` takes one JSON-RPC message and returns the response (or undefined for
- * notifications). It never prompts; confirmation always resolves to "no", and write tools are those the
- * registry marks as `write`.
- */
 /** Prompts a client can offer as slash commands. Arguments are user text; the prompt quotes them as data. */
 const PROMPTS = [
   {
@@ -144,6 +139,11 @@ const PROMPTS = [
   },
 ] as const;
 
+/**
+ * A small MCP server core: `handle` takes one JSON-RPC message and returns the response (or undefined for
+ * notifications). It never prompts; confirmation always resolves to "no", and write tools are those the
+ * registry marks as `write`.
+ */
 export function createMcpHandler(
   registry: Registry,
   ctx: CommandContext,

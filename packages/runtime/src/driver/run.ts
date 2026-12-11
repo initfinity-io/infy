@@ -26,7 +26,6 @@ interface Live {
 
 const err = (slug: string, message: string, code = SLUG_CODES[slug] ?? 'IF2001'): ErrorInfo => ({ slug, code, message });
 
-/** Starts a run: feeds the reducer, executes its Invoke commands on the host, keeps timers and the log. */
 /** The prompt a person sees: credential handles and known secret values removed, with a hash of what remains. */
 function promptOf(kind: string, data: Json, secrets: readonly string[]): Json {
   const clean = (v: Json): Json => {
@@ -39,6 +38,7 @@ function promptOf(kind: string, data: Json, secrets: readonly string[]): Json {
   return { ...body, promptHash: hashJson(body) };
 }
 
+/** Starts a run: feeds the reducer, executes its Invoke commands on the host, keeps timers and the log. */
 export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHandle {
   const runId = host.runId ?? 'run';
   const clock = host.clock;

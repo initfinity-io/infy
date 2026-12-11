@@ -50,8 +50,11 @@ export interface HostCoreOptions {
 export interface NodeHost {
   host: Host;
   info: HostInfo;
-  /** A host bound to one plan, so nodes can reach its `mcpServers`. `runFlow` uses it. */
-  /** `revealed` collects the values of credentials nodes read with `ctx.reveal`; pass it as the run's `secrets` so they are removed from the trace and prompts. */
+  /**
+   * A host bound to one plan, so nodes can reach its `mcpServers`. `runFlow` uses it. `revealed` collects the
+   * values of credentials nodes read with `ctx.reveal`; pass it as the run's `secrets` so they are removed from
+   * the trace and prompts.
+   */
   forPlan(plan: Plan, runId?: string, revealed?: string[]): Host & { dispose(): void };
   /** Ends the sandbox of `host`. */
   dispose(): void;
@@ -93,7 +96,6 @@ export function createHost(o: HostCoreOptions): NodeHost {
   const impls = o.nodes;
   const executors = [...new Set(Object.values(impls).map((i) => i.executor))];
 
-  /** Guarded, credentialed, recorded fetch for one activation. */
   /** The `mcp` capability for one activation: approval, pin check and the call are one recorded effect of kind `mcp`. */
   function mcpFor(inv: Invocation, plan: Plan | undefined): { call(server: string, tool: string, args: Json): Promise<McpResult> } {
     return {
@@ -173,6 +175,7 @@ export function createHost(o: HostCoreOptions): NodeHost {
     };
   }
 
+  /** Guarded, credentialed, recorded fetch for one activation. */
   function fetchFor(inv: Invocation): (url: string, init?: FetchInit) => Promise<FetchResponse> {
     const hosts = inv.node.node.needs?.net ?? [];
     return async (url, init) => {

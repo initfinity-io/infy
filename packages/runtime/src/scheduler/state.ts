@@ -4,10 +4,10 @@ import type { ErrorInfo, Json, RunStatus } from '../events/index.js';
 import type { Plan } from '../plan/index.js';
 import { DEFAULT_LIMITS, type Limits } from './limits.js';
 
-/** What an edge holds once its source settles. */
 /** Source labels a value carries and the node path that carried them. */
 export interface Taint { labels: string[]; path: string[] }
 
+/** What an edge holds once its source settles. */
 export type Delivery = { skip: true } | { skip?: false; value: Json; taint?: Taint };
 
 export type ActStatus = 'pending' | 'running' | 'sleeping' | 'suspended' | 'canceled' | 'completed' | 'failed' | 'skipped';
