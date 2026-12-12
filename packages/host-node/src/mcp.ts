@@ -33,12 +33,13 @@ export function schemaHash(t: McpTool): string {
 
 /** Lists each declared server's tools and returns the pins to store with the approval (`infy approve`). */
 export async function pinTools(plan: Plan, connect: McpOptions['connect']): Promise<{ [server: string]: { [tool: string]: string } }> {
-  const pins: { [server: string]: { [tool: string]: string } } = {};
+  // No prototype, so a server or tool named `__proto__` is an ordinary key.
+  const pins: { [server: string]: { [tool: string]: string } } = Object.create(null);
   for (const d of plan.declaration.mcp) {
     const client = await connect(plan.mcpServers![d.server]!, d.server);
     try {
       const listed = await client.listTools();
-      pins[d.server] = {};
+      pins[d.server] = Object.create(null) as { [tool: string]: string };
       for (const { name } of d.tools) {
         const t = listed.find((x) => x.name === name);
         if (!t) throw new McpError('mcp-tool-not-found', `The server ${d.server} has no tool ${name}.`);

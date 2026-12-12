@@ -107,7 +107,7 @@ function describeTool(command: AnyCommand, tool: ReturnType<Registry['toMcpTools
   }
   const needs = command.scopes.length ? ` Needs the ${command.scopes.join(' and ')} scope.` : '';
   const sure = CONFIRM_FIRST.has(name) ? ' Requires confirm: true.' : '';
-  return { ...out, description: `${out.description}.${needs}${sure}`.replace('..', '.'), inputSchema: schema };
+  return { ...out, description: `${out.description}.${needs}${sure}`.replaceAll('..', '.'), inputSchema: schema };
 }
 
 /** Prompts a client can offer as slash commands. Arguments are user text; the prompt quotes them as data. */

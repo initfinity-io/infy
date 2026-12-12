@@ -21,7 +21,7 @@ test('every regex in the grammar compiles and rules referenced by include exist'
     if (Array.isArray(o)) return o.forEach(walk);
     if (!o || typeof o !== 'object') return;
     for (const [k, v] of Object.entries(o)) {
-      if (['match', 'begin', 'end'].includes(k)) new RegExp(v.replace(/\(\?<!/g, '(?<!'));
+      if (['match', 'begin', 'end'].includes(k)) new RegExp(v);
       if (k === 'include') assert.ok(g.repository[v.slice(1)], `missing rule ${v}`);
       walk(v);
     }

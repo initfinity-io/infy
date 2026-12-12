@@ -13,7 +13,7 @@ const flowOf = (text: string) => parseFlowFdl(text).flow as { nodes: Array<{ id:
 describe('merging flow/1 files', () => {
   it('edits to different nodes and fields both land; adding a node and an edge merges', async () => {
     const ours = BASE.replace('value=1', 'value=10');
-    const theirs = BASE.replace('op=add', 'op=mul') + 'c(std.const) value=9\nc.out -> s.b\n'.replace('s.b', 's.b');
+    const theirs = BASE.replace('op=add', 'op=mul') + 'c(std.const) value=9\nc.out -> s.b\n';
     const r = await mergeFlowFilesV1({ kind: 'fdl', base: BASE, ours, theirs });
     expect(r.status).toBe('merged');
     const f = flowOf((r as { text: string }).text);

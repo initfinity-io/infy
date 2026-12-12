@@ -59,7 +59,7 @@ describe('dev', () => {
       expect(run.trace.map((t: { nodeId: string }) => t.nodeId)).toContain('s');
       const page = await (await get('/')).text();
       expect(page).toContain('data-trace');
-      expect(() => new Function(/<script>([\s\S]*)<\/script>/.exec(page)![1]!)).not.toThrow();
+      expect(() => new Function(/<script>([\s\S]*)<\/script>/i.exec(page)![1]!)).not.toThrow();
       expect((await post('/api/fire/nope', {})).status).toBe(404);
       expect((await get('/api/runs/zzz')).status).toBe(404);
     });

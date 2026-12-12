@@ -273,7 +273,7 @@ describe('self-update command', () => {
     const seen: string[] = [];
     const r = await registry.run(['self-update', '--check'], withNet({ tags: { latest: '9.9.9' }, files: release().files, seen }));
     expect(data(r)).toMatchObject({ channel: 'binary', updateAvailable: true, action: 'none', command: 'initfinity self-update' });
-    expect(seen.every((u) => u.includes('registry.npmjs.org'))).toBe(true);
+    expect(seen.every((u) => new URL(u).hostname === 'registry.npmjs.org')).toBe(true);
   });
   it('replaces a binary install with a verified download', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'infy-upgrade-'));

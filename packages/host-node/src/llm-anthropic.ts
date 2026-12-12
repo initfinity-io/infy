@@ -3,6 +3,7 @@
 import { NodeError } from '@initfinity/node-api';
 import type { LlmMessage, LlmProvider, LlmRequest, LlmResult } from './llm.js';
 import { guardedFetch } from './mcp-client.js';
+import { trimTrailingSlashes } from './url.js';
 import type { OpenAiCompatibleOptions } from './llm-openai.js';
 
 export interface AnthropicOptions extends Omit<OpenAiCompatibleOptions, 'baseUrl'> {
@@ -37,7 +38,7 @@ export function anthropicTurns(messages: LlmMessage[]): Array<{ role: 'user' | '
  */
 export function anthropicMessages(o: AnthropicOptions = {}): LlmProvider {
   const f = o.fetch ?? guardedFetch(o);
-  const url = `${(o.baseUrl ?? 'https://api.anthropic.com').replace(/\/+$/, '')}/v1/messages`;
+  const url = `${trimTrailingSlashes(o.baseUrl ?? 'https://api.anthropic.com')}/v1/messages`;
   return {
     async complete(req: LlmRequest): Promise<LlmResult> {
       const key = typeof o.apiKey === 'function' ? o.apiKey() : o.apiKey;
