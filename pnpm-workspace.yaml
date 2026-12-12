@@ -6,6 +6,10 @@ allowBuilds:
   cbor-extract: false
 
 # pnpm reads these from this file only, not from .npmrc.
-# Wait 14 days before installing a newly published version, and allow no git or tarball sub-dependencies.
-minimumReleaseAge: 20160
+# Wait 7 days before installing a newly published version, and allow no git or tarball sub-dependencies.
+minimumReleaseAge: 10080
 blockExoticSubdeps: true
+
+# The MCP SDK pins an older cross-spawn with known advisories (GHSA-w3gc-668g-rf8f and others); take the patched 7.1 line.
+overrides:
+  cross-spawn: ^7.1.2
