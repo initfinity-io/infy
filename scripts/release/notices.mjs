@@ -47,7 +47,7 @@ function licenseOf(dir, pkg) {
   // The package ships no license file: only a plain MIT declaration can be reconstructed from the manifest.
   const author = typeof pkg.author === 'string' ? pkg.author : pkg.author?.name;
   if (pkg.license !== 'MIT' || !author) throw new Error(`No license text for ${pkg.name}@${pkg.version} (${pkg.license ?? 'undeclared'})`);
-  return [`MIT License\n\nCopyright (c) ${author.replace(/\s*<[^>]*>/g, '').trim()}\n\n${PERMISSION}`, ...found].join('\n\n');
+  return [`MIT License\n\nCopyright (c) ${author.split('<')[0].trim()}\n\n${PERMISSION}`, ...found].join('\n\n');
 }
 
 /** The notices document for the given package folders; `product` names what they are included in. */

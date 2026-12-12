@@ -3,6 +3,7 @@
 import { NodeError } from '@initfinity/node-api';
 import type { LlmMessage, LlmProvider, LlmRequest, LlmResult, LlmToolCall } from './llm.js';
 import { guardedFetch, type McpClientOptions } from './mcp-client.js';
+import { trimTrailingSlashes } from './url.js';
 
 export interface OpenAiCompatibleOptions extends Pick<McpClientOptions, 'allowPrivate' | 'resolve'> {
   /** API root, such as `https://api.example.com/v1` or a local `http://localhost:11434/v1`. */
@@ -41,7 +42,7 @@ export function openAiToolCalls(raw: unknown): LlmToolCall[] {
  */
 export function openAiCompatible(o: OpenAiCompatibleOptions): LlmProvider {
   const f = o.fetch ?? guardedFetch(o);
-  const url = `${o.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  const url = `${trimTrailingSlashes(o.baseUrl)}/chat/completions`;
   return {
     async complete(req: LlmRequest): Promise<LlmResult> {
       const key = typeof o.apiKey === 'function' ? o.apiKey() : o.apiKey;

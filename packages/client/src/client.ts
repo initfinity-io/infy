@@ -112,7 +112,7 @@ export function createClient(opts: ClientOptions): Client {
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 
   async function once(method: string, path: string, o: Loose, extraHeaders: Record<string, string>): Promise<ApiResponse<unknown>> {
-    const filled = path.replace(/\{([^}]+)\}/g, (_, name: string) => {
+    const filled = path.replace(/\{([^{}]+)\}/g, (_, name: string) => {
       const v = o.params?.path?.[name];
       if (v === undefined || v === null) throw new TypeError(`Missing path parameter ${name} for ${path}`);
       return encodeURIComponent(String(v));

@@ -44,7 +44,7 @@ const edges = new Map();
 const walk = (link) => {
   const dir = realpathSync(link); // pnpm links packages; resolve siblings from the real folder
   const pkg = readPkg(dir);
-  const ref = `pkg:npm/${pkg.name.replace('@', '%40')}@${pkg.version}`;
+  const ref = `pkg:npm/${pkg.name.replace(/^@/, '%40')}@${pkg.version}`;
   if (components.has(ref)) return ref;
   components.set(ref, {
     type: 'library',

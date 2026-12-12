@@ -3,6 +3,7 @@
 import type { Json } from '@initfinity/node-api';
 import { sha256Hex } from '@initfinity/runtime';
 import { guardedFetch, type McpClientOptions } from './mcp-client.js';
+import { trimTrailingSlashes } from './url.js';
 import { RemoteError, type RemoteAdapter, type RemoteStatus } from './remote.js';
 
 export interface RestAdapterOptions extends Pick<McpClientOptions, 'allowPrivate' | 'resolve'> {
@@ -50,7 +51,7 @@ export function genericRest(o: RestAdapterOptions = {}): RemoteAdapter {
       const body = (await res.json().catch(() => undefined)) as unknown;
       const id = pick(body, 'id', 'jobId', 'job_id') ?? res.headers.get('location');
       if (typeof id !== 'string' && typeof id !== 'number') throw new RemoteError('remote-failed', 'The submit reply did not name a job.', false);
-      return { jobId: new URL(String(id), `${endpoint.replace(/\/+$/, '')}/`).toString() };
+      return { jobId: new URL(String(id), `${trimTrailingSlashes(endpoint)}/`).toString() };
     },
     async status(jobId, signal) {
       const body = (await (await call(jobId, { method: 'GET', signal })).json()) as unknown;
@@ -62,7 +63,7 @@ export function genericRest(o: RestAdapterOptions = {}): RemoteAdapter {
       return { state, ...(state === 'failed' ? { error: String(pick(body, 'error', 'message') ?? 'The remote job failed.') } : {}), ...(typeof fraction === 'number' || typeof message === 'string' ? { progress: { ...(typeof fraction === 'number' ? { fraction } : {}), ...(typeof message === 'string' ? { message } : {}) } } : {}) };
     },
     async result(jobId, { blob, signal }) {
-      const res = await call(`${jobId.replace(/\/+$/, '')}/result`, { method: 'GET', signal });
+      const res = await call(`${trimTrailingSlashes(jobId)}/result`, { method: 'GET', signal });
       const type = res.headers.get('content-type') ?? 'application/octet-stream';
       if (!type.includes('json')) return { out: (await blob.put(new Uint8Array(await res.arrayBuffer()), type.split(';')[0]!)) as unknown as Json };
       const body = (await res.json()) as Json;
@@ -75,7 +76,7 @@ export function genericRest(o: RestAdapterOptions = {}): RemoteAdapter {
 const SEP = '|';
 /** ComfyUI takes a client-chosen `prompt_id`; derive a UUID-shaped one from the idempotency key so a resubmit after a lost reply names the same job. */
 const promptId = (key: string): string => { const h = sha256Hex(new TextEncoder().encode(key)); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`; };
-const split = (jobId: string): { base: string; id: string } => { const i = jobId.lastIndexOf(SEP); return { base: jobId.slice(0, i).replace(/\/+$/, ''), id: jobId.slice(i + 1) }; };
+const split = (jobId: string): { base: string; id: string } => { const i = jobId.lastIndexOf(SEP); return { base: trimTrailingSlashes(jobId.slice(0, i)), id: jobId.slice(i + 1) }; };
 const MIME: { [ext: string]: string } = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm', wav: 'audio/wav', mp3: 'audio/mpeg', flac: 'audio/flac' };
 
 /**
@@ -86,7 +87,7 @@ export function comfyui(o: RestAdapterOptions = {}): RemoteAdapter {
   const call = http(o);
   return {
     async submit({ endpoint, request, idempotencyKey, signal }) {
-      const base = endpoint.replace(/\/+$/, '');
+      const base = trimTrailingSlashes(endpoint);
       const req = request as { [k: string]: Json };
       const id = promptId(idempotencyKey);
       const body = req && typeof req === 'object' && 'prompt' in req ? { client_id: idempotencyKey, prompt_id: id, ...req } : { client_id: idempotencyKey, prompt_id: id, prompt: request };

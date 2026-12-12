@@ -11,18 +11,20 @@ export function applyPatch<T>(doc: T, ops: readonly PatchOp[]): T {
     const parts = path.split('/').slice(1).map(unescape);
     let cur = root as Record<string, unknown>;
     for (const part of parts.slice(0, -1)) {
-      const next = (cur as Record<string, unknown>)[part];
+      // Own properties only, so a path cannot walk onto Object.prototype through `constructor` or `__proto__`.
+      const next = Object.hasOwn(cur, part) ? (cur as Record<string, unknown>)[part] : undefined;
       if (next === undefined || next === null || typeof next !== 'object') throw new Error(`patch path ${path} does not exist`);
       cur = next as Record<string, unknown>;
     }
     return { parent: cur, key: parts[parts.length - 1]! };
   };
-  const get = (path: string): unknown => { const { parent, key } = walk(path); return (parent as Record<string, unknown>)[key]; };
+  const get = (path: string): unknown => { const { parent, key } = walk(path); return Object.hasOwn(parent, key) ? (parent as Record<string, unknown>)[key] : undefined; };
   const put = (path: string, value: unknown, insert: boolean): void => {
     if (path === '') { root = value; return; }
     const { parent, key } = walk(path);
     if (Array.isArray(parent)) { const i = key === '-' ? parent.length : Number(key); if (insert) parent.splice(i, 0, value); else parent[i] = value; }
-    else parent[key] = value;
+    // defineProperty, so a key named `__proto__` becomes a plain property instead of changing the prototype.
+    else Object.defineProperty(parent, key, { value, writable: true, enumerable: true, configurable: true });
   };
   const del = (path: string): void => { const { parent, key } = walk(path); if (Array.isArray(parent)) parent.splice(Number(key), 1); else delete parent[key]; };
   for (const op of ops) {

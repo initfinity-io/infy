@@ -14,11 +14,14 @@ export interface DevApi {
 
 const MAX_BODY = 1024 * 1024;
 
+/** A request the caller can fix; its message is safe to send back. */
+class RequestError extends Error {}
+
 const readBody = (req: IncomingMessage): Promise<unknown> => new Promise((resolve, reject) => {
   const chunks: Buffer[] = [];
   let size = 0;
-  req.on('data', (c: Buffer) => { size += c.length; if (size > MAX_BODY) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
-  req.on('end', () => { const t = Buffer.concat(chunks).toString('utf8'); try { resolve(t ? JSON.parse(t) : null); } catch (e) { reject(e); } });
+  req.on('data', (c: Buffer) => { size += c.length; if (size > MAX_BODY) { reject(new RequestError('too large')); req.destroy(); } else chunks.push(c); });
+  req.on('end', () => { const t = Buffer.concat(chunks).toString('utf8'); try { resolve(t ? JSON.parse(t) : null); } catch { reject(new RequestError('body is not valid JSON')); } });
   req.on('error', reject);
 });
 
@@ -58,7 +61,8 @@ export async function startDevServer(api: DevApi, o: { port: number; token: stri
         }
         send(res, 404, { error: 'not found' });
       } catch (e) {
-        send(res, 400, { error: e instanceof Error ? e.message : String(e) });
+        // Other errors may carry file paths or stack details, so they are not sent to the caller.
+        send(res, 400, { error: e instanceof RequestError ? e.message : 'bad request' });
       }
     })();
   });
