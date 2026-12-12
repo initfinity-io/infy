@@ -224,7 +224,7 @@ describe('mcp profiles and prompts', () => {
       write: (l) => void out.push(l),
     };
     await reg.run(['mcp', '--tools', 'authoring'], ctx);
-    expect(JSON.parse(out[0]).result.tools.map((t: any) => t.name)).toContain('format');
+    expect(JSON.parse(out[0] ?? '').result.tools.map((t: any) => t.name)).toContain('format');
   });
 });
 

@@ -38,13 +38,17 @@ async function flowFiles(ctx: CommandContext): Promise<string[]> {
 export async function completeWords(ctx: CommandContext, words: readonly string[]): Promise<Completion> {
   const registry = ctx.registry;
   if (!registry?.summaries || !registry.load || !registry.resolve) return { words: [], files: false };
+  const at = (p: readonly string[], n: number): string[] => {
+    const w = p[n];
+    return w === undefined ? [] : [w];
+  };
   const cur = words.at(-1) ?? '';
   const before = words.slice(0, -1);
   const starts = (list: Iterable<string>) => [...new Set(list)].filter((w) => w.startsWith(cur)).sort();
 
   // The command is the longest known path made of the words before the cursor, skipping flags.
-  const bareIdx = before.map((_, i) => i).filter((i) => !before[i].startsWith('-') && !(i > 0 && before[i - 1] === '--profile'));
-  const bare = bareIdx.map((i) => before[i]);
+  const bareIdx = before.map((_, i) => i).filter((i) => !(before[i] ?? '').startsWith('-') && !(i > 0 && before[i - 1] === '--profile'));
+  const bare = bareIdx.map((i) => before[i] ?? '');
   const paths = registry.summaries().map((s) => s.path);
   let command: ReturnType<NonNullable<typeof registry.resolve>>['command'] | undefined;
   let used = 0;
@@ -59,14 +63,14 @@ export async function completeWords(ctx: CommandContext, words: readonly string[
 
   if (!command) {
     if (cur.startsWith('-')) return { words: starts(GLOBAL_FLAGS), files: false };
-    const next = paths.filter((p) => p.length > bare.length && bare.every((w, i) => p[i] === w)).map((p) => p[bare.length]);
+    const next = paths.filter((p) => p.length > bare.length && bare.every((w, i) => p[i] === w)).flatMap((p) => at(p, bare.length));
     return { words: starts(next), files: false };
   }
   // A command that also has subcommands (`git`, `plugin`...) offers them first.
   const deeper = paths.filter((p) => p.length > used && bare.slice(0, used).every((w, i) => p[i] === w));
-  const afterCommand = before.slice(bareIdx[used - 1] + 1);
+  const afterCommand = before.slice((bareIdx[used - 1] ?? -1) + 1);
   const hasPositional = afterCommand.some((w) => !w.startsWith('-'));
-  if (deeper.length && !hasPositional && !cur.startsWith('-')) return { words: starts(deeper.map((p) => p[used])), files: false };
+  if (deeper.length && !hasPositional && !cur.startsWith('-')) return { words: starts(deeper.flatMap((p) => at(p, used))), files: false };
 
   const infos = describeInput(command.input);
   const flags = infos.filter((i) => !i.positional && !i.hidden);
@@ -92,7 +96,7 @@ export async function completeWords(ctx: CommandContext, words: readonly string[
   const positionals = infos.filter((i) => i.positional);
   let taken = 0;
   for (let i = 0; i < afterCommand.length; i++) {
-    const w = afterCommand[i];
+    const w = afterCommand[i] ?? '';
     if (w === '--') continue;
     if (w.startsWith('-')) {
       const f = flags.find((x) => (`--${x.name}` === w || `--${kebab(x.name)}` === w));

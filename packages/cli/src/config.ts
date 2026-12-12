@@ -64,7 +64,7 @@ export async function findConfig(fs: FileSystem, cwd: string): Promise<FoundConf
       const parsed = configSchema.safeParse(raw);
       if (!parsed.success) {
         const i = parsed.error.issues[0];
-        throw new CliError('CONFIG_INVALID', `${file}: ${i.path.join('.') || '(root)'}: ${i.message}`, { pointer: file });
+        throw new CliError('CONFIG_INVALID', `${file}: ${i?.path.join('.') || '(root)'}: ${i?.message ?? 'invalid'}`, { pointer: file });
       }
       return { file, dir, config: parsed.data };
     }
@@ -78,7 +78,7 @@ export async function findConfig(fs: FileSystem, cwd: string): Promise<FoundConf
 export function globToRegExp(glob: string): RegExp {
   let out = '';
   for (let i = 0; i < glob.length; i++) {
-    const c = glob[i];
+    const c = glob.charAt(i);
     if (c === '*') {
       if (glob[i + 1] === '*') {
         i++;

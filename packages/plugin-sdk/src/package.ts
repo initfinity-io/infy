@@ -42,7 +42,7 @@ const CRC_TABLE = (() => {
 
 export function crc32(data: Uint8Array): number {
   let c = 0xffffffff;
-  for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xff] ^ (c >>> 8);
+  for (let i = 0; i < data.length; i++) c = (CRC_TABLE[(c ^ (data[i] ?? 0)) & 0xff] ?? 0) ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
@@ -60,6 +60,7 @@ export function packFiles(files: Record<string, Uint8Array>): Uint8Array {
   let offset = 0;
   for (const name of names) {
     const data = files[name];
+    if (!data) continue;
     const nameBytes = enc.encode(name);
     const crc = crc32(data);
     const local = new Uint8Array(30 + nameBytes.length);
@@ -134,7 +135,7 @@ function checkKind(files: Record<string, Uint8Array>): void {
   if (kindOf(files['manifest.json']) === 'data') {
     if (files['index.js']) throw new PackageError('A data package has no index.js');
     if (flows.length > MAX_FLOW_FILES) throw new PackageError(`A data package may have at most ${MAX_FLOW_FILES} flows`);
-    for (const n of flows) if (files[n].length > MAX_FLOW_BYTES) throw new PackageError(`"${n}" is larger than ${MAX_FLOW_BYTES} bytes`);
+    for (const n of flows) if ((files[n]?.length ?? 0) > MAX_FLOW_BYTES) throw new PackageError(`"${n}" is larger than ${MAX_FLOW_BYTES} bytes`);
   } else {
     if (!files['index.js']) throw new PackageError('The package needs index.js');
     if (flows.length > 0) throw new PackageError('Only a data package can carry flows');

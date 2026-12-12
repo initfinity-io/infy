@@ -10,10 +10,10 @@ export function tokenize(line: string): string[] {
   let quote: '"' | "'" | null = null;
   let has = false;
   for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
+    const ch = line.charAt(i);
     if (quote) {
       if (ch === quote) quote = null;
-      else if (ch === '\\' && quote === '"' && i + 1 < line.length) cur += line[++i];
+      else if (ch === '\\' && quote === '"' && i + 1 < line.length) cur += line.charAt(++i);
       else cur += ch;
     } else if (ch === '"' || ch === "'") {
       quote = ch;

@@ -28,7 +28,7 @@ export function compareVersions(a: string, b: string): number | null {
 export function isValidRange(range: string): boolean {
   if (range === '*') return true;
   const m = /^(<=|<)?(.+)$/.exec(range);
-  return !!m && CORE.test(m[2]);
+  return !!m && CORE.test(m[2] ?? '');
 }
 
 /** Whether a version falls in a range. A range that cannot be read matches nothing. */
@@ -36,7 +36,7 @@ export function versionInRange(version: string, range: string): boolean {
   if (range === '*') return true;
   if (!isValidRange(range)) return false;
   const m = /^(<=|<)?(.+)$/.exec(range)!;
-  const c = compareVersions(version, m[2]);
+  const c = compareVersions(version, m[2] ?? '');
   if (c === null) return false;
   if (m[1] === '<') return c < 0;
   if (m[1] === '<=') return c <= 0;

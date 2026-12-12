@@ -34,6 +34,7 @@ export function splitGlobalFlags(argv: readonly string[]): GlobalFlags {
   let afterDashes = false;
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
+    if (token === undefined) continue;
     if (afterDashes) flags.rest.push(token);
     else if (token === '--') {
       afterDashes = true;
@@ -43,7 +44,7 @@ export function splitGlobalFlags(argv: readonly string[]): GlobalFlags {
     else if (token === '--quiet' || token === '-q') flags.quiet = true;
     else if (token === '--help' || token === '-h') flags.help = true;
     else if (token === '--no-color') continue;
-    else if (token === '--profile' && i + 1 < argv.length) flags.profile = argv[++i];
+    else if (token === '--profile' && i + 1 < argv.length) flags.profile = argv[++i] ?? '';
     else if (token.startsWith('--profile=')) flags.profile = token.slice('--profile='.length);
     else flags.rest.push(token);
   }

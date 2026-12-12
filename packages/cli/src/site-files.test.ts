@@ -40,7 +40,7 @@ describe('flow schema', () => {
     const flow = parseFlowFdl(HELLO_FDL).flow!;
     const s = flowJsonSchema() as { required: string[]; properties: Record<string, { const?: string }> };
     expect(s.required).toEqual(expect.arrayContaining(['format', 'id', 'name', 'nodes', 'edges']));
-    expect(s.properties.format.const).toBe(flow.format);
+    expect(s.properties.format?.const).toBe(flow.format);
   });
 
   it('is published at its stable address', () => {

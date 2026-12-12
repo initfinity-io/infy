@@ -23,7 +23,7 @@ describe('check', () => {
     const r = await run(['check', 'flows'], { '/work/flows/hello.fdl': bad });
     expect(r.exit).toBe(3);
     const data = (r.envelope as { data: { files: { diagnostics: Array<Record<string, unknown>> }[] } }).data;
-    expect(data.files[0].diagnostics.some((x) => x.severity === 'error')).toBe(true);
+    expect(data.files[0]?.diagnostics.some((x) => x.severity === 'error')).toBe(true);
   });
 
   it('reports parse errors from the FDL reader and a missing path', async () => {
@@ -37,7 +37,7 @@ describe('check', () => {
     const json = JSON.stringify({ id: 'x', name: 'X', nodes: [{ id: 'a', type: 'schema-node', position: { x: 0, y: 0 }, data: { typeKey: 'zzz' } }], edges: [] });
     const old = await run(['check', 'f.flow'], { '/work/f.flow': json });
     expect(old.exit).toBe(3);
-    expect((old.envelope as { data: { files: { diagnostics: { code: string }[] }[] } }).data.files[0].diagnostics.map((d) => d.code)).toEqual(['flow-format-old']);
+    expect((old.envelope as { data: { files: { diagnostics: { code: string }[] }[] } }).data.files[0]?.diagnostics.map((d) => d.code)).toEqual(['flow-format-old']);
     const oldFdl = await run(['check', 'o.fdl'], { '/work/o.fdl': '#fdl 0\nflow "Old"\na(number) value=1\n' });
     expect(oldFdl.exit).toBe(3);
     const garbage = await run(['check', 'g.flob'], { '/work/g.flob': new Uint8Array([1, 2, 3]) });
@@ -125,7 +125,7 @@ describe('nodes', () => {
     const src = await run(['nodes', 'list', '--category', 'source']);
     expect((src.envelope as { data: { nodes: { typeKey: string }[] } }).data.nodes.map((n) => n.typeKey)).toEqual(['number']);
     const s = await run(['nodes', 'search', 'compar']);
-    expect((s.envelope as { data: { nodes: { typeKey: string }[] } }).data.nodes[0].typeKey).toBe('comparison');
+    expect((s.envelope as { data: { nodes: { typeKey: string }[] } }).data.nodes[0]?.typeKey).toBe('comparison');
     expect((await run(['nodes', 'search', 'zzzz'])).envelope).toMatchObject({ ok: true, data: { count: 0 } });
   });
 
@@ -144,7 +144,7 @@ describe('explain', () => {
     const { readFileSync, readdirSync } = await import('node:fs');
     const dir = new URL('../../../fdl/src/v1/', import.meta.url);
     const src = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
-    const codes = new Set([...src.matchAll(/(?:warn|error|warnAt)\(\s*'([a-z-]+)'|add\(\s*'(?:warning|error)',\s*'([a-z-]+)'/g)].map((m) => m[1] ?? m[2]));
+    const codes = new Set([...src.matchAll(/(?:warn|error|warnAt)\(\s*'([a-z-]+)'|add\(\s*'(?:warning|error)',\s*'([a-z-]+)'/g)].map((m) => m[1] ?? m[2] ?? ""));
     expect(codes.size).toBeGreaterThan(10);
     for (const c of codes) expect(DIAGNOSTIC_DOCS[c], c).toBeDefined();
   });
@@ -322,7 +322,7 @@ describe('FLOB 1 files', () => {
   it('a damaged FLOB 1 file is a check finding, and a FLOB 0 file is not read as flow/1', async () => {
     const ctx = await withFlob();
     const bytes = (await ctx.fs.readFile('/work/f.flob')).slice();
-    bytes[12] ^= 0xff;
+    bytes[12] = (bytes[12] ?? 0) ^ 0xff;
     await ctx.fs.writeFile('/work/bad.flob', bytes);
     const r = await reg.run(['check', 'bad.flob'], ctx);
     expect(r.exit).toBe(3);

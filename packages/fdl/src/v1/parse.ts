@@ -46,6 +46,8 @@ export const edgeKey = (e: FlowEdge): string => `${e.from}->${e.to}:${e.kind ?? 
 export const derivedFlowId = (name: string): string => name.toLowerCase().replace(/\s+/g, '-');
 
 const isObj = (v: unknown): v is { [k: string]: JsonValue } => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** A capture group that the pattern always fills; the empty string only satisfies noUncheckedIndexedAccess. */
+const g = (m: RegExpExecArray, i: number): string => m[i] ?? '';
 
 /** Parses FDL text into an `initfinity.flow/1` flow. Never throws; always returns a best-effort flow plus diagnostics. */
 export function parseFlowFdl(source: string, options: FlowParseOptions = {}): FlowParseResult {
@@ -67,15 +69,15 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
 
   const vm = /^((?:[ \t]*\n)*[ \t]*)#fdl[ \t]+(\S+)/.exec(text);
   let version = FDL_FLOW_VERSION;
-  const versionAt = vm ? vm[1].length : -1;
+  const versionAt = vm ? g(vm, 1).length : -1;
   if (vm) {
-    version = /^\d+$/.test(vm[2]) ? Number(vm[2]) : -1;
+    version = /^\d+$/.test(g(vm, 2)) ? Number(g(vm, 2)) : -1;
     if (version === 0) {
-      reporter.error('legacy-version', 'Unsupported FDL version. If it came from the Initfinity web app, open it there and save it again.', vm[0].length - vm[2].length, 1);
+      reporter.error('legacy-version', 'Unsupported FDL version. If it came from the Initfinity web app, open it there and save it again.', g(vm, 0).length - g(vm, 2).length, 1);
       return finish(0);
     }
     if (version !== FDL_FLOW_VERSION) {
-      reporter.error('unsupported-version', `File uses FDL version ${vm[2]}; this reader supports version ${FDL_FLOW_VERSION}`, vm[0].length - vm[2].length, vm[2].length);
+      reporter.error('unsupported-version', `File uses FDL version ${g(vm, 2)}; this reader supports version ${FDL_FLOW_VERSION}`, g(vm, 0).length - g(vm, 2).length, g(vm, 2).length);
       return finish(version);
     }
   } else reporter.warn('missing-version', 'No "#fdl 1" line; reading as version 1', 0);
@@ -110,9 +112,9 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
       if (!fm) { reporter.warn('invalid-header', 'Flow header must be flow "Name"', at, line.length); continue; }
       if (named) { reporter.warn('duplicate-header', 'More than one flow header; the first one wins', at, line.length); continue; }
       named = true;
-      flow.name = unescapeQuoted(fm[1]);
+      flow.name = unescapeQuoted(g(fm, 1));
       flow.id = derivedFlowId(flow.name);
-      for (const f of scanFields(fm[2], at + line.length - fm[2].length, reporter)) {
+      for (const f of scanFields(g(fm, 2), at + line.length - g(fm, 2).length, reporter)) {
         if (f.key === 'id' && typeof f.value === 'string') flow.id = f.value;
         else if (f.key === 'version' && typeof f.value === 'string') flow.version = f.value;
         else if (f.key === 'description' && typeof f.value === 'string') flow.description = f.value;
@@ -125,26 +127,27 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
 
     const bm = BLOCK_RE.exec(line);
     if (bm) {
-      const v = block(bm[2], bm[1], at, line.length);
-      if (v) (flow as unknown as Record<string, unknown>)[bm[1]] = v;
+      const v = block(g(bm, 2), g(bm, 1), at, line.length);
+      if (v) (flow as unknown as Record<string, unknown>)[g(bm, 1)] = v;
       continue;
     }
 
     const dm = DECL_RE.exec(line);
     if (dm) {
-      const fields = scanFields(dm[2], at + line.length - dm[2].length, reporter);
-      const target = dm[1] === 'input' ? (flow.inputs ??= {}) : dm[1] === 'output' ? (flow.outputs ??= {}) : (flow.mcpServers ??= {});
+      const fields = scanFields(g(dm, 2), at + line.length - g(dm, 2).length, reporter);
+      const target = g(dm, 1) === 'input' ? (flow.inputs ??= {}) : g(dm, 1) === 'output' ? (flow.outputs ??= {}) : (flow.mcpServers ??= {});
       for (const f of fields) {
         if (FORBIDDEN.has(f.key)) { reporter.warn('forbidden-key', `Name "${f.key}" is not allowed`, at); continue; }
-        if (dm[1] !== 'mcp' ? typeof f.value === 'boolean' || isObj(f.value) : isObj(f.value)) (target as Record<string, unknown>)[f.key] = f.value;
-        else reporter.warn('invalid-json', `${dm[1]} ${f.key} needs a JSON ${dm[1] === 'mcp' ? 'object' : 'schema'} in backticks`, at, line.length);
+        if (g(dm, 1) !== 'mcp' ? typeof f.value === 'boolean' || isObj(f.value) : isObj(f.value)) (target as Record<string, unknown>)[f.key] = f.value;
+        else reporter.warn('invalid-json', `${g(dm, 1)} ${f.key} needs a JSON ${g(dm, 1) === 'mcp' ? 'object' : 'schema'} in backticks`, at, line.length);
       }
       continue;
     }
 
     const mm = MODULE_RE.exec(line);
     if (mm) {
-      const [, type, rest] = mm;
+      const type = g(mm, 1);
+      const rest = g(mm, 2);
       let manifest: { [k: string]: JsonValue } | undefined;
       let code: string | undefined;
       for (const f of scanFields(rest, at + line.length - rest.length, reporter)) {
@@ -160,8 +163,8 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
 
     const tm = TRIGGER_RE.exec(line);
     if (tm) {
-      const t: FlowTrigger = { id: tm[1], kind: 'manual', config: {} };
-      for (const f of scanFields(tm[2], at + line.length - tm[2].length, reporter)) {
+      const t: FlowTrigger = { id: g(tm, 1), kind: 'manual', config: {} };
+      for (const f of scanFields(g(tm, 2), at + line.length - g(tm, 2).length, reporter)) {
         if (f.key === 'kind' && typeof f.value === 'string' && TRIGGER_KINDS.has(f.value)) t.kind = f.value as FlowTrigger['kind'];
         else if (f.key === 'kind') reporter.warn('invalid-trigger-kind', `Trigger kind must be one of ${[...TRIGGER_KINDS].join(', ')}`, at);
         else if (f.key === 'config' && isObj(f.value)) t.config = f.value;
@@ -176,7 +179,10 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
 
     const nm = NODE_RE.exec(line);
     if (nm) {
-      const [, id, type, ver, rest] = nm;
+      const id = g(nm, 1);
+      const type = g(nm, 2);
+      const ver = nm[3];
+      const rest = g(nm, 4);
       const node: FlowNode = { id, type, version: ver ? Number(ver) : 1, config: {} };
       const restAt = at + line.length - rest.length;
       const seen = new Set<string>();
@@ -209,14 +215,14 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
 
     const em = EDGE_RE.exec(line);
     if (em) {
-      const edge: FlowEdge = { from: em[1], to: em[3], ...(em[2] ? { kind: em[2] as EdgeKind } : {}) };
+      const edge: FlowEdge = { from: g(em, 1), to: g(em, 3), ...(em[2] ? { kind: em[2] as EdgeKind } : {}) };
       const key = edgeKey(edge);
       if (seenEdges.has(key)) reporter.warn('duplicate-edge', `Duplicate edge ${key}`, at, line.length);
       seenEdges.add(key);
       if (pending.length && !meta.edgeComments.has(key)) meta.edgeComments.set(key, pending);
       pending = [];
       flow.edges.push(edge);
-      edgeAt.push([em[1], em[3], at]);
+      edgeAt.push([g(em, 1), g(em, 3), at]);
       continue;
     }
 

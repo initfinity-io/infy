@@ -88,7 +88,7 @@ export class Registry {
     if (best) return { command: best, rest: argv.slice(best.path.length) };
 
     const word = argv.find((t) => !t.startsWith('-')) ?? '';
-    const firstWords = [...new Set(this.summaries().map((c) => c.path[0]))];
+    const firstWords = [...new Set(this.summaries().flatMap((c) => c.path.slice(0, 1)))];
     const guess = word ? suggest(word, firstWords) : undefined;
     throw new CliError('USAGE_UNKNOWN_COMMAND', word ? `Unknown command "${word}"` : 'No command given', {
       pointer: word || undefined,
