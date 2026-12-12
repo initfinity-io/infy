@@ -6,7 +6,7 @@ updates:
       interval: weekly
     # Matches minimumReleaseAge in pnpm-workspace.yaml.
     cooldown:
-      default-days: 14
+      default-days: 7
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
@@ -30,7 +30,7 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 14
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
