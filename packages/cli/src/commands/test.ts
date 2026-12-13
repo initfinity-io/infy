@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-import path from 'node:path';
 import { z } from 'zod/v4';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
@@ -18,13 +17,11 @@ export default defineCommand({
   keywords: ['replay', 'regression', 'golden', 'record'],
   examples: [{ cmd: 'initfinity test flows/hello.fdl --record', why: "Record a run as the flow's test" }],
   input: z.object({
-    file: z
-      .string()
-      .meta({
-        positional: true,
-        description:
-          'Flow file (FDL 1, FLOB, or initfinity.flow/1 JSON); the test is stored beside it as <name>.test.json',
-      }),
+    file: z.string().meta({
+      positional: true,
+      description:
+        'Flow file (FDL 1, FLOB, or initfinity.flow/1 JSON); the test is stored beside it as <name>.test.json',
+    }),
     record: z.boolean().default(false).meta({ description: 'Run the flow live and store the run as its test' }),
     update: z.boolean().default(false).meta({ description: 'Re-record after confirming' }),
     yes: z.boolean().default(false).meta({ description: 'Confirm --update without asking' }),

@@ -46,12 +46,10 @@ export default defineCommand({
   ],
   input: z.object({
     file: z.string().meta({ positional: true, description: 'Flow file (initfinity.flow/1)' }),
-    candidates: z
-      .string()
-      .meta({
-        description:
-          'JSON file mapping a pack name to {version, needs, hosts, executors, credentials, sinks, deprecated, manifest}; with a manifest the flow is compiled against it',
-      }),
+    candidates: z.string().meta({
+      description:
+        'JSON file mapping a pack name to {version, needs, hosts, executors, credentials, sinks, deprecated, manifest}; with a manifest the flow is compiled against it',
+    }),
     yes: z.boolean().default(false).meta({ description: 'Move the pins' }),
     accept: z
       .boolean()

@@ -28,13 +28,10 @@ export default defineCommand({
   ],
   input: z.object({
     command: z.array(z.string()).default([]).meta({ positional: true, description: 'The command to run, after `--`' }),
-    path: z
-      .array(z.string())
-      .default([])
-      .meta({
-        description:
-          'Folder to watch; repeatable (default: the flows folder from initfinity.json, else the current directory)',
-      }),
+    path: z.array(z.string()).default([]).meta({
+      description:
+        'Folder to watch; repeatable (default: the flows folder from initfinity.json, else the current directory)',
+    }),
     debounce: z.number().int().min(0).default(150).meta({ description: 'Milliseconds to wait for changes to settle' }),
     runs: z.number().int().min(1).optional().meta({ description: 'Stop after this many runs' }),
     clear: z

@@ -157,12 +157,9 @@ export default defineCommand({
       .enum(['text', 'github', 'sarif'])
       .default('text')
       .meta({ description: 'github prints workflow annotations; sarif prints SARIF 2.1.0. Both go in `text`' }),
-    against: z
-      .string()
-      .optional()
-      .meta({
-        description: 'Earlier version of the flow; a breaking contract change without a new major version is IF1402',
-      }),
+    against: z.string().optional().meta({
+      description: 'Earlier version of the flow; a breaking contract change without a new major version is IF1402',
+    }),
   }),
   output,
   errors: ['NOT_FOUND', 'USAGE_INVALID_VALUE', 'CATALOG_MISSING'],

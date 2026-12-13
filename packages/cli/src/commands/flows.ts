@@ -20,13 +20,10 @@ const MAX_PAGES = 20;
 
 const FLOW_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KEY_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
-const idempotencyInput = z
-  .string()
-  .optional()
-  .meta({
-    description:
-      'Make a repeated call safe: the same key returns the first result instead of acting again (1 to 128 characters: letters, digits, . _ : -). A random key is used by default, which only protects the automatic retries of this one call; pass your own, such as the CI job id, to protect a re-run of the whole job',
-  });
+const idempotencyInput = z.string().optional().meta({
+  description:
+    'Make a repeated call safe: the same key returns the first result instead of acting again (1 to 128 characters: letters, digits, . _ : -). A random key is used by default, which only protects the automatic retries of this one call; pass your own, such as the CI job id, to protect a re-run of the whole job',
+});
 
 /** The key to send: the one given, or a fresh random one. */
 function keyFor(given: string | undefined): string {
@@ -835,12 +832,9 @@ export const flowsRun = defineCommand({
   ],
   input: z.object({
     flow: flowRef.optional(),
-    file: z
-      .string()
-      .optional()
-      .meta({
-        description: 'Run this local .fdl file without saving it (a draft run; nothing is created in your flow list)',
-      }),
+    file: z.string().optional().meta({
+      description: 'Run this local .fdl file without saving it (a draft run; nothing is created in your flow list)',
+    }),
     payload: z.string().optional().meta({ description: 'Trigger data as a JSON object' }),
     'payload-file': z.string().optional().meta({ description: 'Read the trigger data from a JSON file instead' }),
     target: z.string().optional().meta({ description: 'Start from this node (id or label) instead of the default' }),
@@ -1235,13 +1229,10 @@ export const flowsSchedules = defineCommand({
     { cmd: 'initfinity flows schedules 3f2a9c4e-1b7d-4e55-9a0c-7d1e2f3a4b5c', why: 'Only one flow' },
   ],
   input: z.object({
-    flow: z
-      .string()
-      .optional()
-      .meta({
-        positional: true,
-        description: 'A flow id, or a .fdl file that is linked to one (default: all your flows)',
-      }),
+    flow: z.string().optional().meta({
+      positional: true,
+      description: 'A flow id, or a .fdl file that is linked to one (default: all your flows)',
+    }),
     limit: z.coerce.number().int().min(1).max(100).default(50).meta({ description: 'Schedules to list (1 to 100)' }),
     'api-url': apiUrlInput,
   }),

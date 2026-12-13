@@ -50,6 +50,8 @@ You need Node.js and pnpm. From a clone of this repository:
 pnpm install
 pnpm build
 pnpm check-types
+pnpm lint
+pnpm format:check   # or `pnpm format` to fix
 pnpm test
 ```
 

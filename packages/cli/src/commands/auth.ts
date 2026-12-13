@@ -167,13 +167,10 @@ export const login = defineCommand({
       .enum(['read-only', 'author', 'ci', 'agent'])
       .optional()
       .meta({ description: 'Access to ask for; you can still change it on the approval page' }),
-    scope: z
-      .array(z.enum(ALL_SCOPES))
-      .default([])
-      .meta({
-        description:
-          'Extra access to ask for, on top of the preset (repeatable), for example credentials:manage, flows:publish or plugins:publish; without --preset it adds to read-only',
-      }),
+    scope: z.array(z.enum(ALL_SCOPES)).default([]).meta({
+      description:
+        'Extra access to ask for, on top of the preset (repeatable), for example credentials:manage, flows:publish or plugins:publish; without --preset it adds to read-only',
+    }),
     org: z
       .string()
       .optional()

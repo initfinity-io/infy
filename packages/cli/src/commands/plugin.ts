@@ -485,13 +485,10 @@ export const pluginNew = defineCommand({
   ],
   input: z.object({
     name: z.string().meta({ positional: true, description: 'Plugin name: lowercase letters, digits and hyphens' }),
-    out: z
-      .string()
-      .optional()
-      .meta({
-        alias: 'o',
-        description: 'Folder to create (default plugins/<name> when plugins/ exists, otherwise <name>)',
-      }),
+    out: z.string().optional().meta({
+      alias: 'o',
+      description: 'Folder to create (default plugins/<name> when plugins/ exists, otherwise <name>)',
+    }),
     force: z.boolean().default(false).meta({ description: 'Write into a folder that already has a manifest.json' }),
     data: z
       .boolean()

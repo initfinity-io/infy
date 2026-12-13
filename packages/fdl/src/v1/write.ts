@@ -18,7 +18,7 @@ export interface FlowWriteResult {
   diagnostics: Diagnostic[];
 }
 
-const BARE = /^[a-zA-Z0-9][a-zA-Z0-9_.\/:+-]*$/;
+const BARE = /^[a-zA-Z0-9][a-zA-Z0-9_./:+-]*$/;
 const ID_OK = /^[A-Za-z0-9_-]+$/;
 const TYPE_OK = /^[A-Za-z0-9_.-]+$/;
 const KEY_OK = /^[A-Za-z0-9_-]+$/;

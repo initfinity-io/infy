@@ -56,7 +56,6 @@ export interface SuspendRequest {
 }
 
 /** Host capabilities reachable through `ctx.cap(name)`. Hosts and extensions augment this interface. */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface Capabilities {}
 
 /** The only surface a node sees. Members appear only when the node declares the matching `needs` and the host grants it. */

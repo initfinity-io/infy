@@ -117,7 +117,7 @@ function questionText(value: unknown, depth = 0): string {
       .trim();
   if (typeof value === 'object') {
     for (const k of [...MESSAGE_KEYS, ...NESTED_KEYS]) {
-      if (Object.prototype.hasOwnProperty.call(value, k)) {
+      if (Object.hasOwn(value, k)) {
         const t = questionText((value as { [k: string]: unknown })[k], depth + 1);
         if (t) return t;
       }

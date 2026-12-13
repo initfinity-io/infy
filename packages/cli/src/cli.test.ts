@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod/v4';
 import { DEFAULT_API_URL } from './api.js';
 import {
-  CliError,
+  type CliError,
   type CommandContext,
   createRegistry,
   defineCommand,

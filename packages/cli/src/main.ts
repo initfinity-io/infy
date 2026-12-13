@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-import path from 'node:path';
 import type { Catalog } from '@initfinity/catalog';
 import { topHelp } from './commands/manifest.js';
 import type { CommandContext } from './define.js';
