@@ -10,7 +10,7 @@ rmSync(`${root}dist`, { recursive: true, force: true });
 
 const { metafile } = await build({
   absWorkingDir: root,
-  entryPoints: ['extension.js'],
+  entryPoints: ['src/extension.ts'],
   outfile: 'dist/extension.js',
   bundle: true,
   format: 'cjs',

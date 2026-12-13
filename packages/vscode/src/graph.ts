@@ -1,6 +1,31 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-'use strict';
+
+/** A node as the language server's `initfinity/graph` request reports it. */
+export interface GraphNode {
+  id: string;
+  type: string;
+  category: string;
+  layer: number;
+  row: number;
+  line: number;
+  cyclic?: boolean;
+}
+
+/** An edge between two node ports. */
+export interface GraphEdge {
+  from: string;
+  to: string;
+  fromPort: string;
+  toPort: string;
+}
+
+/** The reply to `initfinity/graph`. */
+export interface Graph {
+  name?: string;
+  nodes?: GraphNode[];
+  edges?: GraphEdge[];
+}
 
 const BOX_W = 168;
 const BOX_H = 46;
@@ -8,18 +33,26 @@ const GAP_X = 72;
 const GAP_Y = 28;
 const PAD = 28;
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}...` : s);
+const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** Escapes text for HTML content and attribute values. */
+export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}...` : s);
 
 /**
  * Draws the graph from `initfinity/graph` as SVG. Node ids, types and port names come from the flow file,
  * so everything is escaped; the markup carries `data-line` for click-to-reveal and no inline handlers.
  */
-function graphSvg(graph) {
+export function graphSvg(graph: Graph): string {
   const nodes = graph.nodes || [];
-  const at = new Map(nodes.map((n) => [n.id, { x: PAD + n.layer * (BOX_W + GAP_X), y: PAD + n.row * (BOX_H + GAP_Y) }]));
-  const width = PAD * 2 + (Math.max(0, ...nodes.map((n) => n.layer)) + 1) * BOX_W + Math.max(0, ...nodes.map((n) => n.layer)) * GAP_X;
-  const height = PAD * 2 + (Math.max(0, ...nodes.map((n) => n.row)) + 1) * BOX_H + Math.max(0, ...nodes.map((n) => n.row)) * GAP_Y;
+  const at = new Map(
+    nodes.map((n) => [n.id, { x: PAD + n.layer * (BOX_W + GAP_X), y: PAD + n.row * (BOX_H + GAP_Y) }] as const),
+  );
+  const width =
+    PAD * 2 +
+    (Math.max(0, ...nodes.map((n) => n.layer)) + 1) * BOX_W +
+    Math.max(0, ...nodes.map((n) => n.layer)) * GAP_X;
+  const height =
+    PAD * 2 + (Math.max(0, ...nodes.map((n) => n.row)) + 1) * BOX_H + Math.max(0, ...nodes.map((n) => n.row)) * GAP_Y;
 
   const edges = (graph.edges || [])
     .map((e) => {
@@ -37,7 +70,7 @@ function graphSvg(graph) {
 
   const boxes = nodes
     .map((n) => {
-      const p = at.get(n.id);
+      const p = at.get(n.id) ?? { x: PAD, y: PAD };
       return `<g class="node cat-${esc(String(n.category).replace(/[^a-z-]/gi, ''))}${n.cyclic ? ' cyclic' : ''}" data-line="${Number(n.line) || 0}" tabindex="0" transform="translate(${p.x},${p.y})"><rect width="${BOX_W}" height="${BOX_H}" rx="6"/><text class="id" x="10" y="19">${esc(clip(n.id, 22))}</text><text class="type" x="10" y="36">${esc(clip(n.type, 26))}</text><title>${esc(n.id)} (${esc(n.type)})${n.cyclic ? ' - part of a cycle' : ''}</title></g>`;
     })
     .join('');
@@ -46,11 +79,13 @@ function graphSvg(graph) {
 }
 
 /** The page for the graph view. Scripts and styles are allowed by nonce only. */
-function graphHtml(graph, nonce) {
-  const body = graph && graph.nodes && graph.nodes.length
+export function graphHtml(graph: Graph | null, nonce: string): string {
+  const body = graph?.nodes?.length
     ? graphSvg(graph)
     : `<p class="empty">${graph ? 'This flow has no nodes yet.' : 'The flow could not be read.'}</p>`;
-  const note = graph && graph.nodes && graph.nodes.some((n) => n.cyclic) ? '<p class="note">Dashed nodes are part of a cycle and sit in the last column.</p>' : '';
+  const note = graph?.nodes?.some((n) => n.cyclic)
+    ? '<p class="note">Dashed nodes are part of a cycle and sit in the last column.</p>'
+    : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Flow graph</title><style nonce="${nonce}">
 body{margin:0;padding:12px 16px;font-family:var(--vscode-font-family);color:var(--vscode-foreground);background:var(--vscode-editor-background)}
 h1{font-size:1.1em;font-weight:600;margin:0 0 12px}.note,.empty{color:var(--vscode-descriptionForeground)}
@@ -59,7 +94,7 @@ h1{font-size:1.1em;font-weight:600;margin:0 0 12px}.note,.empty{color:var(--vsco
 .node .id{fill:var(--vscode-editor-foreground);font-weight:600;font-size:13px}.node .type{fill:var(--vscode-descriptionForeground);font-size:11px}
 .cat-trigger rect{stroke:var(--vscode-charts-green)}.cat-source rect{stroke:var(--vscode-charts-blue)}.cat-processor rect{stroke:var(--vscode-charts-purple)}.cat-sink rect{stroke:var(--vscode-charts-orange)}.cyclic rect{stroke-dasharray:5 3}
 .edge{fill:none;stroke:var(--vscode-descriptionForeground);stroke-width:1.5}.arrowhead{fill:var(--vscode-descriptionForeground)}
-</style></head><body><h1>${esc((graph && graph.name) || 'Flow')}</h1>${body}${note}<script nonce="${nonce}">
+</style></head><body><h1>${esc(graph?.name || 'Flow')}</h1>${body}${note}<script nonce="${nonce}">
 const vscode=acquireVsCodeApi();
 const go=(el)=>{const g=el.closest('.node');if(g)vscode.postMessage({line:Number(g.dataset.line)});};
 document.addEventListener('click',(e)=>go(e.target));
@@ -68,9 +103,7 @@ document.addEventListener('keydown',(e)=>{if(e.key==='Enter'||e.key===' ')go(e.t
 }
 
 /** Read-only page showing the FDL text of a .flob file. No script runs in it. */
-function flobHtml(text, error, nonce) {
+export function flobHtml(text: string, error: string | undefined, nonce: string): string {
   const content = error ? `<p class="err">${esc(error)}</p>` : `<pre>${esc(text)}</pre>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}';"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FLOB</title><style nonce="${nonce}">body{margin:0;padding:12px 16px;color:var(--vscode-foreground);background:var(--vscode-editor-background)}pre{font-family:var(--vscode-editor-font-family);font-size:var(--vscode-editor-font-size);white-space:pre-wrap}.err{color:var(--vscode-errorForeground)}.note{color:var(--vscode-descriptionForeground)}</style></head><body><p class="note">Binary FLOB file, shown as FDL (read only). Layout, viewport and background are not part of FDL.</p>${content}</body></html>`;
 }
-
-module.exports = { graphSvg, graphHtml, flobHtml, esc };

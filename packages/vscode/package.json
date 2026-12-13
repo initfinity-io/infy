@@ -110,9 +110,10 @@
   },
   "scripts": {
     "build": "node scripts/bundle.mjs && node ../../scripts/release/notices.mjs \"The Initfinity extension\"",
-    "test": "node --test test/*.test.js",
+    "test": "vitest run",
     "test:e2e": "pnpm build && node test/e2e/run.mjs",
-    "package": "pnpm build && npx --yes --ignore-scripts @vscode/vsce@4.1.0 package --no-dependencies --out initfinity.vsix"
+    "package": "pnpm build && npx --yes --ignore-scripts @vscode/vsce@4.1.0 package --no-dependencies --out initfinity.vsix",
+    "check-types": "tsc --noEmit"
   },
   "files": [
     "dist/extension.js",
@@ -124,9 +125,12 @@
     "NOTICE"
   ],
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "@types/vscode": "1.90.0",
     "@vscode/test-electron": "^3.1.0",
     "esbuild": "0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
     "vscode-languageclient": "^9.0.1"
   },
   "repository": {
