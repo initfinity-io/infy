@@ -11,8 +11,10 @@ export interface Blob {
   size: number;
 }
 
+/** The data kinds a port can carry. */
 export type PortKind = 'any' | 'string' | 'number' | 'boolean' | 'json' | 'array' | 'object' | 'blob' | 'trigger';
 
+/** The type of a port: a kind, with item and shape details for arrays and objects. */
 export interface PortType {
   kind: PortKind;
   /** Arrays: the item type. Ports typed `array` collect one value per inbound edge. */
@@ -23,8 +25,13 @@ export interface PortType {
   description?: string;
 }
 
+/**
+ * A capability a node asks the host for: `net`, `fs`, `env`, `exec`, `secrets`, `blob`, `secrets:raw`, or a named
+ * `cap:` capability.
+ */
 export type Needs = 'net' | 'fs' | 'env' | 'exec' | 'secrets' | 'blob' | 'secrets:raw' | `cap:${string}`;
 
+/** The type of a configuration field: a scalar, a choice from a list, or a credential reference. */
 export type FieldType =
   | { kind: 'string' | 'number' | 'boolean' | 'json'; default?: Json; optional?: boolean }
   | { kind: 'select'; options: readonly string[]; default?: string; optional?: boolean }
@@ -39,6 +46,7 @@ export type CredentialScheme =
   /** The credential's value is the whole request URL (a chat webhook URL is itself the secret). The host must still be in the node's `needs.net`. */
   | { type: 'url' };
 
+/** An opaque handle to a stored credential. Node code can pass it to `ctx.fetch` but cannot read the secret. */
 export interface Credential {
   /** Opaque handle. Pass it to ctx.fetch; node code cannot read the secret. */
   readonly $credential: string;

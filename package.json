@@ -15,11 +15,13 @@
     "guard:public": "node scripts/guards/public-packages.mjs --tarball",
     "lint": "biome lint .",
     "format": "biome format --write .",
-    "format:check": "biome format ."
+    "format:check": "biome format .",
+    "check:docs": "node scripts/guards/export-docs.mjs --check"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@biomejs/biome": "^2.6.10",
-    "publint": "^0.3.25"
+    "publint": "^0.3.25",
+    "typescript": "^5.9.3"
   }
 }

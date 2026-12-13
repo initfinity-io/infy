@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Blob, Credential, Json } from './types.js';
 
+/** Where a node is running: the run id, the node id, the wave, the loop iteration path, and the attempt number. */
 export interface RunInfo {
   runId: string;
   nodeId: string;
@@ -10,6 +11,7 @@ export interface RunInfo {
   attempt: number;
 }
 
+/** The logger a node gets as `ctx.log`: one method per level, each taking a message and optional JSON data. */
 export interface Log {
   debug(msg: string, data?: Json): void;
   info(msg: string, data?: Json): void;
@@ -17,6 +19,7 @@ export interface Log {
   error(msg: string, data?: Json): void;
 }
 
+/** Options for `ctx.fetch`: method, headers, body, an optional credential, and an abort signal. */
 export interface FetchInit {
   method?: string;
   headers?: Record<string, string>;
@@ -26,6 +29,7 @@ export interface FetchInit {
   signal?: AbortSignal;
 }
 
+/** The response from `ctx.fetch`, readable as text, JSON, or bytes. */
 export interface FetchResponse {
   ok: boolean;
   status: number;
@@ -35,12 +39,17 @@ export interface FetchResponse {
   bytes(): Promise<Uint8Array>;
 }
 
+/** Blob storage for a node: store bytes, read them back whole, or stream them. */
 export interface BlobApi {
   put(data: Uint8Array | AsyncIterable<Uint8Array>, opts: { mime: string }): Promise<Blob>;
   read(blob: Blob): Promise<Uint8Array>;
   stream(blob: Blob): AsyncIterable<Uint8Array>;
 }
 
+/**
+ * Key-value state for a node. The top-level `get` and `set` are shared across the run; `node` is private to this
+ * node.
+ */
 export interface StateApi {
   get(key: string): Promise<Json | undefined>;
   set(key: string, value: Json): Promise<void>;
@@ -48,6 +57,10 @@ export interface StateApi {
   node: { get(key: string): Promise<Json | undefined>; set(key: string, value: Json): Promise<void> };
 }
 
+/**
+ * What a node passes to `ctx.suspend` to pause the run until something resumes it: a kind, optional data, and an
+ * optional timeout.
+ */
 export interface SuspendRequest {
   kind: string;
   data?: Json;
@@ -78,8 +91,10 @@ export interface Ctx<Config = Record<string, Json | Credential>> {
   reveal?(credential: Credential): Promise<string>;
   fs?: {
     readText(path: string): Promise<string>;
-    writeText(path: string, data: string): Promise<void> /** Names in a directory. */;
-    list(path: string): Promise<string[]> /** Deletes a file. */;
+    writeText(path: string, data: string): Promise<void>;
+    /** Names in a directory. */
+    list(path: string): Promise<string[]>;
+    /** Deletes a file. */
     remove(path: string): Promise<void>;
   };
   blob?: BlobApi;

@@ -31,6 +31,7 @@ function compareUtf16(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** The SHA-256 of a value's canonical JSON, as `sha256:` and hex. */
 export function hashJson(value: unknown): string {
   return sha256Hex(canonicalJson(value));
 }

@@ -4,6 +4,7 @@ import { type Plan, sha256Hex, type TraceRecord } from '@initfinity/runtime';
 
 /** Trace to OpenTelemetry spans. Pure: the mapping and the OTLP/HTTP JSON body; sending takes an injected fetch. */
 export type AttrValue = string | number | boolean;
+/** One OpenTelemetry span: ids, name, kind, start and end times, attributes, events, links, and an optional error. */
 export interface Span {
   traceId: string;
   spanId: string;
@@ -36,6 +37,7 @@ export const ATTR = {
   mcpMethod: 'mcp.method.name',
 } as const;
 
+/** Options for `toSpans`: the run id, lookups for model and tool details, and the span of a run this one resumes. */
 export interface SpanOptions {
   runId: string;
   /** Finds the model and token counts for an `llm` record; content is never read from the trace. */
@@ -47,9 +49,11 @@ export interface SpanOptions {
 }
 
 const hex = (s: string, n: number): string => sha256Hex(s).slice('sha256:'.length, 'sha256:'.length + n);
+/** The trace id for a run: 32 hex characters derived from the run id, so the same run always has the same trace. */
 export const traceIdOf = (runId: string): string => hex(`trace:${runId}`, 32);
 const spanId = (runId: string, key: string): string => hex(`span:${runId}:${key}`, 16);
 
+/** Turns a run's trace records into OpenTelemetry spans: one root span for the run and one per record. */
 export function toSpans(records: readonly TraceRecord[], o: SpanOptions): Span[] {
   const traceId = traceIdOf(o.runId);
   const rootId = spanId(o.runId, 'run');

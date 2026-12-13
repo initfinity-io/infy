@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+/** The package name. */
 export const PACKAGE = '@initfinity/toolchain';
 export {
   type BuilderLock,

@@ -3,17 +3,20 @@
 import type { Json } from '@initfinity/node-api';
 import { canonicalJson, type Plan, sha256Hex } from '@initfinity/runtime';
 
+/** A tool an MCP server offers: its name, description, and input and output schemas. */
 export interface McpTool {
   name: string;
   description?: string;
   inputSchema?: Json;
   outputSchema?: Json;
 }
+/** The result of an MCP tool call: the content, optional structured content, and whether the tool reported an error. */
 export interface McpResult {
   content: Json[];
   structured?: Json;
   isError: boolean;
 }
+/** The declaration of one MCP server in a plan. */
 export type McpServerSpec = NonNullable<Plan['mcpServers']>[string];
 
 /** A connection to one MCP server. Real clients (http, stdio) implement this; tests use a mock. */
@@ -25,6 +28,7 @@ export interface McpClient {
   close?(): Promise<void> | void;
 }
 
+/** Options for the `mcp` capability: how to connect to a server, and which tool lists to pin. */
 export interface McpOptions {
   /** `auth` carries the placed credential for an http server that declares one; the value is resolved late, inside the recorded effect. */
   connect(
@@ -36,6 +40,7 @@ export interface McpOptions {
   pins?: { [server: string]: { [tool: string]: string } };
 }
 
+/** An MCP failure. `slug` is the stable error identifier. */
 export class McpError extends Error {
   constructor(
     public slug: string,

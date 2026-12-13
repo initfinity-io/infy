@@ -21,6 +21,7 @@ export type LlmMessage =
   | { role: 'assistant'; content: string; toolCalls?: LlmToolCall[] }
   | { role: 'tool'; toolCallId: string; content: string };
 
+/** A request to a model provider: the model, the messages, optional tools, and sampling limits. */
 export interface LlmRequest {
   model: string;
   messages: LlmMessage[];
@@ -32,6 +33,7 @@ export interface LlmRequest {
   signal?: AbortSignal;
 }
 
+/** A provider's reply: the text, any tool calls, token usage, the model that answered, and why it stopped. */
 export interface LlmResult {
   /** The reply text. Empty when the model only asked for tool calls. */
   text: string;

@@ -22,6 +22,7 @@ export interface NodeHandle {
   port(name: string): string;
 }
 
+/** Chainable builder for a flow. Created by `flow()`; `build()` returns the finished `initfinity.flow/1` data. */
 export interface FlowBuilder {
   /** Adds a node. Ids are the author's own strings: the builder never invents one, so two runs give the same flow. */
   node(id: string, type: string, config?: { [key: string]: JsonValue }, options?: NodeOptions): NodeHandle;
@@ -35,6 +36,7 @@ export interface FlowBuilder {
   build(): Flow;
 }
 
+/** Optional descriptive fields of a flow: its name, version, and description. */
 export interface FlowMeta {
   name?: string;
   version?: string;

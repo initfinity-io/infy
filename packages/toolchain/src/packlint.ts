@@ -2,11 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Diagnostic } from '@initfinity/flow-schema';
 
-/**
- * `infy pack test` lint for inline-eligible node source: no module-level mutable state and none of the
- * globals the untrusted executor removes. A text scan, not a parser: it blanks strings and comments,
- * then tracks brace depth, so it can miss exotic code and never runs the source.
- */
+/** Globals the untrusted executor removes, with the name shown in a finding. */
 const BANNED: Array<[RegExp, string]> = [
   [/\bDate\.now\b/, 'Date.now'],
   [/\bnew\s+Date\s*\(\s*\)/, 'new Date()'],
@@ -72,6 +68,11 @@ const err = (file: string, ln: number, message: string, found: string): Diagnost
   found,
 });
 
+/**
+ * `infy pack test` lint for inline-eligible node source: no module-level mutable state and none of the
+ * globals the untrusted executor removes. A text scan, not a parser: it blanks strings and comments,
+ * then tracks brace depth, so it can miss exotic code and never runs the source.
+ */
 export function lintNodeSource(source: string, file = 'node.js'): Diagnostic[] {
   const s = blank(source);
   const out: Diagnostic[] = [];

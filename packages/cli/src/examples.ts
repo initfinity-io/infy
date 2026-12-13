@@ -34,6 +34,7 @@ export function tokenize(line: string): string[] {
   return out;
 }
 
+/** The result of running one command example: the command, the command line, and the envelope it produced. */
 export interface ExampleResult {
   command: string;
   cmd: string;

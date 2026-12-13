@@ -15,6 +15,7 @@ import type { Diagnostic } from '../types.js';
 /** FDL major version that carries `initfinity.flow/1` documents. */
 export const FDL_FLOW_VERSION = 1;
 
+/** Options for the FDL 1 parser, such as strict mode and a size limit. */
 export interface FlowParseOptions {
   /** Promote every warning to an error (CLI, CI). */
   strict?: boolean;
@@ -29,6 +30,7 @@ export interface FlowDocMeta {
   trailingComments: string[];
 }
 
+/** The result of parsing FDL 1 text: the flow, the diagnostics, and whether it parsed without errors. */
 export interface FlowParseResult {
   flow: Flow;
   diagnostics: Diagnostic[];
@@ -50,7 +52,9 @@ const DECL_RE = /^(input|output|mcp)\s+([\s\S]*)$/;
 const FORBIDDEN = new Set(['__proto__']);
 const TRIGGER_KINDS = new Set(['manual', 'cron', 'webhook', 'event']);
 
+/** A stable string key for an edge, made from its source, target, and kind (data unless stated). */
 export const edgeKey = (e: FlowEdge): string => `${e.from}->${e.to}:${e.kind ?? 'data'}`;
+/** The flow id derived from a flow name: lowercased, with whitespace turned into hyphens. */
 export const derivedFlowId = (name: string): string => name.toLowerCase().replace(/\s+/g, '-');
 
 const isObj = (v: unknown): v is { [k: string]: JsonValue } => typeof v === 'object' && v !== null && !Array.isArray(v);

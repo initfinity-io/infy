@@ -9,6 +9,7 @@ export interface EgressRequest {
   body?: string;
 }
 
+/** A response from the network transport: the status, optional headers, and body. */
 export interface EgressResponse {
   status: number;
   headers?: { [name: string]: string };
@@ -27,6 +28,10 @@ export interface EgressTransport {
   ): Promise<EgressResponse>;
 }
 
+/**
+ * Options for the egress guard: the allowed hosts, local-development access to private addresses, the redirect
+ * limit, and headers.
+ */
 export interface EgressOptions {
   /** Hosts from the flow's `needs.net`; `*.example.com` matches subdomains. */
   hosts: readonly string[];

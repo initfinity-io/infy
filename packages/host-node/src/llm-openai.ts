@@ -5,6 +5,7 @@ import type { LlmMessage, LlmProvider, LlmRequest, LlmResult, LlmToolCall } from
 import { guardedFetch, type McpClientOptions } from './mcp-client.js';
 import { trimTrailingSlashes } from './url.js';
 
+/** Options for a provider that speaks the OpenAI chat API: the API root, the key, and network guards. */
 export interface OpenAiCompatibleOptions extends Pick<McpClientOptions, 'allowPrivate' | 'resolve'> {
   /** API root, such as `https://api.example.com/v1` or a local `http://localhost:11434/v1`. */
   baseUrl: string;

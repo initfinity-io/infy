@@ -23,6 +23,7 @@ export type ActStatus =
   | 'failed'
   | 'skipped';
 
+/** The state of one activation: its id, node, wave, iteration, status, attempt, outputs, error, and taint. */
 export interface Act {
   id: string;
   node: string;
@@ -87,6 +88,7 @@ export interface RunState {
   dirty: { [node: string]: true };
 }
 
+/** The state of a run before any event: empty, at the plan's hash, with the given limits. */
 export function initState(plan: Plan, limits: Partial<Limits> = {}): RunState {
   return {
     planHash: plan.hash,

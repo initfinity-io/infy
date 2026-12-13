@@ -7,6 +7,10 @@ import { type Bundle, bundleFiles, verifyBundle } from './bundle.js';
 /** What `infy deploy` sends: `bundle.json`, each pack by hash, and each pack's countersignature. */
 export type Upload = Map<string, Uint8Array | string>;
 
+/**
+ * What a deploy target answers: whether it accepted the upload, the diagnostics, and the approval and trigger state
+ * on the hosted side.
+ */
 export interface Receipt {
   accepted: boolean;
   diagnostics: Diagnostic[];
@@ -18,6 +22,7 @@ export interface Receipt {
   triggersAttached?: boolean;
 }
 
+/** Where `deploy` sends an upload. A target receives it and returns a receipt. */
 export interface DeployTarget {
   receive(upload: Upload): Promise<Receipt>;
 }
@@ -29,6 +34,7 @@ const err = (code: string, slug: string, message: string, path?: string): Diagno
   message,
   ...(path ? { path } : {}),
 });
+/** The path of a pack's countersignature in an upload, derived from the pack hash. */
 export const sigPath = (hash: string): string => `packs/${hash.replace(':', '-')}.sig`;
 
 /** `infy deploy`: refuse what must not ship, then upload the bundle exactly as built. Nothing is rewritten. */

@@ -11,13 +11,16 @@ import {
   sha256Hex,
 } from '@initfinity/runtime';
 
+/** The format tag of a deploy bundle. */
 export const BUNDLE_FORMAT = 'initfinity.bundle/1';
 
+/** A pack a bundle depends on: its name, version, and content hash. */
 export interface PackRef {
   name: string;
   version: string;
   hash: string;
 }
+/** A subflow a bundle depends on: the reference and its content hash. */
 export interface SubflowRef {
   ref: string;
   hash: string;
@@ -34,6 +37,7 @@ export interface Bundle {
   triggers: FlowTrigger[];
 }
 
+/** The result of bundling a flow: the bundle and its hash when it succeeded, and the diagnostics. */
 export interface BundleResult {
   bundle?: Bundle;
   hash?: string;
@@ -138,7 +142,8 @@ export function verifyBundle(
   packBytes: Record<string, Uint8Array>,
   registry: Registry,
   opts: {
-    lock?: { [name: string]: string } /** Packs the verifying host ships itself; they carry no bytes in a bundle. */;
+    lock?: { [name: string]: string };
+    /** Packs the verifying host ships itself; they carry no bytes in a bundle. */
     builtin?: (name: string) => boolean;
   } = {},
 ): Diagnostic[] {

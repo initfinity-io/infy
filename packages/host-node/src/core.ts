@@ -51,6 +51,10 @@ export type NodeImpl =
       limits?: Pick<QuickJsOptions, 'memoryBytes' | 'stackBytes' | 'deadlineMs'>;
     };
 
+/**
+ * Everything `createHost` needs: the node implementations, permissions, and credential store, plus the transport,
+ * cache, capability providers, and other host services.
+ */
 export interface HostCoreOptions {
   /** Implementation per node type id. */
   nodes: { [type: string]: NodeImpl };
@@ -83,6 +87,7 @@ export interface HostCoreOptions {
   sandbox?: () => { run(inv: Invocation, code: string, o: QuickJsOptions): Promise<Outcome>; dispose(): void };
 }
 
+/** A host ready to run flows: the `Host` itself, its `HostInfo`, `forPlan` to bind it to one plan, and `dispose`. */
 export interface NodeHost {
   host: Host;
   info: HostInfo;
@@ -506,6 +511,7 @@ export function createHost(o: HostCoreOptions): NodeHost {
   };
 }
 
+/** Options for `runFlow`: the run options plus a run id, a run store, and whether to resume from the stored log. */
 export interface RunFlowOptions extends RunOptions {
   runId?: string;
   store?: RunStore;

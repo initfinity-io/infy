@@ -6,10 +6,13 @@ import type { PortType } from '@initfinity/node-api';
 import type { Resolved } from './resolve.js';
 import type { CompileResult, Declaration, HostInfo, Plan, Registry, ResolvedType } from './types.js';
 
+/** The deepest nesting of subflows. */
 export const MAX_SUBFLOW_DEPTH = 3;
+/** The most nodes a flow may have once its subflows are expanded. */
 export const MAX_SUBFLOW_NODES = 1000;
 /** Pseudo nodes that carry a callee's inputs in and its outputs out. */
 export const INPUT_NODE = '__input';
+/** The pseudo node that collects a callee's outputs. */
 export const OUTPUT_NODE = '__output';
 
 export interface Child {

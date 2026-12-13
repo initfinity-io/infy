@@ -14,8 +14,11 @@ import type { TemplateEntry } from './types.js';
  * (A flow that defines its own node types, `custom.*`, is refused as not built in.)
  */
 export const FORBIDDEN_TEMPLATE_NODES: readonly string[] = ['std.code', 'app.python', 'app.wasm', 'std.subflow'];
+/** The most nodes one starter flow in a data package may have. */
 export const MAX_TEMPLATE_NODES = 200;
+/** The longest title of a data package entry, in characters. */
 export const TITLE_MAX = 60;
+/** The longest description of a data package entry, in characters. */
 export const DESCRIPTION_MAX = 300;
 
 const CATEGORIES = ['monitoring', 'reporting', 'integration', 'ai', 'data', 'utilities'];
@@ -39,6 +42,7 @@ export interface FlowSummary {
   problems: string[];
 }
 
+/** Reads FDL text and summarizes the flow. The caller supplies it, so this package needs no parser. */
 export type FlowInspector = (fdl: string) => FlowSummary;
 
 /** The part of a parsed flow/1 flow a summary reads. */
@@ -69,11 +73,13 @@ export function summarizeFlow1(
   return { nodeTypes, nodeCount: flow.nodes.length, hosts: [...hosts], secrets, problems: all };
 }
 
+/** Options for checking a data package: whether every locale is required, as for first-party packs. */
 export interface DataPackageOptions {
   /** First-party packs must ship every locale (`en`, `de` and `es`); third parties need only English. */
   requireAllLocales?: boolean;
 }
 
+/** The result of checking a data package: the problems found, and the hosts its flows contact. */
 export interface DataPackageReport {
   /** One message per problem; empty means the package can be offered. */
   problems: string[];

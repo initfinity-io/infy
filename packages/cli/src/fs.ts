@@ -23,6 +23,7 @@ export interface FileSystem {
   watch?(dir: string, onChange: (file: string) => void): () => void;
 }
 
+/** A `FileSystem` backed by the real disk through `node:fs`. */
 export function nodeFs(): FileSystem {
   return {
     readFile: async (f) => new Uint8Array(await readFile(f)),

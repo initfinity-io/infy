@@ -5,6 +5,10 @@ import { describeInput, kebab, parseArgv, suggest } from './argv.js';
 import { type AnyCommand, type CommandContext, untrustedPaths } from './define.js';
 import { CliError, ERROR_TABLE, type ErrorCode } from './errors.js';
 
+/**
+ * What every command returns: `ok` with the data and the paths that hold untrusted text, or `ok: false` with the
+ * error.
+ */
 export type Envelope<T = unknown> =
   | { ok: true; data: T; untrusted?: readonly string[] }
   | { ok: false; error: ReturnType<CliError['toJSON']> };
@@ -21,6 +25,10 @@ export interface LazyCommand {
 const startsWith = (path: readonly string[], argv: readonly string[]) =>
   path.length <= argv.length && path.every((w, i) => argv[i] === w);
 
+/**
+ * The set of commands: registers them (eagerly or lazily), finds one by its words, and runs it, returning an
+ * `Envelope`.
+ */
 export class Registry {
   private readonly commands: AnyCommand[] = [];
   private lazy: LazyCommand[] = [];

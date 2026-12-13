@@ -9,14 +9,20 @@ export interface Preview {
   truncated?: boolean;
 }
 
+/** One log line a node wrote: the time, the level, and the message. */
 export interface LogLine {
   at: number;
   level: string;
   message: string;
 }
 
+/** How an activation ended in the trace: `succeeded`, `failed`, `skipped`, `suspended`, `canceled`, or `replayed`. */
 export type TraceStatus = 'succeeded' | 'failed' | 'skipped' | 'suspended' | 'canceled' | 'replayed';
 
+/**
+ * One activation in a trace: the node, its type, version, and hash, the wave, iteration, status, timing, and
+ * previews.
+ */
 export interface TraceRecord {
   /** Activation id, with the parent prefix for subflow children. */
   activation: string;

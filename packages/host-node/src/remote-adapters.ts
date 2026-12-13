@@ -6,6 +6,7 @@ import { guardedFetch, type McpClientOptions } from './mcp-client.js';
 import { type RemoteAdapter, RemoteError, type RemoteStatus } from './remote.js';
 import { trimTrailingSlashes } from './url.js';
 
+/** Options for the generic REST adapter: per-host headers and network guards. */
 export interface RestAdapterOptions extends Pick<McpClientOptions, 'allowPrivate' | 'resolve'> {
   /** Headers for every request to `host`, such as a resolved credential. */
   headers?: (host: string) => Promise<{ [name: string]: string }> | { [name: string]: string };

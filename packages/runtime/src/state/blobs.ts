@@ -9,6 +9,7 @@ export interface BlobRef {
   size: number;
 }
 
+/** Storage for blobs. A blob is stored once per hash and read back by its reference. */
 export interface BlobStore {
   /** Idempotent per hash: equal bytes are stored once. */
   put(data: Uint8Array, mime: string): Promise<BlobRef>;
@@ -27,6 +28,7 @@ export class BlobLimit extends Error {
   }
 }
 
+/** The default byte budget for a run's blobs: 512 MiB. */
 export const DEFAULT_BLOB_BYTES = 512 * 1024 * 1024;
 
 /** In-memory store with a per-run byte budget over distinct contents. Hosts supply their own tiered stores. */

@@ -8,6 +8,10 @@ import { nodeFs } from './fs.js';
 import type { Registry } from './registry.js';
 import { CLI_VERSION } from './version.js';
 
+/**
+ * Where `main` reads and writes: stdout, stderr, whether it is a terminal, the environment, and the working
+ * directory.
+ */
 export interface MainIo {
   stdout: (text: string) => void;
   stderr: (text: string) => void;
@@ -71,6 +75,10 @@ export function defaultIo(): MainIo {
   };
 }
 
+/**
+ * Runs the CLI for one argument list: finds the command, runs it, prints the result through `io`, and returns the
+ * exit code.
+ */
 export async function main(argv: readonly string[], io: MainIo = defaultIo(), injected?: Registry): Promise<number> {
   const flags = splitGlobalFlags(argv);
   const fs = nodeFs();

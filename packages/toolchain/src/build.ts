@@ -4,14 +4,23 @@ import { type Diagnostic, validateFlow } from '@initfinity/flow-schema';
 import { canonicalJson, sha256Hex } from '@initfinity/runtime';
 import type { ProjectFs } from './fs.js';
 
+/** The format tag of a builder lock file. */
 export const LOCK_FORMAT = 'initfinity.builder-lock/1';
 
+/**
+ * The lock written beside a built flow: hashes of the builder source and of the flow JSON it produced, so a hand
+ * edit of the output is noticed.
+ */
 export interface BuilderLock {
   format: typeof LOCK_FORMAT;
   builderSourceHash: string;
   outputJsonHash: string;
 }
 
+/**
+ * Options for `build`: the project file system, the builder source, the output path, a function that runs the
+ * builder, and whether to overwrite.
+ */
 export interface BuildOptions {
   fs: ProjectFs;
   /** The builder source file; its bytes are hashed, never executed here. */
@@ -23,6 +32,10 @@ export interface BuildOptions {
   force?: boolean;
 }
 
+/**
+ * The result of a build: whether it succeeded, whether it replaced an existing file, any diagnostics, and the new
+ * lock.
+ */
 export interface BuildResult {
   ok: boolean;
   overwritten: boolean;

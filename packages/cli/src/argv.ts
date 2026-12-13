@@ -54,6 +54,10 @@ function kindOf(prop: JsonSchema): Pick<PropertyInfo, 'kind' | 'itemKind' | 'enu
 /** The spelling a person types: `allowNet` is `allow-net` (both are accepted). */
 export const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
+/**
+ * Lists the flags and positionals a command's input schema accepts: each name, kind, whether it is required, its
+ * default, and its description.
+ */
 export function describeInput(schema: z.ZodType): PropertyInfo[] {
   const json = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) as JsonSchema;
   const props = json.properties ?? {};
@@ -90,6 +94,7 @@ function distance(a: string, b: string): number {
   return prev[b.length] ?? 0;
 }
 
+/** The closest candidate to a mistyped word, or undefined when nothing is near enough to suggest. */
 export function suggest(word: string, candidates: readonly string[]): string | undefined {
   let best: string | undefined;
   let bestScore = Math.max(2, Math.floor(word.length / 3));

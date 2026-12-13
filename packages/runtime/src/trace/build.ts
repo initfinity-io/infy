@@ -12,6 +12,7 @@ interface LoggedEvent {
   [k: string]: unknown;
 }
 
+/** Options for building a trace: the secrets to scrub, and the inputs, logs, and replayed activations to include. */
 export interface TraceOptions {
   /** Literal secret values to scrub from previews. */
   secrets?: readonly string[];

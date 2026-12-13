@@ -22,6 +22,10 @@ export interface Effects {
   random(): Promise<number>;
 }
 
+/**
+ * Everything an executor gets for one attempt of one node: the activation, the node, the inputs, and the services it
+ * may use.
+ */
 export interface Invocation {
   activation: ActivationRef;
   node: PlanNode;
@@ -48,6 +52,7 @@ export interface Invocation {
   emit(outputs: { [port: string]: Json | undefined }): Promise<void>;
 }
 
+/** How an attempt ended: `completed` with outputs, `failed` with an error, or `suspended` waiting for an answer. */
 export type Outcome =
   | { kind: 'completed'; outputs: { [port: string]: Json | undefined } }
   | { kind: 'failed'; error: Omit<ErrorInfo, 'code'> & { code?: string } }
@@ -60,12 +65,14 @@ export type Outcome =
       };
     };
 
+/** A cached result: the outputs, their hash, and the effects the original run performed. */
 export interface CacheEntry {
   outputs: { [port: string]: Json | undefined };
   hash: string;
   effects: string[];
 }
 
+/** A result cache for nodes that opt in, keyed by a hash of the node, config, and inputs. */
 export interface CacheStore {
   get(key: string): Promise<CacheEntry | undefined> | CacheEntry | undefined;
   set(key: string, entry: CacheEntry, ttlSec?: number): Promise<void> | void;
@@ -84,6 +91,10 @@ export interface Host {
 /** An event as stored: `seq` is monotonic, `at` the driver clock when it was appended. */
 export type Logged = RunEvent & { seq: number; runId: string; at: number };
 
+/**
+ * Options for starting or resuming a run: limits, timeouts, inputs, secrets to scrub, the approval to check, and the
+ * saved log to continue from.
+ */
 export interface RunOptions {
   limits?: Partial<Limits>;
   /** Cancel grace before a node is force-stopped; default 5000. */
@@ -111,6 +122,7 @@ export interface RunOptions {
   onEvent?(ev: Logged): void;
 }
 
+/** The final result of a run: its status, error, state, events, trace, previews, and diagnostics. */
 export interface RunResult {
   status: RunStatus;
   error?: ErrorInfo & { node: string };
@@ -126,6 +138,7 @@ export interface RunResult {
   diagnostics: { code: string; severity: 'warning'; location: string; message: string }[];
 }
 
+/** A started run: `done` settles with the result, `cancel` stops it, and `answer` replies to a suspended activation. */
 export interface RunHandle {
   done: Promise<RunResult>;
   /** Cancels the run: running nodes get the signal, then are force-stopped after the grace period. */

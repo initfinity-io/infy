@@ -29,6 +29,7 @@ export function bless(events: readonly Logged[]): string {
   return `${normalizeLog(events).join('\n')}\n`;
 }
 
+/** Where a run's log first differs from a blessed one: the line index and the two lines. */
 export interface GoldenDiff {
   index: number;
   expected?: string;

@@ -3,6 +3,7 @@
 import type { Diagnostic, Flow } from '@initfinity/flow-schema';
 import { contractOf } from './contract.js';
 
+/** An MCP tool definition: a name, a description, and input and output schemas. */
 export interface McpTool {
   name: string;
   description?: string;

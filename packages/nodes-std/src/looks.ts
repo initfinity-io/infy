@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 
-/** How the editor draws each `std.*` node: an emoji of its own and its colors. Keep every icon distinct (tests check). The node's name and description live in src/i18n/locales/<lang>/nodes.json. */
+/** The look of one node type: an emoji icon, a background color, and a border color. */
 export interface NodeLook {
   icon: string;
   backgroundColor: string;
   borderColor: string;
 }
 
+/** How the editor draws each `std.*` node: an emoji of its own and its colors. Keep every icon distinct (tests check). The node's name and description live in src/i18n/locales/<lang>/nodes.json. */
 export const stdLooks: { [type: string]: NodeLook } = {
   'std.approve': { icon: '✅', backgroundColor: '#1a2e1a', borderColor: '#22c55e' },
   'std.array.edit': { icon: '🗒️', backgroundColor: '#1a1a1a', borderColor: '#71717a' },

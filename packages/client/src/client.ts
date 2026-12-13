@@ -4,6 +4,7 @@ import type { paths } from './schema.js';
 
 /** Route keys without the `/api/cli/v1` prefix, so a call reads `client.request('get', '/flows/{id}', ...)`. */
 export type ApiPaths = { [K in keyof paths as K extends `/api/cli/v1${infer R}` ? R : never]: paths[K] };
+/** An API route, as the path in the OpenAPI document. */
 export type Path = keyof ApiPaths & string;
 
 type HttpMethod = 'get' | 'put' | 'post' | 'delete' | 'patch';
@@ -45,6 +46,10 @@ export type AnyDataOf<P extends Path, M extends MethodOf<P>> =
   | JsonBody<ResponsesOf<OperationOf<P, M>>[keyof ResponsesOf<OperationOf<P, M>>]>
   | undefined;
 
+/**
+ * Options for one request: the token, idempotency key, headers, abort signal, and the path, query, and body the
+ * route takes.
+ */
 export type RequestOptions<P extends Path, M extends MethodOf<P>> = {
   /** Use this token for the one call instead of the client's. */
   token?: string;
@@ -56,6 +61,7 @@ export type RequestOptions<P extends Path, M extends MethodOf<P>> = {
 } & ParamsOption<OperationOf<P, M>> &
   BodyOption<OperationOf<P, M>>;
 
+/** A successful API response: the status, the parsed data, the headers, and the request id. */
 export interface ApiResponse<T> {
   status: number;
   data: T;
@@ -66,6 +72,7 @@ export interface ApiResponse<T> {
 /** What went wrong. `http` carries the status and the parsed body; the rest never got a usable answer. */
 export type ApiErrorKind = 'http' | 'network' | 'redirect' | 'too_large';
 
+/** A failed API call. `kind` says how it failed; `status`, `body`, `code`, and `retryable` describe the answer. */
 export class ApiError extends Error {
   /** Worth repeating a keyed request: the answer was lost, or the server could not do it yet. */
   readonly retryable: boolean;
@@ -101,6 +108,7 @@ export class ApiError extends Error {
   }
 }
 
+/** Options for the client: the API origin, a token, a fetch override, and the time and size limits. */
 export interface ClientOptions {
   /** The API origin, such as `https://initfinity.io`. */
   baseUrl: string;
@@ -124,6 +132,10 @@ const RETRY_DELAYS_MS = [500, 1500];
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_BODY = 8 * 1024 * 1024;
 
+/**
+ * A typed client for the Initfinity API. `request(method, path, options)` checks the route, its parameters, and its
+ * body at compile time.
+ */
 export interface Client {
   request<P extends Path, M extends MethodOf<P>>(
     method: M,

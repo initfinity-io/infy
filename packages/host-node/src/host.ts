@@ -7,6 +7,10 @@ import { nodeTransport } from './transport.js';
 
 export { type NodeHost, type NodeImpl, type RunFlowOptions, runFlow } from './core.js';
 
+/**
+ * Options for `createNodeHost`: the core host options, with the transport optional, and the isolation mode for
+ * untrusted code.
+ */
 export interface NodeHostOptions extends Omit<HostCoreOptions, 'transport' | 'sandbox' | 'fs'> {
   transport?: HostCoreOptions['transport'];
   /** Where untrusted code runs: `worker` (default) puts QuickJS in a worker thread with a watchdog; `none` runs it on the main thread. */

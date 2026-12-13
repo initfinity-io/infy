@@ -9,6 +9,10 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { Agent } from 'undici';
 import { type McpClient, McpError, type McpOptions, type McpResult, type McpServerSpec, type McpTool } from './mcp.js';
 
+/**
+ * Options for the built-in MCP clients: private-address access for local development, extra headers, the environment
+ * for a stdio server, and a DNS override for tests.
+ */
 export interface McpClientOptions {
   /** Local development only: allow servers on private addresses. */
   allowPrivate?: boolean;

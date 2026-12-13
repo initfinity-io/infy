@@ -9,16 +9,21 @@
  */
 
 export const PACKAGE_EXTENSION = '.ifp';
+/** The largest whole package, in bytes. */
 export const MAX_PACKAGE_BYTES = 2 * 1024 * 1024;
+/** The files a package may contain besides its starter flows. */
 export const PACKAGE_FILES = ['manifest.json', 'index.js', 'README.md', 'icon.png'] as const;
 /** Starter flows of a data package: `flows/<name>.fdl`, a few per package, each small. */
 export const FLOW_FILE = /^flows\/[a-z0-9][a-z0-9_-]{0,39}\.fdl$/;
+/** The most starter flow files one package may hold. */
 export const MAX_FLOW_FILES = 20;
+/** The largest starter flow file, in bytes. */
 export const MAX_FLOW_BYTES = 128 * 1024;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { fatal: true });
 
+/** Thrown when a package is malformed, too large, or fails a check. */
 export class PackageError extends Error {
   constructor(message: string) {
     super(message);
@@ -40,6 +45,7 @@ const CRC_TABLE = (() => {
   return t;
 })();
 
+/** The CRC-32 checksum of some bytes, as an unsigned integer. */
 export function crc32(data: Uint8Array): number {
   let c = 0xffffffff;
   for (let i = 0; i < data.length; i++) c = (CRC_TABLE[(c ^ (data[i] ?? 0)) & 0xff] ?? 0) ^ (c >>> 8);
@@ -214,6 +220,7 @@ export function unpackFiles(bytes: Uint8Array): Record<string, Uint8Array> {
 
 const toHex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 
+/** The SHA-256 digest of some bytes, as lowercase hex. */
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return toHex(await crypto.subtle.digest('SHA-256', bytes as BufferSource));
 }
@@ -228,6 +235,7 @@ export interface SignedStatement {
   signedAt: string;
 }
 
+/** A signature over a package statement: the key id, the base64 Ed25519 signature, and the statement signed. */
 export interface PackageSignature {
   keyId: string;
   /** Base64 Ed25519 signature of `canonicalStatement(statement)`. */
@@ -235,6 +243,7 @@ export interface PackageSignature {
   statement: SignedStatement;
 }
 
+/** A public key the registry trusts: its id, the base64 Ed25519 key, and the date after which it signs nothing new. */
 export interface TrustedKey {
   keyId: string;
   /** Base64 raw Ed25519 public key (32 bytes). */
@@ -243,6 +252,7 @@ export interface TrustedKey {
   notAfter: string;
 }
 
+/** The exact text that gets signed for a statement: stable JSON with the capability and network lists sorted. */
 export function canonicalStatement(s: SignedStatement): string {
   return JSON.stringify({
     name: s.name,
@@ -259,6 +269,7 @@ const b64 = {
   decode: (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
 };
 
+/** A parsed package: its manifest, its files, and the SHA-256 of the package. */
 export interface PackageInfo {
   manifest: { name: string; version: string; capabilities: string[]; network: string[]; [k: string]: unknown };
   files: Record<string, Uint8Array>;
