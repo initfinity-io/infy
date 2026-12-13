@@ -189,7 +189,7 @@ export const stdNodes: NodeDefinition[] = [
   dfToCsv,
   dfUnique,
   dfUnpivot,
-] as unknown as NodeDefinition[];
+] as NodeDefinition[];
 
 const typeId = (d: NodeDefinition): string => `std.${d.type}`;
 
@@ -200,7 +200,7 @@ export function stdImpls(): {
   return Object.fromEntries(
     stdNodes.map((d) => [
       typeId(d),
-      d === (codeNode as unknown as NodeDefinition)
+      d === (codeNode as NodeDefinition)
         ? { executor: 'quickjs' as const, code: CODE_SOURCE }
         : { executor: 'inline' as const, def: { ...d, type: typeId(d) } },
     ]),
@@ -212,15 +212,15 @@ export function stdRegistry(): Registry {
   const byType = new Map<string, ResolvedType>();
   for (const d of stdNodes) {
     const { run: _run, ...manifest } = { ...d, type: typeId(d) };
-    const sandboxed = d === (codeNode as unknown as NodeDefinition);
-    const isSubflow = d === (subflow as unknown as NodeDefinition);
+    const sandboxed = d === (codeNode as NodeDefinition);
+    const isSubflow = d === (subflow as NodeDefinition);
     byType.set(typeId(d), {
       manifest,
       hash: hashJson((sandboxed ? { manifest, code: CODE_SOURCE } : manifest) as never),
       executor: sandboxed ? 'quickjs' : 'inline',
       ...(sandboxed ? { ports: codePorts as never } : {}),
       ...(isSubflow ? { subflow: true, ports: subflowPorts as never } : {}),
-      ...(d === (llm as unknown as NodeDefinition)
+      ...(d === (llm as NodeDefinition)
         ? { check: llmCheck as never, needsFor: llmNeeds as never, effects: ['http', 'llm'] }
         : {}),
     });

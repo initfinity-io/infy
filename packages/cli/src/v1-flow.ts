@@ -2,26 +2,18 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import path from 'node:path';
 import { decodeFlowFlob, FLOB_FLOW_VERSION, parseFlowFdl } from '@initfinity/fdl';
+import type { Flow } from '@initfinity/flow-schema';
 import type { CommandContext } from './define.js';
 import { CliError } from './errors.js';
 import { msg } from './run-messages.js';
 
 /** Reads an `initfinity.flow/1` file written as JSON or FDL 1. Syntax errors in FDL are findings for `check`, so they stop the load here. */
-export async function loadFlowV1(
-  ctx: CommandContext,
-  file: string,
-): Promise<{
-  flow: { format?: string; triggers?: Array<{ id: string; kind: string; input?: Record<string, string> }> } & Record<
-    string,
-    unknown
-  >;
-  abs: string;
-}> {
+export async function loadFlowV1(ctx: CommandContext, file: string): Promise<{ flow: Flow; abs: string }> {
   const abs = path.resolve(ctx.cwd, file);
   if (!(await ctx.fs.exists(abs))) throw new CliError('NOT_FOUND', `No such file: ${file}`, { pointer: abs });
   if (path.extname(abs).toLowerCase() === '.flob') {
     try {
-      return { flow: (await decodeFlowFlob(await ctx.fs.readFile(abs))) as never, abs };
+      return { flow: await decodeFlowFlob(await ctx.fs.readFile(abs)), abs };
     } catch (e) {
       throw new CliError('USAGE_INVALID_VALUE', `${file}: ${e instanceof Error ? e.message : String(e)}`, {
         pointer: abs,
@@ -37,17 +29,18 @@ export async function loadFlowV1(
         `${file}: ${p.diagnostics.find((d) => d.severity === 'error')?.message ?? 'not valid FDL 1'}`,
         { pointer: abs, hint: 'Run `infy check` for every finding.' },
       );
-    return { flow: p.flow as never, abs };
+    return { flow: p.flow, abs };
   }
-  let flow: { format?: string };
+  // Only the format marker is checked here; `check` validates the rest of the shape.
+  let flow: Flow;
   try {
-    flow = JSON.parse(text);
+    flow = JSON.parse(text) as Flow;
   } catch {
     throw new CliError('USAGE_INVALID_VALUE', msg('run.badJson'), { pointer: abs });
   }
   if (flow.format !== 'initfinity.flow/1')
     throw new CliError('USAGE_INVALID_VALUE', msg('run.notFlow'), { pointer: abs });
-  return { flow: flow as never, abs };
+  return { flow, abs };
 }
 
 /** True for FDL 1 text (`#fdl 1`) and for JSON that declares `initfinity.flow/1`. */

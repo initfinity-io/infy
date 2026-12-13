@@ -214,7 +214,7 @@ export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHand
     const recorded = log.filter(
       (e): e is Logged & Extract<RunEvent, { type: 'EffectRecorded' }> =>
         e.type === 'EffectRecorded' && e.activation === id && e.attempt === attempt,
-    ) as unknown as Recorded[];
+    ) as Recorded[];
     const effects = createEffects(recorded, (r) => feedEffect(id, attempt, r), clock, random, opts.reexecute);
     const timeout = new AbortController();
     const inLabels = findAct(state, id)?.inTaint?.labels ?? [];

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import path from 'node:path';
-import type { Flow } from '@initfinity/flow-schema';
 import { z } from 'zod/v4';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
@@ -63,7 +62,7 @@ export default defineCommand({
           ? isFlowV1Bytes(await ctx.fs.readFile(abs))
           : isFlowV1Text(await ctx.fs.readText(abs));
       if (!ok) throw oldFormatError(p);
-      return (await loadFlowV1(ctx, p)).flow as unknown as Flow;
+      return (await loadFlowV1(ctx, p)).flow;
     };
     const d = diffFlows(await load(input.a), await load(input.b), { layout: input.layout });
     return input.format === 'json' ? d : { ...d, text: renderDiff(d, input.format) };

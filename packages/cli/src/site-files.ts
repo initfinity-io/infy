@@ -50,7 +50,7 @@ export interface CliSiteFile {
  * @internal
  */
 export function cliSiteFiles(): CliSiteFile[] {
-  const docs: Doc[] = buildDocs({ registry: createRegistry() } as unknown as Parameters<typeof buildDocs>[0]);
+  const docs: Doc[] = buildDocs({ registry: createRegistry() });
   return [
     { fileName: 'cli/llms.txt', content: llmsTxt(docs, false) },
     { fileName: 'cli/llms-full.txt', content: llmsTxt(docs, true) },

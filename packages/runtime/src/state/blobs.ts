@@ -3,11 +3,11 @@
 import { sha256Hex } from '../plan/index.js';
 
 /** A content-addressed handle; bytes never enter events or traces. */
-export interface BlobRef {
+export type BlobRef = {
   $blob: string;
   mime: string;
   size: number;
-}
+};
 
 /** Storage for blobs. A blob is stored once per hash and read back by its reference. */
 export interface BlobStore {

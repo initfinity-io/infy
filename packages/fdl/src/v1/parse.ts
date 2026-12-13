@@ -170,7 +170,7 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
     const bm = BLOCK_RE.exec(line);
     if (bm) {
       const v = block(g(bm, 2), g(bm, 1), at, line.length);
-      if (v) (flow as unknown as Record<string, unknown>)[g(bm, 1)] = v;
+      if (v) Object.assign(flow, { [g(bm, 1)]: v });
       continue;
     }
 
@@ -228,8 +228,7 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
           reporter.warn('invalid-trigger-kind', `Trigger kind must be one of ${[...TRIGGER_KINDS].join(', ')}`, at);
         else if (f.key === 'config' && isObj(f.value)) t.config = f.value;
         else if (f.key === 'input' && isObj(f.value)) t.input = f.value as { [k: string]: string };
-        else if (f.key === 'idempotency' && isObj(f.value))
-          t.idempotency = f.value as unknown as FlowTrigger['idempotency'];
+        else if (f.key === 'idempotency' && isObj(f.value)) t.idempotency = f.value as FlowTrigger['idempotency'];
         else if (f.key === 'concurrency' && isObj(f.value)) t.concurrency = f.value as FlowTrigger['concurrency'];
         else reporter.warn('unknown-trigger-field', `Unknown or malformed trigger field "${f.key}"`, at);
       }
@@ -252,7 +251,7 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
           const v = f.value;
           if (k === '$config' && isObj(v)) Object.assign(node.config, v);
           else if (k === '$needs' && isObj(v)) node.needs = v as FlowNode['needs'];
-          else if (k === '$retry' && isObj(v)) node.retry = v as unknown as FlowNode['retry'];
+          else if (k === '$retry' && isObj(v)) node.retry = f.value as FlowNode['retry'];
           else if (k === '$cache' && (typeof v === 'boolean' || isObj(v))) node.cache = v as FlowNode['cache'];
           else if (k === '$timeout' && typeof v === 'number') node.timeoutMs = v;
           else if (k === '$sanitize' && typeof v === 'boolean') node.sanitize = v;

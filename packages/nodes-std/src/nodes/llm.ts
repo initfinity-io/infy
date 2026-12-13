@@ -4,11 +4,15 @@ import { defineNode, field, type Json, NodeError, port } from '@initfinity/node-
 import { type ChatReply, chatRequestBody, readChatReply } from './llm-openai.js';
 
 /** What the host provides behind `ctx.cap('llm')`; mirrors the host's provider interface. */
-export interface ToolCall {
+export type ToolCall = {
   id: string;
   name: string;
   args: Json;
-}
+};
+
+const isToolCalls = (v: Json | undefined): v is ToolCall[] =>
+  Array.isArray(v) &&
+  v.every((c) => isObj(c) && typeof c.id === 'string' && typeof c.name === 'string' && isObj(c.args));
 export type ChatMessage =
   | { role: 'system' | 'user'; content: string }
   | { role: 'assistant'; content: string; toolCalls?: ToolCall[] }
@@ -81,12 +85,8 @@ export function chatMessages(value: unknown): ChatMessage[] {
     }
     if (m.role === 'assistant') {
       if (m.toolCalls === undefined) return { role: 'assistant' as const, content: m.content };
-      if (
-        !Array.isArray(m.toolCalls) ||
-        !m.toolCalls.every((c) => isObj(c) && typeof c.id === 'string' && typeof c.name === 'string' && isObj(c.args))
-      )
-        throw bad('toolCalls must be a list of {id, name, args}');
-      return { role: 'assistant' as const, content: m.content, toolCalls: m.toolCalls as unknown as ToolCall[] };
+      if (!isToolCalls(m.toolCalls)) throw bad('toolCalls must be a list of {id, name, args}');
+      return { role: 'assistant' as const, content: m.content, toolCalls: m.toolCalls };
     }
     throw bad('role must be system, user, assistant or tool');
   });
@@ -223,7 +223,7 @@ export const llm = defineNode({
         throw new NodeError('invalid-json', 'The model reply is not valid JSON.', { data: r.text });
       }
     }
-    const toolCalls = (r.toolCalls ?? []) as unknown as Json;
+    const toolCalls = r.toolCalls ?? [];
     return {
       text: r.text,
       tokens: r.usage ? r.usage.inputTokens + r.usage.outputTokens : null,

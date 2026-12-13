@@ -37,7 +37,7 @@ const edgeKey = (e: Edge) => `${e.from} ${e.kind && e.kind !== 'data' ? `-${e.ki
 
 /** What a node is, apart from where it sits: its type, version, needs and each config key, one change per key. */
 function nodeFields(n: Flow['nodes'][number]): Record<string, unknown> {
-  const { id: _id, config, ...rest } = n as unknown as Record<string, unknown> & { config?: Record<string, unknown> };
+  const { id: _id, config, ...rest } = n;
   return { ...rest, ...Object.fromEntries(Object.entries(config ?? {}).map(([k, v]) => [`config.${k}`, v])) };
 }
 

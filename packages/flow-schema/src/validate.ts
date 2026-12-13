@@ -22,6 +22,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  * Reports every problem found, never just the first.
  */
 export function validateFlow(input: unknown): { flow?: Flow; diagnostics: Diagnostic[] } {
+  const unchecked: unknown = input;
   const diagnostics: Diagnostic[] = [];
   if (!isObject(input)) return { diagnostics: [err('IF1303', 'unknown-format', 'A flow must be a JSON object')] };
   if (input.format !== FLOW_FORMAT) {
@@ -123,9 +124,7 @@ export function validateFlow(input: unknown): { flow?: Flow; diagnostics: Diagno
 
   if (input.modules !== undefined) diagnostics.push(...moduleProblems(input.modules));
 
-  return diagnostics.some((d) => d.severity === 'error')
-    ? { diagnostics }
-    : { flow: input as unknown as Flow, diagnostics };
+  return diagnostics.some((d) => d.severity === 'error') ? { diagnostics } : { flow: unchecked as Flow, diagnostics };
 }
 
 const byteLength = (s: string): number => new TextEncoder().encode(s).length;

@@ -18,7 +18,7 @@ const gate = defineNode({
 });
 
 export async function main(): Promise<{ first: string; second: string }> {
-  const { run: _run, ...manifest } = gate as unknown as { run: unknown };
+  const { run: _run, ...manifest } = gate as { run: unknown };
   const registry: Registry = {
     resolve: (t) =>
       t === 'demo.gate'

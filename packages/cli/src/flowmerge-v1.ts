@@ -128,7 +128,7 @@ function mergeById<T extends { id: string }>(
 export function mergeFlowsV1(base: Flow, ours: Flow, theirs: Flow): V1Merge {
   const conflicts: V1Conflict[] = [];
   const top = (f: Flow): Obj => {
-    const { nodes: _n, edges: _e, triggers: _t, layout: _l, ...rest } = f as unknown as Obj;
+    const { nodes: _n, edges: _e, triggers: _t, layout: _l, ...rest } = f;
     return rest;
   };
   const merged = mergeFields(top(base), top(ours), top(theirs), (field, a, c) =>
@@ -162,13 +162,14 @@ export function mergeFlowsV1(base: Flow, ours: Flow, theirs: Flow): V1Merge {
     }
   }
   const layout = ours.layout ?? theirs.layout;
-  const flow = {
-    ...merged,
+  // `merged` holds every top-level field except the collections; the required ones are present in all three inputs.
+  const flow: Flow = {
+    ...(merged as Pick<Flow, 'format' | 'id' | 'name'>),
     nodes,
     edges,
     ...(triggers.length ? { triggers } : {}),
     ...(layout ? { layout } : {}),
-  } as unknown as Flow;
+  };
   return { flow, conflicts };
 }
 

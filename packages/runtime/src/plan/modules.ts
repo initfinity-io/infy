@@ -100,7 +100,8 @@ export function moduleLayer(flow: Flow): {
       diagnostics.push(bad(type, problem));
       continue;
     }
-    const manifest = m.manifest as unknown as NodeManifest;
+    const checked: unknown = m.manifest; // moduleManifestProblem accepted its shape above
+    const manifest = checked as NodeManifest;
     const needs = (manifest.needs ?? []) as readonly 'net'[];
     byType.set(type, {
       manifest: { ...manifest, inputs: manifest.inputs ?? {}, outputs: manifest.outputs ?? {} },

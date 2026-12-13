@@ -44,7 +44,7 @@ port.on(
         return ac.signal.aborted || Atomics.load(m.flag, 0) === 1;
       },
       addEventListener: (t: string, f: () => void, o?: object) => ac.signal.addEventListener(t, f, o),
-    } as unknown as AbortSignal;
+    } as AbortSignal;
     const call = (name: string, args: unknown[]): Promise<unknown> =>
       new Promise((resolve, reject) => {
         const rid = ++nextReply;

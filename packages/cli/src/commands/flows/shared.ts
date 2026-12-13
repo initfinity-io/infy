@@ -81,7 +81,7 @@ export async function loadValid(
   if (!ok) throw oldFormatError(display);
   try {
     const { flow } = await loadFlowV1(ctx, file);
-    return { flow: flow as unknown as Flow, format: path.extname(file).slice(1) };
+    return { flow, format: path.extname(file).slice(1) };
   } catch (err) {
     if (err instanceof CliError && err.code === 'USAGE_INVALID_VALUE')
       throw new CliError('FDL_PARSE', err.message, { pointer: display, ...(err.hint ? { hint: err.hint } : {}) });

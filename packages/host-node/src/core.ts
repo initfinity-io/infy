@@ -89,7 +89,7 @@ export function createHost(o: HostCoreOptions): NodeHost {
           } finally {
             await client.close?.();
           }
-        }) as unknown as Promise<McpResult>;
+        }) as Promise<McpResult>;
       },
     };
   }
@@ -100,10 +100,12 @@ export function createHost(o: HostCoreOptions): NodeHost {
       complete(req) {
         const provider = o.llm;
         if (!provider) throw new CapError('permission-denied', 'No model provider is configured on this host.');
-        return inv.effects.call(
-          'llm',
-          async () => JSON.parse(JSON.stringify(await provider.complete({ ...req, signal: inv.signal }))) as Json,
-        ) as unknown as Promise<LlmResult>;
+        return inv.effects
+          .call(
+            'llm',
+            async () => JSON.parse(JSON.stringify(await provider.complete({ ...req, signal: inv.signal }))) as Json,
+          )
+          .then((r: unknown) => r as LlmResult);
       },
     };
   }
@@ -205,7 +207,7 @@ export function createHost(o: HostCoreOptions): NodeHost {
             bodyBlob: await inv.blob.put(raw, 'application/octet-stream'),
           } as never;
         return { status: res.status, headers: res.headers ?? {}, body } as never;
-      })) as unknown as {
+      })) as {
         status: number;
         headers: { [k: string]: string };
         body?: string;

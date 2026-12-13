@@ -50,7 +50,7 @@ export function nodeRun(timeoutMs = 5000): RunTool {
         (err, stdout) => {
           const code = err
             ? typeof (err as NodeJS.ErrnoException & { code?: unknown }).code === 'number'
-              ? (err as unknown as { code: number }).code
+              ? (err as { code: number }).code
               : 1
             : 0;
           resolve({ code, stdout: String(stdout ?? '') });
