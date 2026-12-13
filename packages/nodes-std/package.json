@@ -19,7 +19,7 @@
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/nodes-std"
   },
-  "homepage": "https://initfinity.io",
+  "homepage": "https://docs.initfinity.io/modules/_initfinity_nodes-std.html",
   "bugs": {
     "url": "https://github.com/initfinity-io/infy/issues"
   },

@@ -10,7 +10,7 @@ npx initfinity --help
 npm install -g initfinity      # installs `initfinity` and the short alias `infy`
 ```
 
-Start with the [command-line guide](docs/command-line.md): install, first flow, commands and permissions. The [Initfinity docs](https://initfinity.io/docs) cover the app and the hosted service.
+Start with the [command-line guide](docs/command-line.md): install, first flow, commands and permissions. The [API reference](https://docs.initfinity.io) covers the TypeScript libraries. The [Initfinity docs](https://initfinity.io/docs) cover the app and the hosted service.
 
 On npm, `initfinity` is the command and the `@initfinity/*` packages are libraries for people who build on the flow format or write node packs. You do not need the libraries to use the command.
 

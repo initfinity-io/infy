@@ -23,7 +23,8 @@
     "coverage:summary": "node scripts/coverage-summary.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version && node scripts/release/sync-version.mjs",
-    "release-notes": "node scripts/release/release-notes.mjs"
+    "release-notes": "node scripts/release/release-notes.mjs",
+    "docs:api": "typedoc"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
@@ -31,6 +32,7 @@
     "@changesets/cli": "^3.1.0",
     "@vitest/coverage-v8": "^5.1.2",
     "publint": "^0.3.25",
+    "typedoc": "^0.28.20",
     "typescript": "^5.9.3"
   }
 }

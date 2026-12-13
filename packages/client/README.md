@@ -31,7 +31,7 @@ try {
 
 `openapi.json` and `src/schema.ts` are generated from the server's API description; do not edit them by hand. Tests fail if either file is stale.
 
-ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_client.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Initfinity API reference",
+  "entryPointStrategy": "packages",
+  "entryPoints": [
+    "packages/fdl",
+    "packages/runtime",
+    "packages/host-node",
+    "packages/nodes-std",
+    "packages/toolchain",
+    "packages/sdk",
+    "packages/client",
+    "packages/catalog",
+    "packages/flow-schema",
+    "packages/node-api",
+    "packages/plugin-sdk"
+  ],
+  "out": "docs-site",
+  "readme": "docs/api-reference.md",
+  "treatWarningsAsErrors": true,
+  "validation": {
+    "invalidLink": true,
+    "notExported": false
+  },
+  "githubPages": true,
+  "hideGenerator": true,
+  "excludeInternal": true,
+  "packageOptions": {
+    "entryPoints": ["dist/index.d.ts"],
+    "tsconfig": "../../tsconfig.typedoc.json",
+    "excludeInternal": true,
+    "validation": {
+      "invalidLink": true,
+      "notExported": false
+    }
+  }
+}

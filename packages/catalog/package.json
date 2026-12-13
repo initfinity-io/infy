@@ -19,7 +19,7 @@
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/catalog"
   },
-  "homepage": "https://initfinity.io",
+  "homepage": "https://docs.initfinity.io/modules/_initfinity_catalog.html",
   "bugs": {
     "url": "https://github.com/initfinity-io/infy/issues"
   },

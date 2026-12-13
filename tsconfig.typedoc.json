@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "skipLibCheck": true },
+  "include": ["packages/*/dist/index.d.ts", "packages/host-node/dist/core/index.d.ts"]
+}

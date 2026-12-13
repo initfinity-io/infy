@@ -19,7 +19,7 @@ f.connect(b.port('out'), s.port('b'));
 console.log(JSON.stringify(f.build(), null, 2));
 ```
 
-ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_sdk.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

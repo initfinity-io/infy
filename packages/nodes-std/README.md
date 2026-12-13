@@ -14,7 +14,7 @@ console.log(stdNodes.length, 'nodes, for example', stdRegistry().keys().slice(0,
 
 `stdRegistry()` gives the compiler the node types and `stdImpls()` gives a host their implementations; `@initfinity/host-node` has a complete example. To browse the nodes, run `infy nodes list` with the command line installed.
 
-ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_nodes-std.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 
