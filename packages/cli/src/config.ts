@@ -8,7 +8,10 @@ import type { FileSystem } from './fs.js';
 
 export const CONFIG_FILE = 'initfinity.json';
 
-/** Stable address of the `initfinity.json` JSON Schema; `init` writes it into new projects as `$schema`. */
+/**
+ * Stable address of the `initfinity.json` JSON Schema; `init` writes it into new projects as `$schema`.
+ * @internal
+ */
 export const CONFIG_SCHEMA_URL = 'https://initfinity.io/schemas/initfinity.json';
 
 export const configSchema = z

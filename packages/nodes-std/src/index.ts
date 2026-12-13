@@ -88,7 +88,10 @@ import {
   variable,
 } from './nodes/index.js';
 
-/** The package name. */
+/**
+ * The package name.
+ * @internal
+ */
 export const PACKAGE = '@initfinity/nodes-std';
 export {
   type ChatReply,

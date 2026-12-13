@@ -12,7 +12,10 @@ import {
 import { LineIndex, Reporter, scanFields, splitStatements, unescapeQuoted } from '../scan.js';
 import type { Diagnostic } from '../types.js';
 
-/** FDL major version that carries `initfinity.flow/1` documents. */
+/**
+ * FDL major version that carries `initfinity.flow/1` documents.
+ * @internal
+ */
 export const FDL_FLOW_VERSION = 1;
 
 /** Options for the FDL 1 parser, such as strict mode and a size limit. */
@@ -52,7 +55,10 @@ const DECL_RE = /^(input|output|mcp)\s+([\s\S]*)$/;
 const FORBIDDEN = new Set(['__proto__']);
 const TRIGGER_KINDS = new Set(['manual', 'cron', 'webhook', 'event']);
 
-/** A stable string key for an edge, made from its source, target, and kind (data unless stated). */
+/**
+ * A stable string key for an edge, made from its source, target, and kind (data unless stated).
+ * @internal
+ */
 export const edgeKey = (e: FlowEdge): string => `${e.from}->${e.to}:${e.kind ?? 'data'}`;
 /** The flow id derived from a flow name: lowercased, with whitespace turned into hyphens. */
 export const derivedFlowId = (name: string): string => name.toLowerCase().replace(/\s+/g, '-');

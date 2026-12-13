@@ -6,6 +6,7 @@
  *
  * A package is a zip that stores its files uncompressed, so reading one needs no inflate code and the bytes of a
  * package are the same on every machine. The registry signs a statement about the package, not the zip itself.
+ * @internal
  */
 
 export const PACKAGE_EXTENSION = '.ifp';
@@ -45,7 +46,10 @@ const CRC_TABLE = (() => {
   return t;
 })();
 
-/** The CRC-32 checksum of some bytes, as an unsigned integer. */
+/**
+ * The CRC-32 checksum of some bytes, as an unsigned integer.
+ * @internal
+ */
 export function crc32(data: Uint8Array): number {
   let c = 0xffffffff;
   for (let i = 0; i < data.length; i++) c = (CRC_TABLE[(c ^ (data[i] ?? 0)) & 0xff] ?? 0) ^ (c >>> 8);
@@ -166,7 +170,10 @@ function checkNames(names: string[]): void {
   }
 }
 
-/** Reads a package written by `packFiles` (or any zip with stored entries). Anything unusual is refused. */
+/**
+ * Reads a package written by `packFiles` (or any zip with stored entries). Anything unusual is refused.
+ * @internal
+ */
 export function unpackFiles(bytes: Uint8Array): Record<string, Uint8Array> {
   if (bytes.length > MAX_PACKAGE_BYTES) throw new PackageError(`The package is larger than ${MAX_PACKAGE_BYTES} bytes`);
   if (bytes.length < 22) throw new PackageError('Not a package');

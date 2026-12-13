@@ -9,7 +9,10 @@ import { step } from './step.js';
 const internal = (id: string): boolean => id.startsWith(`${INPUT_NODE}@`) || id.startsWith(`${OUTPUT_NODE}@`);
 const lift = (prefix: string, id: string): string => `${prefix}/${id}`;
 
-/** The activation with this (possibly nested) id, looking inside child runs. */
+/**
+ * The activation with this (possibly nested) id, looking inside child runs.
+ * @internal
+ */
 export function findAct(state: RunState, id: string): Act | undefined {
   const own = state.acts[id];
   if (own) return own;

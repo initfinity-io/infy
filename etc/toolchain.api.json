@@ -53,11 +53,6 @@
         "signature": "export interface ContractReport { breaking: boolean; requiresMajor: boolean; changes: ContractChange[]; diagnostics: Diagnostic[]; }"
       },
       {
-        "name": "DECLARATIONS",
-        "kind": "const",
-        "signature": "DECLARATIONS: readonly [ \"needs\", \"hosts\", \"executors\", \"credentials\", \"sinks\" ]"
-      },
-      {
         "name": "DeployTarget",
         "kind": "interface",
         "signature": "export interface DeployTarget { receive(upload: Upload): Promise<Receipt>; }"
@@ -96,11 +91,6 @@
         "name": "McpTool",
         "kind": "interface",
         "signature": "export interface McpTool { name: string; description?: string; inputSchema: Record<string, unknown>; outputSchema: Record<string, unknown>; }"
-      },
-      {
-        "name": "PACKAGE",
-        "kind": "const",
-        "signature": "PACKAGE = \"@initfinity/toolchain\""
       },
       {
         "name": "PackInfo",
@@ -163,11 +153,6 @@
         "signature": "export declare function applyUpgrade(pins: Record<string, string>, plan: UpgradePlan, confirm: boolean): { pins: Record<string, string>; pinsUpdated: boolean; reprompt: boolean; };"
       },
       {
-        "name": "blank",
-        "kind": "function",
-        "signature": "export declare function blank(src: string): string;"
-      },
-      {
         "name": "build",
         "kind": "function",
         "signature": "export declare function build(o: BuildOptions): Promise<BuildResult>;"
@@ -188,19 +173,9 @@
         "signature": "export declare function checkBuilder(o: { fs: ProjectFs; source: string; out: string; }): Promise<Diagnostic[]>;"
       },
       {
-        "name": "checkPins",
-        "kind": "function",
-        "signature": "export declare function checkPins(opts: { flow: Flow; current: Record<string, PackInfo>; candidate: Record<string, PackInfo>; }): { diagnostics: Diagnostic[]; upgradesAvailable: string[]; };"
-      },
-      {
         "name": "checkPublish",
         "kind": "function",
         "signature": "export declare function checkPublish(prev: PackInfo, next: PackInfo): { accepted: boolean; diagnostics: Diagnostic[]; };"
-      },
-      {
-        "name": "contractChanges",
-        "kind": "function",
-        "signature": "export declare function contractChanges(prev: Contract, next: Contract): ContractChange[];"
       },
       {
         "name": "contractOf",
@@ -238,11 +213,6 @@
         "signature": "flowText: (flow: unknown) => string"
       },
       {
-        "name": "isSubschema",
-        "kind": "function",
-        "signature": "export declare function isSubschema(aIn: unknown, bIn: unknown): boolean;"
-      },
-      {
         "name": "judgePrompt",
         "kind": "function",
         "signature": "export declare function judgePrompt(a: { criteria?: string; expected: Record<string, Json>; actual: Record<string, Json>; }): string;"
@@ -251,11 +221,6 @@
         "name": "lintNodeSource",
         "kind": "function",
         "signature": "export declare function lintNodeSource(source: string, file?: string): Diagnostic[];"
-      },
-      {
-        "name": "lockPath",
-        "kind": "const",
-        "signature": "lockPath: (out: string) => string"
       },
       {
         "name": "mcpToolOf",
@@ -286,11 +251,6 @@
         "name": "scorers",
         "kind": "const",
         "signature": "scorers: Record<string, Scorer>"
-      },
-      {
-        "name": "sigPath",
-        "kind": "const",
-        "signature": "sigPath: (hash: string) => string"
       },
       {
         "name": "updateTestFile",

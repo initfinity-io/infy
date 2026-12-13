@@ -6,13 +6,25 @@ import type { PortType } from '@initfinity/node-api';
 import type { Resolved } from './resolve.js';
 import type { CompileResult, Declaration, HostInfo, Plan, Registry, ResolvedType } from './types.js';
 
-/** The deepest nesting of subflows. */
+/**
+ * The deepest nesting of subflows.
+ * @internal
+ */
 export const MAX_SUBFLOW_DEPTH = 3;
-/** The most nodes a flow may have once its subflows are expanded. */
+/**
+ * The most nodes a flow may have once its subflows are expanded.
+ * @internal
+ */
 export const MAX_SUBFLOW_NODES = 1000;
-/** Pseudo nodes that carry a callee's inputs in and its outputs out. */
+/**
+ * Pseudo nodes that carry a callee's inputs in and its outputs out.
+ * @internal
+ */
 export const INPUT_NODE = '__input';
-/** The pseudo node that collects a callee's outputs. */
+/**
+ * The pseudo node that collects a callee's outputs.
+ * @internal
+ */
 export const OUTPUT_NODE = '__output';
 
 export interface Child {
@@ -201,7 +213,10 @@ export function unionDeclaration(own: Declaration, children: Iterable<Child>): D
   return out;
 }
 
-/** The node at a child path such as `s/inner` and the plan that holds it. */
+/**
+ * The node at a child path such as `s/inner` and the plan that holds it.
+ * @internal
+ */
 export function nodeAt(plan: Plan, path: string): { node: Plan['nodes'][number]; plan: Plan } | undefined {
   const [head, ...rest] = path.split('/');
   const node = plan.nodes.find((n) => n.id === head);
@@ -209,7 +224,10 @@ export function nodeAt(plan: Plan, path: string): { node: Plan['nodes'][number];
   return rest.length === 0 ? { node, plan } : node.child ? nodeAt(node.child.plan, rest.join('/')) : undefined;
 }
 
-/** `s@0.0/t@1.0/x@0.0` to the node path `s/t/x`. */
+/**
+ * `s@0.0/t@1.0/x@0.0` to the node path `s/t/x`.
+ * @internal
+ */
 export const nodePathOf = (activation: string): string =>
   activation
     .split('/')

@@ -163,11 +163,6 @@
         "signature": "export interface EgressTransport { resolve(host: string): Promise<string[]>; connect(url: URL, address: string, headers?: { [name: string]: string; }, req?: EgressRequest): Promise<EgressResponse>; }"
       },
       {
-        "name": "Entry",
-        "kind": "interface",
-        "signature": "export interface Entry { value: Json; labels: string[]; }"
-      },
-      {
         "name": "ErrorInfo",
         "kind": "interface",
         "signature": "export interface ErrorInfo { slug: string; code: string; message: string; data?: Json; retryable?: boolean; }"
@@ -198,11 +193,6 @@
         "signature": "export interface HostInfo { permissions: Permissions; executors: string[]; mcpTransports?: ('http' | 'stdio')[]; lock?: { [name: string]: string; }; }"
       },
       {
-        "name": "INPUT_NODE",
-        "kind": "const",
-        "signature": "INPUT_NODE = \"__input\""
-      },
-      {
         "name": "Invocation",
         "kind": "interface",
         "signature": "export interface Invocation { activation: ActivationRef; node: PlanNode; attempt: number; inputs: { [port: string]: Json | Json[] | undefined; }; signal: AbortSignal; effects: Effects; state: { get(key: string): Json | undefined; set(key: string, value: Json): void; node: { get(key: string): Json | undefined; set(key: string, value: Json): void; }; }; blob: BlobStore; progress(info: { fraction?: number; message?: string; }): void; preview(blob: BlobRef): void; log(level: string, message: string): void; onCancel(kind: string, cancel: () => Promise<void> | void): void; emit(outputs: { [port: string]: Json | undefined; }): Promise<void>; }"
@@ -211,11 +201,6 @@
         "name": "Json",
         "kind": "type",
         "signature": "export type Json = null | boolean | number | string | Json[] | { [key: string]: Json; };"
-      },
-      {
-        "name": "KNOWN_CREDENTIAL_HOSTS",
-        "kind": "const",
-        "signature": "KNOWN_CREDENTIAL_HOSTS: readonly string[]"
       },
       {
         "name": "Limits",
@@ -233,16 +218,6 @@
         "signature": "export type Logged = RunEvent & { seq: number; runId: string; at: number; };"
       },
       {
-        "name": "MAX_SUBFLOW_DEPTH",
-        "kind": "const",
-        "signature": "MAX_SUBFLOW_DEPTH = 3"
-      },
-      {
-        "name": "MAX_SUBFLOW_NODES",
-        "kind": "const",
-        "signature": "MAX_SUBFLOW_NODES = 1000"
-      },
-      {
         "name": "Mock",
         "kind": "interface",
         "signature": "export interface Mock { node: string; output: { [port: string]: Json | undefined; }; }"
@@ -253,19 +228,9 @@
         "signature": "export interface ModuleImpl { executor: 'quickjs'; code: string; needs?: readonly 'net'[]; }"
       },
       {
-        "name": "NEVER_RETRIED_TYPES",
-        "kind": "const",
-        "signature": "NEVER_RETRIED_TYPES: readonly string[]"
-      },
-      {
         "name": "NodeManifest",
         "kind": "type",
         "signature": "export type NodeManifest = Omit<NodeDefinition, 'run'>;"
-      },
-      {
-        "name": "OUTPUT_NODE",
-        "kind": "const",
-        "signature": "OUTPUT_NODE = \"__output\""
       },
       {
         "name": "Outcome",
@@ -276,11 +241,6 @@
         "name": "PACKAGE",
         "kind": "const",
         "signature": "PACKAGE = \"@initfinity/runtime\""
-      },
-      {
-        "name": "PREVIEW_CAP",
-        "kind": "const",
-        "signature": "PREVIEW_CAP = 2048"
       },
       {
         "name": "Permissions",
@@ -311,11 +271,6 @@
         "name": "Preview",
         "kind": "interface",
         "signature": "export interface Preview { value?: Json; bytes: number; truncated?: boolean; }"
-      },
-      {
-        "name": "REDACTED",
-        "kind": "const",
-        "signature": "REDACTED = \"[redacted]\""
       },
       {
         "name": "Recording",
@@ -386,11 +341,6 @@
         "name": "StartedRun",
         "kind": "interface",
         "signature": "export interface StartedRun { cancel(): void; done: Promise<unknown>; }"
-      },
-      {
-        "name": "StateTable",
-        "kind": "interface",
-        "signature": "export interface StateTable { get(scope: string, key: string): Entry | undefined; set(scope: string, key: string, entry: Entry): void; }"
       },
       {
         "name": "StepResult",
@@ -473,11 +423,6 @@
         "signature": "export declare function createDispatcher(o: DispatcherOptions): Dispatcher;"
       },
       {
-        "name": "createEffects",
-        "kind": "function",
-        "signature": "export declare function createEffects(recorded: readonly Recorded[], record: (r: Recorded) => void, clock: { now(): number; }, random: () => number, reexecute?: boolean): EffectsHandle;"
-      },
-      {
         "name": "createEgress",
         "kind": "function",
         "signature": "export declare function createEgress(t: EgressTransport, o: EgressOptions): (url: string, req?: EgressRequest) => Promise<EgressResponse>;"
@@ -488,11 +433,6 @@
         "signature": "export declare function diffGolden(golden: string, events: readonly Logged[]): GoldenDiff | undefined;"
       },
       {
-        "name": "findAct",
-        "kind": "function",
-        "signature": "export declare function findAct(state: RunState, id: string): Act | undefined;"
-      },
-      {
         "name": "fold",
         "kind": "function",
         "signature": "export declare function fold(plan: Plan, log: readonly RunEvent[], limits?: Partial<Limits>): RunState;"
@@ -501,11 +441,6 @@
         "name": "hashJson",
         "kind": "function",
         "signature": "export declare function hashJson(value: unknown): string;"
-      },
-      {
-        "name": "hostMatches",
-        "kind": "function",
-        "signature": "export declare function hostMatches(pattern: string, host: string): boolean;"
       },
       {
         "name": "initState",
@@ -528,16 +463,6 @@
         "signature": "isIpLiteral: (host: string) => boolean"
       },
       {
-        "name": "isRetryable",
-        "kind": "function",
-        "signature": "export declare function isRetryable(policy: RetryPolicy, error: { slug: string; retryable?: boolean; }): boolean;"
-      },
-      {
-        "name": "labelsOf",
-        "kind": "const",
-        "signature": "labelsOf: (kinds: Iterable<string>) => string[]"
-      },
-      {
         "name": "mapTriggerInput",
         "kind": "function",
         "signature": "export declare function mapTriggerInput(t: Pick<FlowTrigger, 'input'>, payload: Json): { [name: string]: Json; };"
@@ -553,29 +478,9 @@
         "signature": "export declare function moduleLayer(flow: Flow): { registry: Registry; impls: { [type: string]: ModuleImpl; }; diagnostics: Diagnostic[]; };"
       },
       {
-        "name": "moduleManifestProblem",
-        "kind": "function",
-        "signature": "export declare function moduleManifestProblem(type: string, m: unknown): string | undefined;"
-      },
-      {
-        "name": "nodeAt",
-        "kind": "function",
-        "signature": "export declare function nodeAt(plan: Plan, path: string): { node: Plan['nodes'][number]; plan: Plan; } | undefined;"
-      },
-      {
-        "name": "nodePathOf",
-        "kind": "const",
-        "signature": "nodePathOf: (activation: string) => string"
-      },
-      {
         "name": "normalizeLog",
         "kind": "function",
         "signature": "export declare function normalizeLog(events: readonly Logged[]): string[];"
-      },
-      {
-        "name": "parseActivation",
-        "kind": "function",
-        "signature": "export declare function parseActivation(id: string): { node: string; wave: number; iteration: number[]; parent?: string; };"
       },
       {
         "name": "preview",
@@ -598,11 +503,6 @@
         "signature": "export declare function redact(value: Json, secrets: readonly string[]): Json;"
       },
       {
-        "name": "reinvoke",
-        "kind": "function",
-        "signature": "export declare function reinvoke(plan: Plan, state: RunState, prefix?: string, nodePath?: string): Command[];"
-      },
-      {
         "name": "resolveCredential",
         "kind": "function",
         "signature": "export declare function resolveCredential(store: CredentialStore | undefined, name: string): Promise<string>;"
@@ -613,19 +513,9 @@
         "signature": "export declare function resume(plan: Plan, log: readonly RunEvent[], input: ResumeInput, expectedHash?: string, limits?: Partial<Limits>): ResumeResult;"
       },
       {
-        "name": "retryDelay",
-        "kind": "function",
-        "signature": "export declare function retryDelay(policy: RetryPolicy, n: number): number;"
-      },
-      {
         "name": "runTest",
         "kind": "function",
         "signature": "export declare function runTest(plan: Plan, host: Host, rec: Recording, o?: TestOptions): Promise<TestResult>;"
-      },
-      {
-        "name": "seeded",
-        "kind": "function",
-        "signature": "export declare function seeded(seed: number): () => number;"
       },
       {
         "name": "sha256Hex",
@@ -636,11 +526,6 @@
         "name": "startRun",
         "kind": "function",
         "signature": "export declare function startRun(plan: Plan, host: Host, opts?: RunOptions): RunHandle;"
-      },
-      {
-        "name": "stateTable",
-        "kind": "function",
-        "signature": "export declare function stateTable(events?: ReadonlyArray<{ type: string; }>): StateTable;"
       },
       {
         "name": "step",

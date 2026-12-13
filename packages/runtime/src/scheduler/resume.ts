@@ -77,7 +77,10 @@ export function resume(
   return { ok: true, resumed, ...step(plan, state, resumed) };
 }
 
-/** Invokes for activations that were running when the log ended (a crash): same attempt, same inputs. */
+/**
+ * Invokes for activations that were running when the log ended (a crash): same attempt, same inputs.
+ * @internal
+ */
 export function reinvoke(plan: Plan, state: RunState, prefix = '', nodePath = ''): Command[] {
   const topo = topologyOf(plan);
   const out: Command[] = [];

@@ -22,11 +22,17 @@ export interface Recorded {
 
 const LABELS: Record<string, string> = { llm: 'llm', mcp: 'mcp', remote: 'remote', fetch: 'http' };
 
-/** Taint labels for the effect kinds an attempt performed. */
+/**
+ * Taint labels for the effect kinds an attempt performed.
+ * @internal
+ */
 export const labelsOf = (kinds: Iterable<string>): string[] =>
   [...new Set([...kinds].flatMap((k) => (LABELS[k] ? [LABELS[k]!] : [])))].sort();
 
-/** mulberry32: a small seeded source so first runs are reproducible from their log. */
+/**
+ * mulberry32: a small seeded source so first runs are reproducible from their log.
+ * @internal
+ */
 export function seeded(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -43,7 +49,10 @@ export interface EffectsHandle extends Effects {
   kinds(): string[];
 }
 
-/** Effects of one attempt: calls matching `recorded` are answered from it, the rest run live and are recorded. */
+/**
+ * Effects of one attempt: calls matching `recorded` are answered from it, the rest run live and are recorded.
+ * @internal
+ */
 export function createEffects(
   recorded: readonly Recorded[],
   record: (r: Recorded) => void,

@@ -8,7 +8,10 @@ import { buildDocs, type Doc } from './docs.js';
 import { flowJsonSchema } from './flow-schema.js';
 import { llmsTxt } from './llms.js';
 
-/** JSON Schema for `initfinity.json`, generated from the schema the CLI validates with. */
+/**
+ * JSON Schema for `initfinity.json`, generated from the schema the CLI validates with.
+ * @internal
+ */
 export function configJsonSchema(): Record<string, unknown> {
   const schema = z.toJSONSchema(configSchema, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>;
   const properties = { ...(schema.properties as Record<string, Record<string, unknown>>) };
@@ -32,14 +35,20 @@ export function configJsonSchema(): Record<string, unknown> {
   };
 }
 
-/** One generated documentation file: its path in the site output and its content. */
+/**
+ * One generated documentation file: its path in the site output and its content.
+ * @internal
+ */
 export interface CliSiteFile {
   /** Path inside the site output. */
   fileName: string;
   content: string;
 }
 
-/** Generated CLI documentation and schemas the site publishes. Same sources as `initfinity docs`. */
+/**
+ * Generated CLI documentation and schemas the site publishes. Same sources as `initfinity docs`.
+ * @internal
+ */
 export function cliSiteFiles(): CliSiteFile[] {
   const docs: Doc[] = buildDocs({ registry: createRegistry() } as unknown as Parameters<typeof buildDocs>[0]);
   return [

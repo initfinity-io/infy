@@ -3,7 +3,10 @@
 import type { CommandContext } from './define.js';
 import type { Envelope, Registry } from './registry.js';
 
-/** Splits a command line the way a POSIX shell would for simple cases (quotes and backslash escapes). */
+/**
+ * Splits a command line the way a POSIX shell would for simple cases (quotes and backslash escapes).
+ * @internal
+ */
 export function tokenize(line: string): string[] {
   const out: string[] = [];
   let cur = '';
@@ -34,7 +37,10 @@ export function tokenize(line: string): string[] {
   return out;
 }
 
-/** The result of running one command example: the command, the command line, and the envelope it produced. */
+/**
+ * The result of running one command example: the command, the command line, and the envelope it produced.
+ * @internal
+ */
 export interface ExampleResult {
   command: string;
   cmd: string;
@@ -44,6 +50,7 @@ export interface ExampleResult {
 /**
  * Runs every `examples` entry of every command. Docs, `cli search` results and golden tests share this
  * one source, so an example that stops working fails CI instead of rotting.
+ * @internal
  */
 export async function runExamples(registry: Registry, makeCtx: () => CommandContext): Promise<ExampleResult[]> {
   const results: ExampleResult[] = [];

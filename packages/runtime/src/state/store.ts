@@ -2,13 +2,19 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Json } from '../events/index.js';
 
-/** One state entry: a JSON value and the taint labels it carries. */
+/**
+ * One state entry: a JSON value and the taint labels it carries.
+ * @internal
+ */
 export interface Entry {
   value: Json;
   labels: string[];
 }
 
-/** Run-scoped state rebuilt from `StateWritten` events; node-scoped keys live under the node path. */
+/**
+ * Run-scoped state rebuilt from `StateWritten` events; node-scoped keys live under the node path.
+ * @internal
+ */
 export interface StateTable {
   get(scope: string, key: string): Entry | undefined;
   set(scope: string, key: string, entry: Entry): void;
@@ -16,7 +22,10 @@ export interface StateTable {
 
 const slot = (scope: string, key: string): string => `${scope}\u0000${key}`;
 
-/** Builds the run state table from a log by replaying its `StateWritten` events. */
+/**
+ * Builds the run state table from a log by replaying its `StateWritten` events.
+ * @internal
+ */
 export function stateTable(events: ReadonlyArray<{ type: string }> = []): StateTable {
   const map = new Map<string, Entry>();
   for (const e of events as Array<{ type: string; scope?: string; key?: string; value?: Json; labels?: string[] }>) {

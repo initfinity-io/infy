@@ -113,11 +113,6 @@
         "signature": "export interface OpenAiCompatibleOptions extends Pick<McpClientOptions, 'allowPrivate' | 'resolve'> { baseUrl: string; apiKey?: string | (() => string | undefined); headers?: { [name: string]: string; }; fetch?: typeof fetch; }"
       },
       {
-        "name": "PACKAGE",
-        "kind": "const",
-        "signature": "PACKAGE = \"@initfinity/host-node\""
-      },
-      {
         "name": "QuickJsOptions",
         "kind": "interface",
         "signature": "export interface QuickJsOptions { memoryBytes?: number; stackBytes?: number; deadlineMs?: number; fetch?(url: string, init: unknown): Promise<{ status: number; headers?: { [k: string]: string; }; body?: string; }>; sleep?(ms: number): Promise<void>; llm?(req: unknown): Promise<unknown>; }"
@@ -256,16 +251,6 @@
         "name": "pinnedDeclaration",
         "kind": "function",
         "signature": "export declare function pinnedDeclaration(plan: Plan, pins: { [server: string]: { [tool: string]: string; }; }): Plan['declaration']['mcp'];"
-      },
-      {
-        "name": "planLookups",
-        "kind": "function",
-        "signature": "export declare function planLookups(plan: Plan): Pick<SpanOptions, 'llm' | 'mcpTool'>;"
-      },
-      {
-        "name": "pollJob",
-        "kind": "function",
-        "signature": "export declare function pollJob(a: RemoteAdapter, jobId: string, o: { clock: Clock; signal: AbortSignal; pollMs: number; timeoutMs: number; progress(i: { fraction?: number; message?: string; }): void; preview(s: { data: Uint8Array; mime: string; }): Promise<void>; }): Promise<void>;"
       },
       {
         "name": "runFlow",
@@ -425,29 +410,9 @@
         "signature": "export interface RunStore { append(runId: string, ev: Logged): Promise<void>; load(runId: string): Promise<Logged[]>; list(): Promise<string[]>; }"
       },
       {
-        "name": "base64ToBytes",
-        "kind": "function",
-        "signature": "export declare function base64ToBytes(s: string): Uint8Array;"
-      },
-      {
-        "name": "bytesToBase64",
-        "kind": "function",
-        "signature": "export declare function bytesToBase64(b: Uint8Array): string;"
-      },
-      {
-        "name": "bytesToHex",
-        "kind": "function",
-        "signature": "export declare function bytesToHex(b: Uint8Array): string;"
-      },
-      {
         "name": "createHost",
         "kind": "function",
         "signature": "export declare function createHost(o: HostCoreOptions): NodeHost;"
-      },
-      {
-        "name": "hexToBytes",
-        "kind": "function",
-        "signature": "export declare function hexToBytes(h: string): Uint8Array;"
       },
       {
         "name": "hostCallFor",
@@ -468,11 +433,6 @@
         "name": "pinnedDeclaration",
         "kind": "function",
         "signature": "export declare function pinnedDeclaration(plan: Plan, pins: { [server: string]: { [tool: string]: string; }; }): Plan['declaration']['mcp'];"
-      },
-      {
-        "name": "pollJob",
-        "kind": "function",
-        "signature": "export declare function pollJob(a: RemoteAdapter, jobId: string, o: { clock: Clock; signal: AbortSignal; pollMs: number; timeoutMs: number; progress(i: { fraction?: number; message?: string; }): void; preview(s: { data: Uint8Array; mime: string; }): Promise<void>; }): Promise<void>;"
       },
       {
         "name": "runFlow",

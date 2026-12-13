@@ -125,7 +125,10 @@ export interface CliErrorOptions {
   cause?: unknown;
 }
 
-/** The documentation URL for an error code. */
+/**
+ * The documentation URL for an error code.
+ * @internal
+ */
 export function errorDocsUrl(code: string): string {
   return `https://initfinity.io/docs/cli/errors#${code}`;
 }

@@ -41,7 +41,10 @@ const major = (v: string | undefined): number | undefined => {
 const requiredFlag = (s: unknown): boolean =>
   typeof s === 'object' && s !== null && (s as { required?: unknown }).required === true;
 
-/** The changes between two contracts that break a consumer. */
+/**
+ * The changes between two contracts that break a consumer.
+ * @internal
+ */
 export function contractChanges(prev: Contract, next: Contract): ContractChange[] {
   const out: ContractChange[] = [];
   const pi = prev.inputs ?? {},

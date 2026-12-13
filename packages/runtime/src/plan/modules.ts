@@ -35,7 +35,10 @@ function portProblem(what: string, ports: unknown): string | undefined {
   return undefined;
 }
 
-/** Why a module manifest cannot be used, or undefined. Modules run untrusted: network is the only thing they may ask for, and they never read credentials. */
+/**
+ * Why a module manifest cannot be used, or undefined. Modules run untrusted: network is the only thing they may ask for, and they never read credentials.
+ * @internal
+ */
 export function moduleManifestProblem(type: string, m: unknown): string | undefined {
   if (!isObject(m)) return 'the manifest is not an object';
   for (const k of Object.keys(m))

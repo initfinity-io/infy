@@ -24,7 +24,10 @@ export interface TraceOptions {
   replayed?: ReadonlySet<string>;
 }
 
-/** Splits `p@0.0/c@2.1.3` into the leaf's wave, iteration vector and parent. */
+/**
+ * Splits `p@0.0/c@2.1.3` into the leaf's wave, iteration vector and parent.
+ * @internal
+ */
 export function parseActivation(id: string): { node: string; wave: number; iteration: number[]; parent?: string } {
   const cut = id.lastIndexOf('/');
   const leaf = cut < 0 ? id : id.slice(cut + 1);
