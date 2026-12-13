@@ -1,0 +1,122 @@
+{
+  "package": "@initfinity/flow-schema",
+  "entries": {
+    ".": [
+      {
+        "name": "Diagnostic",
+        "kind": "interface",
+        "signature": "export interface Diagnostic { code: string; slug: string; severity: Severity; message: string; node?: string; path?: string; expected?: unknown; found?: unknown; fixes?: Fix[]; }"
+      },
+      {
+        "name": "EdgeKind",
+        "kind": "type",
+        "signature": "export type EdgeKind = 'data' | 'loop' | 'error';"
+      },
+      {
+        "name": "FLOW_FORMAT",
+        "kind": "const",
+        "signature": "FLOW_FORMAT: \"initfinity.flow/1\""
+      },
+      {
+        "name": "Fix",
+        "kind": "interface",
+        "signature": "export interface Fix { title: string; safe: boolean; patch?: PatchOp[]; }"
+      },
+      {
+        "name": "Flow",
+        "kind": "interface",
+        "signature": "export interface Flow { format: typeof FLOW_FORMAT; id: string; name: string; version?: string; description?: string; nodes: FlowNode[]; edges: FlowEdge[]; inputs?: { [name: string]: JsonSchema; }; outputs?: { [name: string]: JsonSchema; }; triggers?: FlowTrigger[]; mcpServers?: { [name: string]: McpServer; }; retry?: RetryPolicy; limits?: { [limit: string]: number; }; modules?: { [type: string]: FlowModule; }; layout?: FlowLayout; }"
+      },
+      {
+        "name": "FlowEdge",
+        "kind": "interface",
+        "signature": "export interface FlowEdge { from: string; to: string; kind?: EdgeKind; }"
+      },
+      {
+        "name": "FlowLayout",
+        "kind": "interface",
+        "signature": "export interface FlowLayout { nodes?: { [id: string]: { x: number; y: number; [key: string]: JsonValue; }; }; viewport?: { [key: string]: JsonValue; }; decorators?: JsonValue[]; background?: { [key: string]: JsonValue; }; notes?: JsonValue[]; }"
+      },
+      {
+        "name": "FlowModule",
+        "kind": "interface",
+        "signature": "export interface FlowModule { manifest: { [key: string]: JsonValue; }; code: string; }"
+      },
+      {
+        "name": "FlowNode",
+        "kind": "interface",
+        "signature": "export interface FlowNode { id: string; type: string; version: number; config: { [key: string]: JsonValue; }; needs?: { net?: string[]; fs?: { read?: string[]; write?: string[]; }; env?: string[]; }; retry?: RetryPolicy; cache?: boolean | { ttlSec?: number; }; timeoutMs?: number; sanitize?: boolean; executor?: string; }"
+      },
+      {
+        "name": "FlowTrigger",
+        "kind": "interface",
+        "signature": "export interface FlowTrigger { id: string; kind: TriggerKind; config: { [key: string]: JsonValue; }; input?: { [flowInput: string]: string; }; idempotency?: { key: string; ttlSec?: number; }; concurrency?: TriggerConcurrency; }"
+      },
+      {
+        "name": "JsonSchema",
+        "kind": "type",
+        "signature": "export type JsonSchema = boolean | { [keyword: string]: JsonValue; };"
+      },
+      {
+        "name": "JsonValue",
+        "kind": "type",
+        "signature": "export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue; };"
+      },
+      {
+        "name": "MODULE_LIMITS",
+        "kind": "const",
+        "signature": "MODULE_LIMITS: { readonly count: 32; readonly codeBytes: 65536; readonly totalBytes: 262144; }"
+      },
+      {
+        "name": "MODULE_TYPE",
+        "kind": "const",
+        "signature": "MODULE_TYPE: RegExp"
+      },
+      {
+        "name": "McpServer",
+        "kind": "type",
+        "signature": "export type McpServer = { transport: 'http'; url: string; credential?: string; } | { transport: 'stdio'; command: string; args?: string[]; };"
+      },
+      {
+        "name": "PatchOp",
+        "kind": "type",
+        "signature": "export type PatchOp = { op: 'add' | 'replace' | 'test'; path: string; value: unknown; } | { op: 'remove'; path: string; } | { op: 'move' | 'copy'; from: string; path: string; };"
+      },
+      {
+        "name": "RetryPolicy",
+        "kind": "interface",
+        "signature": "export interface RetryPolicy { max: number; backoff: 'fixed' | 'exponential'; delayMs: number; maxDelayMs?: number; on?: string[]; }"
+      },
+      {
+        "name": "Severity",
+        "kind": "type",
+        "signature": "export type Severity = 'error' | 'warning' | 'info';"
+      },
+      {
+        "name": "TriggerConcurrency",
+        "kind": "interface",
+        "signature": "export interface TriggerConcurrency { max?: number; overflow?: 'queue' | 'drop' | 'cancel-oldest'; queueDepth?: number; }"
+      },
+      {
+        "name": "TriggerKind",
+        "kind": "type",
+        "signature": "export type TriggerKind = 'manual' | 'cron' | 'webhook' | 'event';"
+      },
+      {
+        "name": "flowJsonSchema",
+        "kind": "const",
+        "signature": "flowJsonSchema: { readonly $schema: \"https://json-schema.org/draft/2020-12/schema\"; readonly $id: \"https://initfinity.io/schemas/flow-1.json\"; readonly title: \"initfinity.flow/1\"; readonly type: \"object\"; readonly required: readonly [ \"format\", \"id\", \"name\", \"nodes\", \"edges\" ]; readonly properties: { readonly format: { readonly const: \"initfinity.flow/1\"; }; readonly id: { readonly type: \"string\"; readonly minLength: 1; }; readonly name: { readonly type: \"string\"; readonly minLength: 1; }; readonly version: { readonly type: \"string\"; readonly pattern: \"^\\\\d+\\\\.\\\\d+\\\\.\\\\d+(?:-[0-9A-Za-z.-]+)?(?:\\\\+[0-9A-Za-z.-]+)?$\"; }; readonly description: { readonly type: \"string\"; }; readonly nodes: { readonly type: \"array\"; readonly items: { readonly type: \"object\"; readonly required: readonly [ \"id\", \"type\", \"version\", \"config\" ]; readonly properties: { readonly id: { type: string; pattern: string; }; readonly type: { readonly type: \"string\"; readonly minLength: 1; }; readonly version: { readonly type: \"integer\"; readonly minimum: 1; }; readonly config: { type: string; }; readonly needs: { type: string; }; readonly retry: { type: string; required: string[]; additionalProperties: boolean; properties: { max: { type: string; minimum: number; maximum: number; }; backoff: { enum: string[]; }; delayMs: { type: string; minimum: number; }; maxDelayMs: { type: string; minimum: number; }; on: { type: string; items: { type: string; }; }; }; }; readonly cache: { readonly oneOf: readonly [ { readonly type: \"boolean\"; }, { readonly type: \"object\"; readonly properties: { readonly ttlSec: { readonly type: \"integer\"; readonly minimum: 1; }; }; readonly additionalProperties: false; } ]; }; readonly timeoutMs: { readonly type: \"integer\"; readonly minimum: 1; }; readonly sanitize: { readonly type: \"boolean\"; }; readonly executor: { readonly type: \"string\"; }; }; readonly additionalProperties: false; }; }; readonly edges: { readonly type: \"array\"; readonly items: { readonly type: \"object\"; readonly required: readonly [ \"from\", \"to\" ]; readonly properties: { readonly from: { readonly type: \"string\"; readonly pattern: \"^[^.]+\\\\..+$\"; }; readonly to: { readonly type: \"string\"; readonly pattern: \"^[^.]+\\\\..+$\"; }; readonly kind: { readonly enum: readonly [ \"data\", \"loop\", \"error\" ]; }; }; readonly additionalProperties: false; }; }; readonly inputs: { readonly type: \"object\"; readonly additionalProperties: true; }; readonly outputs: { readonly type: \"object\"; readonly additionalProperties: true; }; readonly triggers: { readonly type: \"array\"; readonly items: { readonly type: \"object\"; readonly required: readonly [ \"id\", \"kind\", \"config\" ]; readonly properties: { readonly id: { readonly type: \"string\"; readonly minLength: 1; }; readonly kind: { readonly enum: readonly [ \"manual\", \"cron\", \"webhook\", \"event\" ]; }; readonly config: { type: string; }; readonly input: { type: string; }; readonly concurrency: { readonly type: \"object\"; readonly properties: { readonly max: { readonly type: \"integer\"; readonly minimum: 1; }; readonly overflow: { readonly enum: readonly [ \"queue\", \"drop\", \"cancel-oldest\" ]; }; readonly queueDepth: { readonly type: \"integer\"; readonly minimum: 0; }; }; readonly additionalProperties: false; }; readonly idempotency: { readonly type: \"object\"; readonly required: readonly [ \"key\" ]; readonly properties: { readonly key: { readonly type: \"string\"; }; readonly ttlSec: { readonly type: \"integer\"; readonly minimum: 1; }; }; readonly additionalProperties: false; }; }; readonly additionalProperties: false; }; }; readonly mcpServers: { readonly type: \"object\"; readonly additionalProperties: true; }; readonly retry: { type: string; required: string[]; additionalProperties: boolean; properties: { max: { type: string; minimum: number; maximum: number; }; backoff: { enum: string[]; }; delayMs: { type: string; minimum: number; }; maxDelayMs: { type: string; minimum: number; }; on: { type: string; items: { type: string; }; }; }; }; readonly limits: { readonly type: \"object\"; readonly additionalProperties: { readonly type: \"integer\"; readonly minimum: 0; }; }; readonly modules: { readonly type: \"object\"; readonly propertyNames: { readonly pattern: \"^custom\\\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$\"; }; readonly additionalProperties: { readonly type: \"object\"; readonly required: readonly [ \"manifest\", \"code\" ]; readonly properties: { readonly manifest: { type: string; }; readonly code: { readonly type: \"string\"; readonly maxLength: 65536; }; }; readonly additionalProperties: false; }; readonly maxProperties: 32; }; readonly layout: { type: string; }; }; readonly additionalProperties: false; }"
+      },
+      {
+        "name": "parsePortRef",
+        "kind": "function",
+        "signature": "export declare function parsePortRef(ref: string): { node: string; port: string; } | null;"
+      },
+      {
+        "name": "validateFlow",
+        "kind": "function",
+        "signature": "export declare function validateFlow(input: unknown): { flow?: Flow; diagnostics: Diagnostic[]; };"
+      }
+    ]
+  }
+}

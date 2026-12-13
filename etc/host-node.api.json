@@ -1,0 +1,504 @@
+{
+  "package": "@initfinity/host-node",
+  "entries": {
+    ".": [
+      {
+        "name": "ATTR",
+        "kind": "const",
+        "signature": "ATTR: { readonly runId: \"infy.run.id\"; readonly nodeId: \"infy.node.id\"; readonly wave: \"infy.wave\"; readonly iteration: \"infy.iteration\"; readonly status: \"infy.status\"; readonly packHash: \"infy.pack.hash\"; readonly cached: \"infy.cached\"; readonly errorCode: \"infy.error.code\"; readonly genAiOperation: \"gen_ai.operation.name\"; readonly genAiModel: \"gen_ai.request.model\"; readonly genAiInputTokens: \"gen_ai.usage.input_tokens\"; readonly genAiOutputTokens: \"gen_ai.usage.output_tokens\"; readonly genAiToolName: \"gen_ai.tool.name\"; readonly mcpMethod: \"mcp.method.name\"; }"
+      },
+      {
+        "name": "AnthropicOptions",
+        "kind": "interface",
+        "signature": "export interface AnthropicOptions extends Omit<OpenAiCompatibleOptions, 'baseUrl'> { baseUrl?: string; version?: string; }"
+      },
+      {
+        "name": "AttrValue",
+        "kind": "type",
+        "signature": "export type AttrValue = string | number | boolean;"
+      },
+      {
+        "name": "FileRunStore",
+        "kind": "interface",
+        "signature": "export interface FileRunStore extends RunStore { stat(runId: string): Promise<{ mtimeMs: number; bytes: number; } | undefined>; remove(runId: string): Promise<void>; }"
+      },
+      {
+        "name": "HostCoreOptions",
+        "kind": "interface",
+        "signature": "export interface HostCoreOptions { nodes: { [type: string]: NodeImpl; }; permissions: Permissions; credentials?: CredentialStore; blobs?: BlobStore; transport: EgressTransport; cache?: CacheStore; allowPrivate?: boolean; caps?: { [name: string]: unknown; }; mcp?: McpOptions; remote?: RemoteOptions; llm?: LlmProvider; clock?: Clock; fs?: { readText(path: string): Promise<string>; writeText(path: string, data: string): Promise<void>; list?(path: string): Promise<string[]>; remove?(path: string): Promise<void>; }; sandbox?: () => { run(inv: Invocation, code: string, o: QuickJsOptions): Promise<Outcome>; dispose(): void; }; }"
+      },
+      {
+        "name": "LlmMessage",
+        "kind": "type",
+        "signature": "export type LlmMessage = { role: 'system' | 'user'; content: string; } | { role: 'assistant'; content: string; toolCalls?: LlmToolCall[]; } | { role: 'tool'; toolCallId: string; content: string; };"
+      },
+      {
+        "name": "LlmProvider",
+        "kind": "interface",
+        "signature": "export interface LlmProvider { complete(req: LlmRequest): Promise<LlmResult>; }"
+      },
+      {
+        "name": "LlmRequest",
+        "kind": "interface",
+        "signature": "export interface LlmRequest { model: string; messages: LlmMessage[]; tools?: LlmTool[]; temperature?: number; maxTokens?: number; json?: boolean; signal?: AbortSignal; }"
+      },
+      {
+        "name": "LlmResult",
+        "kind": "interface",
+        "signature": "export interface LlmResult { text: string; toolCalls?: LlmToolCall[]; usage?: { inputTokens: number; outputTokens: number; }; model?: string; finishReason?: string; }"
+      },
+      {
+        "name": "LlmTool",
+        "kind": "interface",
+        "signature": "export interface LlmTool { name: string; description?: string; inputSchema?: { [key: string]: unknown; }; }"
+      },
+      {
+        "name": "LlmToolCall",
+        "kind": "interface",
+        "signature": "export interface LlmToolCall { id: string; name: string; args: { [key: string]: unknown; }; }"
+      },
+      {
+        "name": "McpClient",
+        "kind": "interface",
+        "signature": "export interface McpClient { listTools(): Promise<McpTool[]>; callTool(name: string, args: Json, signal: AbortSignal): Promise<McpResult>; cancel?(): Promise<void> | void; close?(): Promise<void> | void; }"
+      },
+      {
+        "name": "McpClientOptions",
+        "kind": "interface",
+        "signature": "export interface McpClientOptions { allowPrivate?: boolean; headers?: (server: string) => Promise<{ [name: string]: string; }> | { [name: string]: string; }; env?: { [name: string]: string; }; resolve?: (host: string) => Promise<string[]>; }"
+      },
+      {
+        "name": "McpError",
+        "kind": "class",
+        "signature": "export declare class McpError extends Error { slug: string; constructor(slug: string, message: string); }"
+      },
+      {
+        "name": "McpOptions",
+        "kind": "interface",
+        "signature": "export interface McpOptions { connect(spec: McpServerSpec, server: string, auth?: { headers: { [name: string]: string; }; url: string; }): Promise<McpClient>; pins?: { [server: string]: { [tool: string]: string; }; }; }"
+      },
+      {
+        "name": "McpResult",
+        "kind": "interface",
+        "signature": "export interface McpResult { content: Json[]; structured?: Json; isError: boolean; }"
+      },
+      {
+        "name": "McpServerSpec",
+        "kind": "type",
+        "signature": "export type McpServerSpec = NonNullable<Plan['mcpServers']>[string];"
+      },
+      {
+        "name": "McpTool",
+        "kind": "interface",
+        "signature": "export interface McpTool { name: string; description?: string; inputSchema?: Json; outputSchema?: Json; }"
+      },
+      {
+        "name": "NodeHost",
+        "kind": "interface",
+        "signature": "export interface NodeHost { host: Host; info: HostInfo; forPlan(plan: Plan, runId?: string, revealed?: string[]): Host & { dispose(): void; }; dispose(): void; }"
+      },
+      {
+        "name": "NodeHostOptions",
+        "kind": "interface",
+        "signature": "export interface NodeHostOptions extends Omit<HostCoreOptions, 'transport' | 'sandbox' | 'fs'> { transport?: HostCoreOptions['transport']; isolation?: 'worker' | 'none'; sandbox?: SandboxOptions; }"
+      },
+      {
+        "name": "NodeImpl",
+        "kind": "type",
+        "signature": "export type NodeImpl = { executor: 'inline'; def: NodeDefinition; } | { executor: 'quickjs'; code: string; needs?: readonly Needs[]; limits?: Pick<QuickJsOptions, 'memoryBytes' | 'stackBytes' | 'deadlineMs'>; };"
+      },
+      {
+        "name": "OpenAiCompatibleOptions",
+        "kind": "interface",
+        "signature": "export interface OpenAiCompatibleOptions extends Pick<McpClientOptions, 'allowPrivate' | 'resolve'> { baseUrl: string; apiKey?: string | (() => string | undefined); headers?: { [name: string]: string; }; fetch?: typeof fetch; }"
+      },
+      {
+        "name": "PACKAGE",
+        "kind": "const",
+        "signature": "PACKAGE = \"@initfinity/host-node\""
+      },
+      {
+        "name": "QuickJsOptions",
+        "kind": "interface",
+        "signature": "export interface QuickJsOptions { memoryBytes?: number; stackBytes?: number; deadlineMs?: number; fetch?(url: string, init: unknown): Promise<{ status: number; headers?: { [k: string]: string; }; body?: string; }>; sleep?(ms: number): Promise<void>; llm?(req: unknown): Promise<unknown>; }"
+      },
+      {
+        "name": "RemoteAdapter",
+        "kind": "interface",
+        "signature": "export interface RemoteAdapter { submit(req: { endpoint: string; request: Json; idempotencyKey: string; signal: AbortSignal; }): Promise<{ jobId: string; }>; status(jobId: string, signal: AbortSignal): Promise<RemoteStatus>; result(jobId: string, ctx: { blob: BlobStore; signal: AbortSignal; }): Promise<{ [port: string]: Json; }>; cancel(jobId: string): Promise<void> | void; }"
+      },
+      {
+        "name": "RemoteError",
+        "kind": "class",
+        "signature": "export declare class RemoteError extends Error { slug: 'remote-failed' | 'remote-timeout' | 'net-error' | 'permission-denied'; retryable: boolean; constructor(slug: 'remote-failed' | 'remote-timeout' | 'net-error' | 'permission-denied', message: string, retryable?: boolean); }"
+      },
+      {
+        "name": "RemoteOptions",
+        "kind": "interface",
+        "signature": "export interface RemoteOptions { adapters: { [name: string]: RemoteAdapter; }; pollMs?: number; }"
+      },
+      {
+        "name": "RemoteRequest",
+        "kind": "interface",
+        "signature": "export interface RemoteRequest { adapter: string; endpoint: string; request: Json; timeoutSec: number; }"
+      },
+      {
+        "name": "RemoteStatus",
+        "kind": "interface",
+        "signature": "export interface RemoteStatus { state: 'queued' | 'running' | 'succeeded' | 'failed'; progress?: { fraction?: number; message?: string; }; preview?: { data: Uint8Array; mime: string; }; error?: string; usage?: { ms?: number; units?: number; unit?: string; }; }"
+      },
+      {
+        "name": "RestAdapterOptions",
+        "kind": "interface",
+        "signature": "export interface RestAdapterOptions extends Pick<McpClientOptions, 'allowPrivate' | 'resolve'> { headers?: (host: string) => Promise<{ [name: string]: string; }> | { [name: string]: string; }; fetch?: typeof fetch; }"
+      },
+      {
+        "name": "RunFlowOptions",
+        "kind": "interface",
+        "signature": "export interface RunFlowOptions extends RunOptions { runId?: string; store?: RunStore; resume?: boolean; answer?: RunOptions['answer']; }"
+      },
+      {
+        "name": "RunStore",
+        "kind": "interface",
+        "signature": "export interface RunStore { append(runId: string, ev: Logged): Promise<void>; load(runId: string): Promise<Logged[]>; list(): Promise<string[]>; }"
+      },
+      {
+        "name": "Span",
+        "kind": "interface",
+        "signature": "export interface Span { traceId: string; spanId: string; parentSpanId?: string; name: string; kind: 'internal' | 'client'; startMs: number; endMs: number; attributes: { [k: string]: AttrValue; }; events: Array<{ name: string; atMs: number; }>; links: Array<{ traceId: string; spanId: string; }>; error?: string; }"
+      },
+      {
+        "name": "SpanOptions",
+        "kind": "interface",
+        "signature": "export interface SpanOptions { runId: string; llm?: (r: TraceRecord) => { model?: string; inputTokens?: number; outputTokens?: number; } | undefined; mcpTool?: (r: TraceRecord) => string | undefined; resumedFrom?: { traceId: string; spanId: string; }; }"
+      },
+      {
+        "name": "anthropicMessages",
+        "kind": "function",
+        "signature": "export declare function anthropicMessages(o?: AnthropicOptions): LlmProvider;"
+      },
+      {
+        "name": "comfyui",
+        "kind": "function",
+        "signature": "export declare function comfyui(o?: RestAdapterOptions): RemoteAdapter;"
+      },
+      {
+        "name": "createHost",
+        "kind": "function",
+        "signature": "export declare function createHost(o: HostCoreOptions): NodeHost;"
+      },
+      {
+        "name": "createNodeHost",
+        "kind": "function",
+        "signature": "export declare function createNodeHost({ isolation, sandbox, transport, ...o }: NodeHostOptions): NodeHost;"
+      },
+      {
+        "name": "envCredentials",
+        "kind": "function",
+        "signature": "export declare function envCredentials(env?: { [k: string]: string | undefined; }): CredentialStore;"
+      },
+      {
+        "name": "exportOtlp",
+        "kind": "function",
+        "signature": "export declare function exportOtlp(spans: readonly Span[], o: { env: { [k: string]: string | undefined; }; fetch: (url: string, init: { method: string; headers: { [k: string]: string; }; body: string; }) => Promise<{ ok: boolean; }>; }): Promise<boolean>;"
+      },
+      {
+        "name": "fileBlobs",
+        "kind": "function",
+        "signature": "export declare function fileBlobs(dir: string, budget?: number): BlobStore;"
+      },
+      {
+        "name": "fileRunStore",
+        "kind": "function",
+        "signature": "export declare function fileRunStore(dir: string): FileRunStore;"
+      },
+      {
+        "name": "genericRest",
+        "kind": "function",
+        "signature": "export declare function genericRest(o?: RestAdapterOptions): RemoteAdapter;"
+      },
+      {
+        "name": "guardedFetch",
+        "kind": "function",
+        "signature": "export declare function guardedFetch(o?: Pick<McpClientOptions, 'allowPrivate' | 'resolve'>): typeof fetch;"
+      },
+      {
+        "name": "mcpConnector",
+        "kind": "function",
+        "signature": "export declare function mcpConnector(o?: McpClientOptions): McpOptions['connect'];"
+      },
+      {
+        "name": "memoryCache",
+        "kind": "function",
+        "signature": "export declare function memoryCache(now?: () => number): CacheStore & { entries: Map<string, CacheEntry & { expires?: number; }>; };"
+      },
+      {
+        "name": "nodeTransport",
+        "kind": "const",
+        "signature": "nodeTransport: EgressTransport"
+      },
+      {
+        "name": "openAiCompatible",
+        "kind": "function",
+        "signature": "export declare function openAiCompatible(o: OpenAiCompatibleOptions): LlmProvider;"
+      },
+      {
+        "name": "otlpBody",
+        "kind": "function",
+        "signature": "export declare function otlpBody(spans: readonly Span[], service?: string): unknown;"
+      },
+      {
+        "name": "pinTools",
+        "kind": "function",
+        "signature": "export declare function pinTools(plan: Plan, connect: McpOptions['connect']): Promise<{ [server: string]: { [tool: string]: string; }; }>;"
+      },
+      {
+        "name": "pinnedDeclaration",
+        "kind": "function",
+        "signature": "export declare function pinnedDeclaration(plan: Plan, pins: { [server: string]: { [tool: string]: string; }; }): Plan['declaration']['mcp'];"
+      },
+      {
+        "name": "planLookups",
+        "kind": "function",
+        "signature": "export declare function planLookups(plan: Plan): Pick<SpanOptions, 'llm' | 'mcpTool'>;"
+      },
+      {
+        "name": "pollJob",
+        "kind": "function",
+        "signature": "export declare function pollJob(a: RemoteAdapter, jobId: string, o: { clock: Clock; signal: AbortSignal; pollMs: number; timeoutMs: number; progress(i: { fraction?: number; message?: string; }): void; preview(s: { data: Uint8Array; mime: string; }): Promise<void>; }): Promise<void>;"
+      },
+      {
+        "name": "runFlow",
+        "kind": "function",
+        "signature": "export declare function runFlow(plan: Plan, nh: NodeHost, o?: RunFlowOptions): Promise<RunHandle>;"
+      },
+      {
+        "name": "runQuickJs",
+        "kind": "function",
+        "signature": "export declare function runQuickJs(inv: Invocation, code: string, o?: QuickJsOptions): Promise<Outcome>;"
+      },
+      {
+        "name": "schemaHash",
+        "kind": "function",
+        "signature": "export declare function schemaHash(t: McpTool): string;"
+      },
+      {
+        "name": "systemClock",
+        "kind": "const",
+        "signature": "systemClock: Clock"
+      },
+      {
+        "name": "toSpans",
+        "kind": "function",
+        "signature": "export declare function toSpans(records: readonly TraceRecord[], o: SpanOptions): Span[];"
+      },
+      {
+        "name": "traceIdOf",
+        "kind": "const",
+        "signature": "traceIdOf: (runId: string) => string"
+      }
+    ],
+    "./core": [
+      {
+        "name": "HostCall",
+        "kind": "type",
+        "signature": "export type HostCall = (name: string, args: unknown[]) => unknown;"
+      },
+      {
+        "name": "HostCoreOptions",
+        "kind": "interface",
+        "signature": "export interface HostCoreOptions { nodes: { [type: string]: NodeImpl; }; permissions: Permissions; credentials?: CredentialStore; blobs?: BlobStore; transport: EgressTransport; cache?: CacheStore; allowPrivate?: boolean; caps?: { [name: string]: unknown; }; mcp?: McpOptions; remote?: RemoteOptions; llm?: LlmProvider; clock?: Clock; fs?: { readText(path: string): Promise<string>; writeText(path: string, data: string): Promise<void>; list?(path: string): Promise<string[]>; remove?(path: string): Promise<void>; }; sandbox?: () => { run(inv: Invocation, code: string, o: QuickJsOptions): Promise<Outcome>; dispose(): void; }; }"
+      },
+      {
+        "name": "LlmMessage",
+        "kind": "type",
+        "signature": "export type LlmMessage = { role: 'system' | 'user'; content: string; } | { role: 'assistant'; content: string; toolCalls?: LlmToolCall[]; } | { role: 'tool'; toolCallId: string; content: string; };"
+      },
+      {
+        "name": "LlmProvider",
+        "kind": "interface",
+        "signature": "export interface LlmProvider { complete(req: LlmRequest): Promise<LlmResult>; }"
+      },
+      {
+        "name": "LlmRequest",
+        "kind": "interface",
+        "signature": "export interface LlmRequest { model: string; messages: LlmMessage[]; tools?: LlmTool[]; temperature?: number; maxTokens?: number; json?: boolean; signal?: AbortSignal; }"
+      },
+      {
+        "name": "LlmResult",
+        "kind": "interface",
+        "signature": "export interface LlmResult { text: string; toolCalls?: LlmToolCall[]; usage?: { inputTokens: number; outputTokens: number; }; model?: string; finishReason?: string; }"
+      },
+      {
+        "name": "LlmTool",
+        "kind": "interface",
+        "signature": "export interface LlmTool { name: string; description?: string; inputSchema?: { [key: string]: unknown; }; }"
+      },
+      {
+        "name": "LlmToolCall",
+        "kind": "interface",
+        "signature": "export interface LlmToolCall { id: string; name: string; args: { [key: string]: unknown; }; }"
+      },
+      {
+        "name": "McpClient",
+        "kind": "interface",
+        "signature": "export interface McpClient { listTools(): Promise<McpTool[]>; callTool(name: string, args: Json, signal: AbortSignal): Promise<McpResult>; cancel?(): Promise<void> | void; close?(): Promise<void> | void; }"
+      },
+      {
+        "name": "McpError",
+        "kind": "class",
+        "signature": "export declare class McpError extends Error { slug: string; constructor(slug: string, message: string); }"
+      },
+      {
+        "name": "McpOptions",
+        "kind": "interface",
+        "signature": "export interface McpOptions { connect(spec: McpServerSpec, server: string, auth?: { headers: { [name: string]: string; }; url: string; }): Promise<McpClient>; pins?: { [server: string]: { [tool: string]: string; }; }; }"
+      },
+      {
+        "name": "McpResult",
+        "kind": "interface",
+        "signature": "export interface McpResult { content: Json[]; structured?: Json; isError: boolean; }"
+      },
+      {
+        "name": "McpServerSpec",
+        "kind": "type",
+        "signature": "export type McpServerSpec = NonNullable<Plan['mcpServers']>[string];"
+      },
+      {
+        "name": "McpTool",
+        "kind": "interface",
+        "signature": "export interface McpTool { name: string; description?: string; inputSchema?: Json; outputSchema?: Json; }"
+      },
+      {
+        "name": "NodeHost",
+        "kind": "interface",
+        "signature": "export interface NodeHost { host: Host; info: HostInfo; forPlan(plan: Plan, runId?: string, revealed?: string[]): Host & { dispose(): void; }; dispose(): void; }"
+      },
+      {
+        "name": "NodeImpl",
+        "kind": "type",
+        "signature": "export type NodeImpl = { executor: 'inline'; def: NodeDefinition; } | { executor: 'quickjs'; code: string; needs?: readonly Needs[]; limits?: Pick<QuickJsOptions, 'memoryBytes' | 'stackBytes' | 'deadlineMs'>; };"
+      },
+      {
+        "name": "QuickJsJob",
+        "kind": "interface",
+        "signature": "export interface QuickJsJob { code: string; config: unknown; inputs: unknown; nodeId: string; attempt: number; fetch: boolean; }"
+      },
+      {
+        "name": "QuickJsOptions",
+        "kind": "interface",
+        "signature": "export interface QuickJsOptions { memoryBytes?: number; stackBytes?: number; deadlineMs?: number; fetch?(url: string, init: unknown): Promise<{ status: number; headers?: { [k: string]: string; }; body?: string; }>; sleep?(ms: number): Promise<void>; llm?(req: unknown): Promise<unknown>; }"
+      },
+      {
+        "name": "RemoteAdapter",
+        "kind": "interface",
+        "signature": "export interface RemoteAdapter { submit(req: { endpoint: string; request: Json; idempotencyKey: string; signal: AbortSignal; }): Promise<{ jobId: string; }>; status(jobId: string, signal: AbortSignal): Promise<RemoteStatus>; result(jobId: string, ctx: { blob: BlobStore; signal: AbortSignal; }): Promise<{ [port: string]: Json; }>; cancel(jobId: string): Promise<void> | void; }"
+      },
+      {
+        "name": "RemoteError",
+        "kind": "class",
+        "signature": "export declare class RemoteError extends Error { slug: 'remote-failed' | 'remote-timeout' | 'net-error' | 'permission-denied'; retryable: boolean; constructor(slug: 'remote-failed' | 'remote-timeout' | 'net-error' | 'permission-denied', message: string, retryable?: boolean); }"
+      },
+      {
+        "name": "RemoteOptions",
+        "kind": "interface",
+        "signature": "export interface RemoteOptions { adapters: { [name: string]: RemoteAdapter; }; pollMs?: number; }"
+      },
+      {
+        "name": "RemoteRequest",
+        "kind": "interface",
+        "signature": "export interface RemoteRequest { adapter: string; endpoint: string; request: Json; timeoutSec: number; }"
+      },
+      {
+        "name": "RemoteStatus",
+        "kind": "interface",
+        "signature": "export interface RemoteStatus { state: 'queued' | 'running' | 'succeeded' | 'failed'; progress?: { fraction?: number; message?: string; }; preview?: { data: Uint8Array; mime: string; }; error?: string; usage?: { ms?: number; units?: number; unit?: string; }; }"
+      },
+      {
+        "name": "RunFlowOptions",
+        "kind": "interface",
+        "signature": "export interface RunFlowOptions extends RunOptions { runId?: string; store?: RunStore; resume?: boolean; answer?: RunOptions['answer']; }"
+      },
+      {
+        "name": "RunStore",
+        "kind": "interface",
+        "signature": "export interface RunStore { append(runId: string, ev: Logged): Promise<void>; load(runId: string): Promise<Logged[]>; list(): Promise<string[]>; }"
+      },
+      {
+        "name": "base64ToBytes",
+        "kind": "function",
+        "signature": "export declare function base64ToBytes(s: string): Uint8Array;"
+      },
+      {
+        "name": "bytesToBase64",
+        "kind": "function",
+        "signature": "export declare function bytesToBase64(b: Uint8Array): string;"
+      },
+      {
+        "name": "bytesToHex",
+        "kind": "function",
+        "signature": "export declare function bytesToHex(b: Uint8Array): string;"
+      },
+      {
+        "name": "createHost",
+        "kind": "function",
+        "signature": "export declare function createHost(o: HostCoreOptions): NodeHost;"
+      },
+      {
+        "name": "hexToBytes",
+        "kind": "function",
+        "signature": "export declare function hexToBytes(h: string): Uint8Array;"
+      },
+      {
+        "name": "hostCallFor",
+        "kind": "function",
+        "signature": "export declare function hostCallFor(inv: Invocation, o?: Pick<QuickJsOptions, 'fetch' | 'sleep' | 'llm'>): HostCall;"
+      },
+      {
+        "name": "memoryCache",
+        "kind": "function",
+        "signature": "export declare function memoryCache(now?: () => number): CacheStore & { entries: Map<string, CacheEntry & { expires?: number; }>; };"
+      },
+      {
+        "name": "pinTools",
+        "kind": "function",
+        "signature": "export declare function pinTools(plan: Plan, connect: McpOptions['connect']): Promise<{ [server: string]: { [tool: string]: string; }; }>;"
+      },
+      {
+        "name": "pinnedDeclaration",
+        "kind": "function",
+        "signature": "export declare function pinnedDeclaration(plan: Plan, pins: { [server: string]: { [tool: string]: string; }; }): Plan['declaration']['mcp'];"
+      },
+      {
+        "name": "pollJob",
+        "kind": "function",
+        "signature": "export declare function pollJob(a: RemoteAdapter, jobId: string, o: { clock: Clock; signal: AbortSignal; pollMs: number; timeoutMs: number; progress(i: { fraction?: number; message?: string; }): void; preview(s: { data: Uint8Array; mime: string; }): Promise<void>; }): Promise<void>;"
+      },
+      {
+        "name": "runFlow",
+        "kind": "function",
+        "signature": "export declare function runFlow(plan: Plan, nh: NodeHost, o?: RunFlowOptions): Promise<RunHandle>;"
+      },
+      {
+        "name": "runQuickJs",
+        "kind": "function",
+        "signature": "export declare function runQuickJs(inv: Invocation, code: string, o?: QuickJsOptions): Promise<Outcome>;"
+      },
+      {
+        "name": "runQuickJsCore",
+        "kind": "function",
+        "signature": "export declare function runQuickJsCore(job: QuickJsJob, hostCallIn: HostCall, signal: AbortSignal, o?: QuickJsOptions): Promise<Outcome>;"
+      },
+      {
+        "name": "schemaHash",
+        "kind": "function",
+        "signature": "export declare function schemaHash(t: McpTool): string;"
+      },
+      {
+        "name": "systemClock",
+        "kind": "const",
+        "signature": "systemClock: Clock"
+      }
+    ]
+  }
+}

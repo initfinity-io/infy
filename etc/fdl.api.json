@@ -1,0 +1,167 @@
+{
+  "package": "@initfinity/fdl",
+  "entries": {
+    ".": [
+      {
+        "name": "DEFAULT_FLOB_LIMITS",
+        "kind": "const",
+        "signature": "DEFAULT_FLOB_LIMITS: FlobLimits"
+      },
+      {
+        "name": "Diagnostic",
+        "kind": "interface",
+        "signature": "export interface Diagnostic { severity: Severity; code: string; message: string; line: number; column: number; endColumn?: number; }"
+      },
+      {
+        "name": "FDL_FLOW_VERSION",
+        "kind": "const",
+        "signature": "FDL_FLOW_VERSION = 1"
+      },
+      {
+        "name": "FLOB_FLOW_HEADER_LENGTH",
+        "kind": "const",
+        "signature": "FLOB_FLOW_HEADER_LENGTH = 14"
+      },
+      {
+        "name": "FLOB_FLOW_VERSION",
+        "kind": "const",
+        "signature": "FLOB_FLOW_VERSION = 1"
+      },
+      {
+        "name": "FLOW_FDL_EXAMPLES",
+        "kind": "const",
+        "signature": "FLOW_FDL_EXAMPLES: readonly FlowFdlExample[]"
+      },
+      {
+        "name": "FLOW_FDL_PROMPT_SYNTAX",
+        "kind": "const",
+        "signature": "FLOW_FDL_PROMPT_SYNTAX = \"## FDL 1 Syntax\\n- First line: `#fdl 1` (the format version; always include it)\\n- Header: `flow \\\"Flow Name\\\"`\\n- Node: `node_id(type) field=value ...`, for example `add(std.math) op=add`\\n - Node IDs: letters, digits, hyphens, underscores only\\n - `type` is the full node type id from the node list, such as `std.math` or `app.text`. Never shorten it\\n - Bare values: letters, digits and `- _ . / : +`. Bare `42` is a number, bare `true`/`false` are booleans\\n - A string that looks like a number or boolean MUST be quoted to stay a string: `prefix=\\\"42\\\"`\\n - Quoted strings: `\\\"double-quoted\\\"`. Escapes: `\\\\\\\"` quote, `\\\\\\\\` backslash, `\\\\n` newline, `\\\\t` tab\\n - Objects, arrays and multi-line code: backtick-fenced JSON or text, e.g. `value=\\\\`{\\\"key\\\":\\\"val\\\"}\\\\``. Write a backtick inside as `\\\\u0060`\\n - Do not write `$title`, `$layout` or positions; the editor places nodes\\n- Edge: `from_node.port -> to_node.port` (ports are always explicit; an input port takes one edge)\\n - Loop edge: `a.out -loop-> b.in`. Error edge: `a.error -error-> b.in`\\n- Comment: a line starting with `#`\""
+      },
+      {
+        "name": "FlobError",
+        "kind": "class",
+        "signature": "export declare class FlobError extends Error { readonly code: 'bad-magic' | 'unsupported-version' | 'too-large' | 'corrupt' | 'invalid-flow' | 'bad-header' | 'checksum' | 'legacy-version'; constructor(code: FlobError['code'], message: string); }"
+      },
+      {
+        "name": "FlobLimits",
+        "kind": "interface",
+        "signature": "export interface FlobLimits { maxCompressedBytes: number; maxDecompressedBytes: number; }"
+      },
+      {
+        "name": "FlowDocMeta",
+        "kind": "interface",
+        "signature": "export interface FlowDocMeta { headerComments: string[]; nodeComments: Map<string, string[]>; edgeComments: Map<string, string[]>; trailingComments: string[]; }"
+      },
+      {
+        "name": "FlowFdlExample",
+        "kind": "interface",
+        "signature": "export interface FlowFdlExample { id: string; title: string; fdl: string; }"
+      },
+      {
+        "name": "FlowFlobInfo",
+        "kind": "interface",
+        "signature": "export interface FlowFlobInfo { version: number; flags: number; payloadBytes: number; crc32: number; totalBytes: number; }"
+      },
+      {
+        "name": "FlowFormatOptions",
+        "kind": "interface",
+        "signature": "export interface FlowFormatOptions extends Pick<FlowWriteOptions, 'fieldOrder'> { parse?: FlowParseOptions; stripLayout?: boolean; }"
+      },
+      {
+        "name": "FlowFormatResult",
+        "kind": "interface",
+        "signature": "export interface FlowFormatResult { text: string; changed: boolean; diagnostics: Diagnostic[]; ok: boolean; parsed: FlowParseResult; }"
+      },
+      {
+        "name": "FlowParseOptions",
+        "kind": "interface",
+        "signature": "export interface FlowParseOptions { strict?: boolean; maxChars?: number; }"
+      },
+      {
+        "name": "FlowParseResult",
+        "kind": "interface",
+        "signature": "export interface FlowParseResult { flow: Flow; diagnostics: Diagnostic[]; ok: boolean; version: number; meta: FlowDocMeta; }"
+      },
+      {
+        "name": "FlowWriteOptions",
+        "kind": "interface",
+        "signature": "export interface FlowWriteOptions { canonical?: boolean; fieldOrder?: (type: string) => readonly string[] | undefined; meta?: FlowDocMeta; }"
+      },
+      {
+        "name": "FlowWriteResult",
+        "kind": "interface",
+        "signature": "export interface FlowWriteResult { text: string; diagnostics: Diagnostic[]; }"
+      },
+      {
+        "name": "Severity",
+        "kind": "type",
+        "signature": "export type Severity = 'error' | 'warning';"
+      },
+      {
+        "name": "canonicalFlowCbor",
+        "kind": "function",
+        "signature": "export declare function canonicalFlowCbor(flow: Flow): Uint8Array;"
+      },
+      {
+        "name": "crc32",
+        "kind": "function",
+        "signature": "export declare function crc32(bytes: Uint8Array): number;"
+      },
+      {
+        "name": "decodeFlowFlob",
+        "kind": "function",
+        "signature": "export declare function decodeFlowFlob(buf: Uint8Array, limits?: Partial<FlobLimits>): Promise<Flow>;"
+      },
+      {
+        "name": "derivedFlowIdV2",
+        "kind": "const",
+        "signature": "derivedFlowId: (name: string) => string"
+      },
+      {
+        "name": "edgeKey",
+        "kind": "const",
+        "signature": "edgeKey: (e: FlowEdge) => string"
+      },
+      {
+        "name": "encodeFlowFlob",
+        "kind": "function",
+        "signature": "export declare function encodeFlowFlob(flow: Flow): Promise<Uint8Array>;"
+      },
+      {
+        "name": "flowFdlExamplesForPrompt",
+        "kind": "function",
+        "signature": "export declare function flowFdlExamplesForPrompt(ids?: readonly string[]): string;"
+      },
+      {
+        "name": "formatFlowFdl",
+        "kind": "function",
+        "signature": "export declare function formatFlowFdl(source: string, options?: FlowFormatOptions): FlowFormatResult;"
+      },
+      {
+        "name": "formatFlowValue",
+        "kind": "function",
+        "signature": "export declare function formatFlowValue(v: unknown): string;"
+      },
+      {
+        "name": "inspectFlowFlob",
+        "kind": "function",
+        "signature": "export declare function inspectFlowFlob(buf: Uint8Array): FlowFlobInfo;"
+      },
+      {
+        "name": "parseFlowFdl",
+        "kind": "function",
+        "signature": "export declare function parseFlowFdl(source: string, options?: FlowParseOptions): FlowParseResult;"
+      },
+      {
+        "name": "serializeFlow",
+        "kind": "function",
+        "signature": "export declare function serializeFlow(flow: Flow, o?: FlowWriteOptions): string;"
+      },
+      {
+        "name": "writeFlowFdl",
+        "kind": "function",
+        "signature": "export declare function writeFlowFdl(flow: Flow, o?: FlowWriteOptions): FlowWriteResult;"
+      }
+    ]
+  }
+}

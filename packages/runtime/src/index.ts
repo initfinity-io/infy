@@ -2,13 +2,145 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 /** The package's own name. */
 export const PACKAGE = '@initfinity/runtime';
-export * from './caps/index.js';
-export * from './driver/index.js';
-export * from './events/index.js';
-export * from './flowtest/index.js';
-export * from './plan/index.js';
-export * from './scheduler/index.js';
-export * from './state/index.js';
-export * from './trace/index.js';
+export {
+  type Access,
+  type Approval,
+  type ApprovalCheck,
+  approvalFor,
+  assertCredentialHost,
+  CapError,
+  type CredentialStore,
+  checkApproval,
+  createAccess,
+  createEgress,
+  type EgressOptions,
+  type EgressRequest,
+  type EgressResponse,
+  type EgressTransport,
+  hostMatches,
+  isBlockedAddress,
+  isIpLiteral,
+  KNOWN_CREDENTIAL_HOSTS,
+  resolveCredential,
+} from './caps/index.js';
+export {
+  type CacheEntry,
+  type CacheStore,
+  type Clock,
+  createEffects,
+  Divergence,
+  type Effects,
+  type Host,
+  type Invocation,
+  type Logged,
+  labelsOf,
+  type Outcome,
+  type RunHandle,
+  type RunOptions,
+  type RunResult,
+  seeded,
+  startRun,
+} from './driver/index.js';
+export type { ActivationRef, Command, ErrorInfo, Json, RunEvent, RunStatus } from './events/index.js';
+export {
+  type Assertion,
+  bless,
+  type Difference,
+  diffGolden,
+  type GoldenDiff,
+  type Mock,
+  normalizeLog,
+  type Recording,
+  readPath,
+  record,
+  runTest,
+  type ShapeEntry,
+  type TestOptions,
+  type TestResult,
+  updateRecording,
+} from './flowtest/index.js';
+export {
+  type CachePolicy,
+  type CompileResult,
+  cacheKey,
+  canonicalJson,
+  compile,
+  type Declaration,
+  type Flow,
+  type HostInfo,
+  hashJson,
+  INPUT_NODE,
+  isRetryable,
+  MAX_SUBFLOW_DEPTH,
+  MAX_SUBFLOW_NODES,
+  type ModuleImpl,
+  moduleLayer,
+  moduleManifestProblem,
+  NEVER_RETRIED_TYPES,
+  type NodeManifest,
+  nodeAt,
+  nodePathOf,
+  OUTPUT_NODE,
+  type Permissions,
+  type Plan,
+  type PlanEdge,
+  type PlanNode,
+  type PortMap,
+  type Registry,
+  type ResolvedType,
+  retryDelay,
+  sha256Hex,
+  subflowPorts,
+} from './plan/index.js';
+export {
+  type Act,
+  DEFAULT_LIMITS,
+  type Delivery,
+  findAct,
+  fold,
+  initState,
+  inputsOf,
+  type Limits,
+  type ResumeInput,
+  type ResumeResult,
+  type RunState,
+  reinvoke,
+  resume,
+  SLUG_CODES,
+  type StepResult,
+  step,
+} from './scheduler/index.js';
+export {
+  BlobLimit,
+  type BlobRef,
+  type BlobStore,
+  DEFAULT_BLOB_BYTES,
+  type Entry,
+  memoryBlobs,
+  type StateTable,
+  stateTable,
+} from './state/index.js';
+export {
+  buildTrace,
+  type LogLine,
+  PREVIEW_CAP,
+  type Preview,
+  parseActivation,
+  preview,
+  REDACTED,
+  redact,
+  type TraceOptions,
+  type TraceRecord,
+  type TraceStatus,
+} from './trace/index.js';
 /** Manifests for the corpus fixture pack (`t.*`); real hosts supply behavior. */
-export * from './triggers/index.js';
+export {
+  createDispatcher,
+  DEFAULT_HOST_RUN_CAP,
+  DEFAULT_QUEUE_DEPTH,
+  type Dispatcher,
+  type DispatcherOptions,
+  type FireDecision,
+  mapTriggerInput,
+  type StartedRun,
+} from './triggers/index.js';

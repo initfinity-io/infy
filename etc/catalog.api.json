@@ -1,0 +1,62 @@
+{
+  "package": "@initfinity/catalog",
+  "entries": {
+    ".": [
+      {
+        "name": "CATALOG_DATA_LICENSE",
+        "kind": "const",
+        "signature": "CATALOG_DATA_LICENSE = \"Initfinity Catalog Data License 1.0, see DATA-LICENSE or https://initfinity.io/terms\""
+      },
+      {
+        "name": "CATALOG_SCHEMA_VERSION",
+        "kind": "const",
+        "signature": "CATALOG_SCHEMA_VERSION = 1"
+      },
+      {
+        "name": "Catalog",
+        "kind": "type",
+        "signature": "export type Catalog = z.infer<typeof catalogSchema>;"
+      },
+      {
+        "name": "CatalogField",
+        "kind": "type",
+        "signature": "export type CatalogField = CatalogNode['fields'][number];"
+      },
+      {
+        "name": "CatalogNode",
+        "kind": "type",
+        "signature": "export type CatalogNode = z.infer<typeof nodeSchema>;"
+      },
+      {
+        "name": "CatalogParse",
+        "kind": "type",
+        "signature": "export type CatalogParse = { ok: true; catalog: Catalog; } | { ok: false; errors: string[]; };"
+      },
+      {
+        "name": "CatalogPort",
+        "kind": "type",
+        "signature": "export type CatalogPort = CatalogNode['ports'][number];"
+      },
+      {
+        "name": "catalogJsonSchema",
+        "kind": "function",
+        "signature": "export declare function catalogJsonSchema(): unknown;"
+      },
+      {
+        "name": "catalogSchema",
+        "kind": "const",
+        "signature": "catalogSchema: z.ZodObject<{ catalogSchema: z.ZodLiteral<1>; license: z.ZodOptional<z.ZodString>; catalogRevision: z.ZodString; appVersion: z.ZodString; generatedAt: z.ZodString; lang: z.ZodString; nodes: z.ZodArray<z.ZodObject<{ typeKey: z.ZodString; label: z.ZodString; description: z.ZodOptional<z.ZodString>; icon: z.ZodOptional<z.ZodString>; category: z.ZodEnum<{ trigger: \"trigger\"; source: \"source\"; processor: \"processor\"; sink: \"sink\"; annotation: \"annotation\"; }>; runtimeKind: z.ZodOptional<z.ZodEnum<{ visual: \"visual\"; io: \"io\"; compute: \"compute\"; stream: \"stream\"; }>>; runsIn: z.ZodArray<z.ZodEnum<{ browser: \"browser\"; cloud: \"cloud\"; device: \"device\"; }>>; keywords: z.ZodArray<z.ZodString>; since: z.ZodOptional<z.ZodString>; deprecated: z.ZodOptional<z.ZodObject<{ since: z.ZodString; use: z.ZodOptional<z.ZodString>; }, z.core.$strict>>; example: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>; fields: z.ZodArray<z.ZodObject<{ key: z.ZodString; label: z.ZodString; type: z.ZodEnum<{ string: \"string\"; number: \"number\"; boolean: \"boolean\"; select: \"select\"; json: \"json\"; code: \"code\"; color: \"color\"; credential: \"credential\"; }>; defaultValue: z.ZodOptional<z.ZodUnknown>; options: z.ZodOptional<z.ZodArray<z.ZodObject<{ value: z.ZodString; label: z.ZodString; }, z.core.$strict>>>; placeholder: z.ZodOptional<z.ZodString>; description: z.ZodOptional<z.ZodString>; validation: z.ZodOptional<z.ZodObject<{ required: z.ZodOptional<z.ZodBoolean>; min: z.ZodOptional<z.ZodNumber>; max: z.ZodOptional<z.ZodNumber>; pattern: z.ZodOptional<z.ZodString>; }, z.core.$strict>>; group: z.ZodOptional<z.ZodString>; showIf: z.ZodOptional<z.ZodObject<{ field: z.ZodString; value: z.ZodUnion<readonly [ z.ZodString, z.ZodArray<z.ZodString> ]>; }, z.core.$strict>>; }, z.core.$strict>>; ports: z.ZodArray<z.ZodObject<{ id: z.ZodString; label: z.ZodOptional<z.ZodString>; direction: z.ZodEnum<{ input: \"input\"; output: \"output\"; }>; kind: z.ZodOptional<z.ZodEnum<{ default: \"default\"; trigger: \"trigger\"; data: \"data\"; }>>; dataType: z.ZodOptional<z.ZodEnum<{ string: \"string\"; number: \"number\"; boolean: \"boolean\"; object: \"object\"; any: \"any\"; array: \"array\"; trigger: \"trigger\"; }>>; }, z.core.$strict>>; credentials: z.ZodArray<z.ZodString>; }, z.core.$strict>>; }, z.core.$strict>"
+      },
+      {
+        "name": "nodeSchema",
+        "kind": "const",
+        "signature": "nodeSchema: z.ZodObject<{ typeKey: z.ZodString; label: z.ZodString; description: z.ZodOptional<z.ZodString>; icon: z.ZodOptional<z.ZodString>; category: z.ZodEnum<{ trigger: \"trigger\"; source: \"source\"; processor: \"processor\"; sink: \"sink\"; annotation: \"annotation\"; }>; runtimeKind: z.ZodOptional<z.ZodEnum<{ visual: \"visual\"; io: \"io\"; compute: \"compute\"; stream: \"stream\"; }>>; runsIn: z.ZodArray<z.ZodEnum<{ browser: \"browser\"; cloud: \"cloud\"; device: \"device\"; }>>; keywords: z.ZodArray<z.ZodString>; since: z.ZodOptional<z.ZodString>; deprecated: z.ZodOptional<z.ZodObject<{ since: z.ZodString; use: z.ZodOptional<z.ZodString>; }, z.core.$strict>>; example: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>; fields: z.ZodArray<z.ZodObject<{ key: z.ZodString; label: z.ZodString; type: z.ZodEnum<{ string: \"string\"; number: \"number\"; boolean: \"boolean\"; select: \"select\"; json: \"json\"; code: \"code\"; color: \"color\"; credential: \"credential\"; }>; defaultValue: z.ZodOptional<z.ZodUnknown>; options: z.ZodOptional<z.ZodArray<z.ZodObject<{ value: z.ZodString; label: z.ZodString; }, z.core.$strict>>>; placeholder: z.ZodOptional<z.ZodString>; description: z.ZodOptional<z.ZodString>; validation: z.ZodOptional<z.ZodObject<{ required: z.ZodOptional<z.ZodBoolean>; min: z.ZodOptional<z.ZodNumber>; max: z.ZodOptional<z.ZodNumber>; pattern: z.ZodOptional<z.ZodString>; }, z.core.$strict>>; group: z.ZodOptional<z.ZodString>; showIf: z.ZodOptional<z.ZodObject<{ field: z.ZodString; value: z.ZodUnion<readonly [ z.ZodString, z.ZodArray<z.ZodString> ]>; }, z.core.$strict>>; }, z.core.$strict>>; ports: z.ZodArray<z.ZodObject<{ id: z.ZodString; label: z.ZodOptional<z.ZodString>; direction: z.ZodEnum<{ input: \"input\"; output: \"output\"; }>; kind: z.ZodOptional<z.ZodEnum<{ default: \"default\"; trigger: \"trigger\"; data: \"data\"; }>>; dataType: z.ZodOptional<z.ZodEnum<{ string: \"string\"; number: \"number\"; boolean: \"boolean\"; object: \"object\"; any: \"any\"; array: \"array\"; trigger: \"trigger\"; }>>; }, z.core.$strict>>; credentials: z.ZodArray<z.ZodString>; }, z.core.$strict>"
+      },
+      {
+        "name": "parseCatalog",
+        "kind": "function",
+        "signature": "export declare function parseCatalog(input: unknown): CatalogParse;"
+      }
+    ]
+  }
+}

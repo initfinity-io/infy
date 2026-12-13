@@ -1,0 +1,32 @@
+{
+  "package": "@initfinity/sdk",
+  "entries": {
+    ".": [
+      {
+        "name": "FlowBuilder",
+        "kind": "interface",
+        "signature": "export interface FlowBuilder { node(id: string, type: string, config?: { [key: string]: JsonValue; }, options?: NodeOptions): NodeHandle; connect(from: string, to: string, kind?: EdgeKind): FlowBuilder; input(name: string, schema: JsonSchema): FlowBuilder; output(name: string, schema: JsonSchema): FlowBuilder; trigger(trigger: FlowTrigger): FlowBuilder; mcpServer(name: string, server: McpServer): FlowBuilder; build(): Flow; }"
+      },
+      {
+        "name": "FlowMeta",
+        "kind": "interface",
+        "signature": "export interface FlowMeta { name?: string; version?: string; description?: string; }"
+      },
+      {
+        "name": "NodeHandle",
+        "kind": "interface",
+        "signature": "export interface NodeHandle { readonly id: string; port(name: string): string; }"
+      },
+      {
+        "name": "NodeOptions",
+        "kind": "type",
+        "signature": "export type NodeOptions = Partial<Pick<FlowNode, 'version' | 'needs' | 'retry' | 'cache' | 'timeoutMs' | 'sanitize' | 'executor'>>;"
+      },
+      {
+        "name": "flow",
+        "kind": "function",
+        "signature": "export declare function flow(id: string, meta?: FlowMeta): FlowBuilder;"
+      }
+    ]
+  }
+}
