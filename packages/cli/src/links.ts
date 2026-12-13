@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import path from 'node:path';
+import { z } from 'zod/v4';
 import { findConfig } from './config.js';
 import type { CommandContext } from './define.js';
 
@@ -15,10 +17,12 @@ export interface Link {
   etag: string;
 }
 
-interface LinksFile {
-  version: 1;
-  links: Record<string, Record<string, Link>>;
-}
+const linksFileSchema = z.object({
+  version: z.literal(1),
+  links: z.record(z.string(), z.record(z.string(), z.object({ id: z.string(), etag: z.string() }))),
+});
+
+type LinksFile = z.infer<typeof linksFileSchema>;
 
 export interface LinkStore {
   /** Directory that holds `.initfinity`, and that file paths are relative to. */
@@ -38,8 +42,8 @@ export async function openLinks(ctx: CommandContext): Promise<LinkStore> {
   let data: LinksFile = { version: 1, links: {} };
   if (await ctx.fs.exists(file)) {
     try {
-      const parsed = JSON.parse(await ctx.fs.readText(file)) as LinksFile;
-      if (parsed?.version === 1 && parsed.links && typeof parsed.links === 'object') data = parsed;
+      const parsed = linksFileSchema.safeParse(JSON.parse(await ctx.fs.readText(file)));
+      if (parsed.success) data = parsed.data;
     } catch {
       /* an unreadable links file is rebuilt by the next pull */
     }

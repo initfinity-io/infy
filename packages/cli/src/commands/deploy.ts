@@ -5,6 +5,15 @@ import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
 import { loadFlowV1 } from '../v1-flow.js';
 
+/** What the deploy endpoint answers with; every field is optional so an older endpoint still reads. */
+const receiptSchema = z.object({
+  accepted: z.boolean().optional(),
+  diagnostics: z.array(z.object({ code: z.string(), severity: z.string().optional(), message: z.string() })).optional(),
+  bundleHash: z.string().optional(),
+  awaitingOwnerApproval: z.boolean().optional(),
+  triggersAttached: z.boolean().optional(),
+});
+
 const diag = z.object({ code: z.string(), severity: z.string(), message: z.string() });
 const output = z.object({
   accepted: z.boolean(),
@@ -88,15 +97,9 @@ export default defineCommand({
     }
     if (res.status === 401 || res.status === 403)
       throw new CliError('AUTH_REQUIRED', 'The endpoint rejected the deploy token');
-    let receipt: {
-      accepted?: boolean;
-      diagnostics?: { code: string; severity?: string; message: string }[];
-      bundleHash?: string;
-      awaitingOwnerApproval?: boolean;
-      triggersAttached?: boolean;
-    };
+    let receipt: z.infer<typeof receiptSchema>;
     try {
-      receipt = (await res.json()) as typeof receipt;
+      receipt = receiptSchema.parse(await res.json());
     } catch {
       throw new CliError('NETWORK', `The endpoint answered ${res.status} without a receipt`);
     }

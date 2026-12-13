@@ -127,9 +127,15 @@ export const dnsLookup = defineNode({
       throw new NodeError('lookup-failed', `The DNS service returned HTTP ${res.status}.`, {
         retryable: res.status >= 500,
       });
-    const data = (await res.json()) as { Status: number; Answer?: Array<{ type: number; data: unknown; TTL: number }> };
+    const body: unknown = await res.json();
+    if (typeof body !== 'object' || body === null)
+      throw new NodeError('lookup-failed', 'The DNS service returned an unexpected reply.');
+    const data = body as { Status?: unknown; Answer?: unknown };
+    const answerList: Array<{ type?: unknown; data?: unknown; TTL?: unknown }> = (
+      Array.isArray(data.Answer) ? data.Answer : []
+    ).filter((r): r is object => typeof r === 'object' && r !== null);
     // An A query can also return the CNAME chain; keep only records of the type asked for.
-    const wanted = (Array.isArray(data.Answer) ? data.Answer : []).filter((r) => r.type === TYPES[type]);
+    const wanted = answerList.filter((r) => r.type === TYPES[type]);
     const answers = wanted.map((r) => {
       const v = String(r.data);
       return type === 'TXT' && v.length >= 2 && v.startsWith('"') && v.endsWith('"') ? v.slice(1, -1) : v;
@@ -138,7 +144,7 @@ export const dnsLookup = defineNode({
       answers,
       first: answers[0] ?? null,
       ttl: wanted.length ? Number(present(wanted[0], 'first answer').TTL) : null,
-      status: STATUS[data.Status] ?? `RCODE${data.Status}`,
+      status: STATUS[Number(data.Status)] ?? `RCODE${String(data.Status)}`,
     };
   },
 });

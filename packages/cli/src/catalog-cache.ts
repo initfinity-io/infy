@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import os from 'node:os';
 import path from 'node:path';
 import { type Catalog, parseCatalog } from '@initfinity/catalog';
+import { z } from 'zod/v4';
 import { CliError } from './errors.js';
 import type { FileSystem } from './fs.js';
 
@@ -20,6 +22,13 @@ interface CacheEntry {
   fetchedAt: string;
   catalog: Catalog;
 }
+
+const cacheEntrySchema = z.object({
+  apiUrl: z.string(),
+  etag: z.string().optional(),
+  fetchedAt: z.string(),
+  catalog: z.unknown(),
+});
 
 const ORIGINS = new WeakMap<Catalog, 'bundled' | 'cache'>();
 /** Where the catalog in use came from. Extra catalogs keep the origin of the base they extend. */
@@ -46,10 +55,15 @@ export function catalogCacheFile(
 export async function readCatalogCache(fs: FileSystem, file: string, apiUrl: string): Promise<CacheEntry | undefined> {
   try {
     if (!(await fs.exists(file))) return undefined;
-    const entry = JSON.parse(await fs.readText(file)) as CacheEntry;
+    const entry = cacheEntrySchema.parse(JSON.parse(await fs.readText(file)));
     const parsed = parseCatalog(entry.catalog);
     if (entry.apiUrl !== apiUrl || !parsed.ok) return undefined;
-    return { ...entry, catalog: parsed.catalog };
+    return {
+      apiUrl: entry.apiUrl,
+      ...(entry.etag === undefined ? {} : { etag: entry.etag }),
+      fetchedAt: entry.fetchedAt,
+      catalog: parsed.catalog,
+    };
   } catch {
     return undefined; // a damaged cache is just a cache miss
   }

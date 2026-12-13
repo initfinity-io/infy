@@ -74,8 +74,17 @@ async function readLock(fs: ProjectFs, out: string): Promise<BuilderLock | undef
   const text = await fs.read(lockPath(out));
   if (text === undefined) return undefined;
   try {
-    const l = JSON.parse(text) as BuilderLock;
-    return l.format === LOCK_FORMAT ? l : undefined;
+    const l: unknown = JSON.parse(text);
+    return typeof l === 'object' &&
+      l !== null &&
+      'format' in l &&
+      l.format === LOCK_FORMAT &&
+      'builderSourceHash' in l &&
+      typeof l.builderSourceHash === 'string' &&
+      'outputJsonHash' in l &&
+      typeof l.outputJsonHash === 'string'
+      ? { format: LOCK_FORMAT, builderSourceHash: l.builderSourceHash, outputJsonHash: l.outputJsonHash }
+      : undefined;
   } catch {
     return undefined;
   }
