@@ -33,7 +33,7 @@ Maintainers invite contributors who have made sustained, good-quality contributi
 
 ## Conduct reports and disputes
 
-Report a conduct problem privately to conduct@initfinity.io. The maintainers who are not involved review it, and the [Code of Conduct](CODE_OF_CONDUCT.md) describes what can follow. Reports about a maintainer go to the other maintainers, and if all of them are involved, to Magos Holdings, LLC. Security problems go through [SECURITY.md](SECURITY.md), not here.
+Report a conduct problem privately to the address in the [Code of Conduct](CODE_OF_CONDUCT.md). The maintainers who are not involved review it, and the Code of Conduct describes what can follow. Reports about a maintainer go to the other maintainers, and if all of them are involved, to Magos Holdings, LLC. Security problems go through [SECURITY.md](SECURITY.md), not here.
 
 ## Credit
 
