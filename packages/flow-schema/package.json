@@ -36,7 +36,8 @@
     "dist",
     "flow.schema.json",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": {

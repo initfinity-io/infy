@@ -36,7 +36,8 @@
     "dist",
     "PACKS.md",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": {

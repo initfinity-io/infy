@@ -151,6 +151,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The notes compare each package's version with the previous release tag.
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -201,6 +204,8 @@ jobs:
           name: channels
           path: dist/channels
           if-no-files-found: error
+      - name: Release notes from the changelogs
+        run: node scripts/release/release-notes.mjs "$GITHUB_REF_NAME" > dist/release-notes.md
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -208,7 +213,7 @@ jobs:
         run: |
           set -euo pipefail
           pre=""; case "$VERSION" in *-*) pre="--prerelease";; esac
-          gh release create "v$VERSION" --title "initfinity $VERSION" --generate-notes $pre \
+          gh release create "v$VERSION" --title "initfinity $VERSION" --notes-file dist/release-notes.md --generate-notes $pre \
             dist/release/initfinity-* dist/release/checksums.txt dist/release/checksums.txt.minisig dist/channels/install.sh dist/pack/*.tgz
 
   npm:

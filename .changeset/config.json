@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3/schema.json",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "format": false,
+  "privatePackages": { "version": true, "tag": false },
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "fixed": [
+    [
+      "@initfinity/runtime",
+      "@initfinity/nodes-std",
+      "@initfinity/host-node",
+      "@initfinity/toolchain",
+      "@initfinity/sdk",
+      "@initfinity/client",
+      "@initfinity/cli"
+    ]
+  ],
+  "ignore": ["initfinity-vscode"]
+}
