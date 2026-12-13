@@ -1,7 +1,7 @@
 name: Release
 
 # Push a tag like v0.2.0 (the version in packages/cli/package.json and src/version.ts must match).
-# verify -> binaries -> smoke -> release (needs approval) -> npm and npm-libs
+# verify -> binaries -> smoke -> release (needs approval) -> npm, npm-libs, and vscode
 # Runs in the public repository, so the npm packages get a provenance attestation. Each package needs a trusted
 # publisher on npm (this workflow, environment `release`) after its first, manual publish.
 on:
@@ -266,3 +266,40 @@ jobs:
           path: libs
       - name: Publish
         run: node scripts/release/publish-libs.mjs libs
+
+  vscode:
+    # The editor extension: one VSIX, attached to the GitHub release and published to the Visual Studio Marketplace
+    # and Open VSX. Tokens VSCE_PAT and OVSX_PAT live in the `release` environment; a registry without a token is
+    # skipped with a warning. The extension has its own version (odd minor = pre-release), so a tag that does not
+    # change it finds the version already published and skips it.
+    needs: [verify, release]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Package once
+        run: |
+          set -euo pipefail
+          pnpm --filter initfinity-vscode build
+          cd packages/vscode
+          channel=$(node ../../scripts/release/publish-vscode.mjs --channel)
+          npx --yes --ignore-scripts @vscode/vsce@4.1.0 package --no-dependencies ${channel:+"$channel"} --out initfinity.vsix
+      - name: Attach the VSIX to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: gh release upload "v$VERSION" packages/vscode/initfinity.vsix --clobber
+      - name: Publish to the Marketplace and Open VSX
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: node scripts/release/publish-vscode.mjs packages/vscode/initfinity.vsix

@@ -21,9 +21,53 @@ export function resolveServer(root: string | undefined): string {
   return 'initfinity';
 }
 
+const INSTALL_URL = 'https://github.com/initfinity-io/infy#readme';
+
+/** True when the executable itself was not found, as opposed to a failure while it ran. */
+export function isMissingCli(err: unknown, stderr = ''): boolean {
+  const e = err as { code?: unknown; message?: unknown } | null | undefined;
+  if (e?.code === 'ENOENT') return true;
+  // On Windows the command runs through cmd.exe, which reports a missing program on stderr with exit code 1.
+  return /is not recognized as an internal or external command/i.test(
+    `${stderr}\n${typeof e?.message === 'string' ? e.message : ''}`,
+  );
+}
+
+/** What to tell someone who has the extension but not the CLI it runs. */
+export function missingCliText(command: string): string {
+  return `Initfinity could not find "${command}". The extension needs the Initfinity CLI for diagnostics, completion, and the graph view. Install it with "npm install -g initfinity", or set "initfinity.path" to the executable.`;
+}
+
+async function reportMissingCli(command: string): Promise<void> {
+  const choice = await vscode.window.showWarningMessage(
+    missingCliText(command),
+    'Install instructions',
+    'Open settings',
+  );
+  if (choice === 'Install instructions') await vscode.env.openExternal(vscode.Uri.parse(INSTALL_URL));
+  else if (choice === 'Open settings')
+    await vscode.commands.executeCommand('workbench.action.openSettings', 'initfinity.path');
+}
+
+/** Whether `command` can be started at all; any other failure is left for the caller to report. */
+function cliMissing(command: string, cwd: string | undefined): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile(
+      command,
+      ['--version'],
+      { cwd, shell: process.platform === 'win32', timeout: 10_000 },
+      (err, _out, stderr) => resolve(err ? isMissingCli(err, stderr) : false),
+    );
+  });
+}
+
 async function start(context: vscode.ExtensionContext): Promise<void> {
   const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
   const command = resolveServer(root);
+  if (await cliMissing(command, root)) {
+    await reportMissingCli(command);
+    return;
+  }
   const started = new LanguageClient(
     'initfinity',
     'Initfinity',
@@ -73,7 +117,9 @@ async function openInApp(uri: string): Promise<void> {
     ['open', target.fsPath],
     { cwd: folder?.uri.fsPath, shell: process.platform === 'win32' },
     (err, _out, stderr) => {
-      if (err) vscode.window.showErrorMessage(`Initfinity could not open the flow: ${(stderr || err.message).trim()}`);
+      if (err && isMissingCli(err, stderr)) void reportMissingCli(command);
+      else if (err)
+        vscode.window.showErrorMessage(`Initfinity could not open the flow: ${(stderr || err.message).trim()}`);
     },
   );
 }
@@ -184,7 +230,9 @@ class FlobEditorProvider implements vscode.CustomReadonlyEditorProvider {
           try {
             ({ text, error } = flobResult(stdout));
           } catch {
-            error = (stderr || err?.message || 'Could not run initfinity').trim();
+            error = isMissingCli(err, stderr)
+              ? missingCliText(command)
+              : (stderr || err?.message || 'Could not run initfinity').trim();
           }
           panel.webview.html = flobHtml(text, error, nonce());
           resolve();
