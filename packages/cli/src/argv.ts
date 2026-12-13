@@ -38,7 +38,8 @@ function kindOf(prop: JsonSchema): Pick<PropertyInfo, 'kind' | 'itemKind' | 'enu
   let schema = prop;
   if (schema.anyOf) {
     const nonNull = schema.anyOf.filter((s) => s.type !== 'null');
-    if (nonNull.length === 1) schema = nonNull[0];
+    const only = nonNull[0];
+    if (nonNull.length === 1 && only) schema = only;
   }
   if (schema.type === 'boolean') return { kind: 'boolean' };
   if (schema.type === 'number' || schema.type === 'integer') return { kind: 'number' };
@@ -74,14 +75,15 @@ export function describeInput(schema: z.ZodType): PropertyInfo[] {
 }
 
 function distance(a: string, b: string): number {
-  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
     for (let j = 1; j <= b.length; j++) {
-      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      cur[j] = Math.min((prev[j] ?? 0) + 1, (cur[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
     }
+    prev = cur;
   }
-  return dp[a.length][b.length];
+  return prev[b.length] ?? 0;
 }
 
 export function suggest(word: string, candidates: readonly string[]): string | undefined {
@@ -140,6 +142,7 @@ export function parseArgv(schema: z.ZodType, tokens: readonly string[]): Record<
   let flagsDone = false;
   while (i < tokens.length) {
     const tok = tokens[i++];
+    if (tok === undefined) break;
     if (flagsDone || tok === '-' || !tok.startsWith('-') || /^-\d/.test(tok)) {
       positionalValues.push(tok);
       continue;
@@ -208,7 +211,7 @@ export function parseArgv(schema: z.ZodType, tokens: readonly string[]): Record<
       p = positionalValues.length;
       if (rest.length > 0) out[info.name] = rest.map((v) => coerce(info, v, info.name));
     } else if (p < positionalValues.length) {
-      out[info.name] = coerce(info, positionalValues[p++], info.name);
+      out[info.name] = coerce(info, positionalValues[p++] ?? '', info.name);
     }
   }
   if (p < positionalValues.length) {
@@ -219,6 +222,7 @@ export function parseArgv(schema: z.ZodType, tokens: readonly string[]): Record<
   if (result.success) return result.data as Record<string, unknown>;
 
   const issue = result.error.issues[0];
+  if (!issue) throw new CliError('USAGE_INVALID_VALUE', 'Invalid arguments', {});
   const where = issue.path.join('.');
   const positional = positionals.some((x) => x.name === where);
   const missing = issue.code === 'invalid_type' && (issue as { input?: unknown }).input === undefined;

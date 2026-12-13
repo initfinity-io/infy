@@ -17,7 +17,7 @@ export function compareVersions(a: string, b: string): number {
   const pa = parseVersion(a);
   const pb = parseVersion(b);
   if (!pa || !pb) throw new Error(`Not a version: ${pa ? b : a}`);
-  for (let i = 0; i < 3; i++) if (pa.core[i] !== pb.core[i]) return pa.core[i] - pb.core[i];
+  for (let i = 0; i < 3; i++) if (pa.core[i] !== pb.core[i]) return (pa.core[i] ?? 0) - (pb.core[i] ?? 0);
   if (pa.pre.length === 0 || pb.pre.length === 0) return pb.pre.length - pa.pre.length; // a release outranks its prereleases
   for (let i = 0; i < Math.max(pa.pre.length, pb.pre.length); i++) {
     const x = pa.pre[i];

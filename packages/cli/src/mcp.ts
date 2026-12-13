@@ -85,7 +85,7 @@ export function mcpTools(
   const tools = registry.toMcpTools();
   return registry
     .list()
-    .filter((c) => !HIDDEN.has(c.path[0]) && !HIDDEN.has(c.path.join(' ')) && !STREAMING.has(c.path.join(' ')) && inProfile(c, profiles))
+    .filter((c) => !HIDDEN.has(c.path[0] ?? '') && !HIDDEN.has(c.path.join(' ')) && !STREAMING.has(c.path.join(' ')) && inProfile(c, profiles))
     .filter((c) => !CLOUD_COMMANDS.has(c.path.join(' ')) || (scopes !== undefined && c.scopes.every((s) => scopes.includes(s))))
     .map((command) => ({ command, tool: tools.find((t) => t.name === command.path.join('_'))! }));
 }

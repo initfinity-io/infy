@@ -52,7 +52,7 @@ export async function findHooksDir(fs: FileSystem, cwd: string): Promise<{ root:
     if (await fs.exists(dotgit)) {
       const m = /^gitdir:\s*(.+)$/m.exec(await fs.readText(dotgit));
       if (m) {
-        const gitdir = path.resolve(dir, m[1].trim());
+        const gitdir = path.resolve(dir, (m[1] ?? '').trim());
         const common = path.join(gitdir, 'commondir');
         const base = (await fs.exists(common)) ? path.resolve(gitdir, (await fs.readText(common)).trim()) : gitdir;
         return { root: dir, hooks: path.join(base, 'hooks'), config: path.join(base, 'config') };

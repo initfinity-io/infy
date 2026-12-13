@@ -84,7 +84,7 @@ export function parseChecksums(text: string): Map<string, string> {
   const out = new Map<string, string>();
   for (const line of text.split(/\r?\n/)) {
     const m = /^([0-9a-fA-F]{64}) [ *](.+)$/.exec(line.trim());
-    if (m) out.set(m[2], m[1].toLowerCase());
+    if (m?.[1] && m[2]) out.set(m[2], m[1].toLowerCase());
   }
   return out;
 }

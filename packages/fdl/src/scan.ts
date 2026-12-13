@@ -23,10 +23,10 @@ export class LineIndex {
     let hi = this.starts.length - 1;
     while (lo < hi) {
       const mid = (lo + hi + 1) >> 1;
-      if (this.starts[mid] <= offset) lo = mid;
+      if ((this.starts[mid] ?? 0) <= offset) lo = mid;
       else hi = mid - 1;
     }
-    return { line: lo + 1, column: offset - this.starts[lo] + 1 };
+    return { line: lo + 1, column: offset - (this.starts[lo] ?? 0) + 1 };
   }
 }
 
@@ -181,13 +181,13 @@ export function scanFields(text: string, base: number, reporter: Reporter): Scan
   const n = text.length;
 
   while (i < n) {
-    while (i < n && /\s/.test(text[i])) i++;
+    while (i < n && /\s/.test(text.charAt(i))) i++;
     if (i >= n) break;
 
     const km = KEY.exec(text.slice(i));
     if (!km || text[i + km[0].length] !== '=') {
       let j = i;
-      while (j < n && !/\s/.test(text[j])) j++;
+      while (j < n && !/\s/.test(text.charAt(j))) j++;
       reporter.warn('unexpected-token', `Unexpected "${text.slice(i, j)}" (expected key=value)`, base + i, j - i);
       i = j;
       continue;
@@ -227,7 +227,7 @@ export function scanFields(text: string, base: number, reporter: Reporter): Scan
       i = closed ? j + 1 : n;
     } else {
       let j = i;
-      while (j < n && !/\s/.test(text[j])) j++;
+      while (j < n && !/\s/.test(text.charAt(j))) j++;
       const raw = text.slice(i, j);
       if (raw === '') {
         reporter.warn('missing-value', `"${key}=" has no value`, base + keyAt, key.length + 1);

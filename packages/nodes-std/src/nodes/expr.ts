@@ -15,6 +15,7 @@ const refuse = (name: string) => () => { throw new Error(`Function ${name} is di
 let evaluator: Promise<Evaluate> | undefined;
 function loadEvaluator(): Promise<Evaluate> {
   return evaluator ??= import('mathjs').then(({ all, create }) => {
+    if (!all) throw new Error('mathjs did not load its function set');
     const math = create(all);
     const evaluate = math.evaluate.bind(math) as Evaluate;
     math.import({ import: refuse('import'), createUnit: refuse('createUnit'), reviver: refuse('reviver'), evaluate: refuse('evaluate'), parse: refuse('parse'), simplify: refuse('simplify'), derivative: refuse('derivative'), resolve: refuse('resolve') }, { override: true });

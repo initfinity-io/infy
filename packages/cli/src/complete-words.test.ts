@@ -35,7 +35,7 @@ describe('complete', () => {
     const nodes = (await ask(['nodes', 'describe', ''])).words;
     expect(nodes.length).toBeGreaterThan(0);
     expect(nodes).toEqual([...nodes].sort());
-    expect((await ask(['nodes', 'describe', nodes[0].slice(0, 2)])).words).toContain(nodes[0]);
+    expect((await ask(['nodes', 'describe', (nodes[0] ?? '').slice(0, 2)])).words).toContain(nodes[0]);
     expect((await ask(['explain', 'unknown-'])).words.every((w) => w.startsWith('unknown-'))).toBe(true);
     expect((await ask(['explain', 'unknown-'])).words.length).toBeGreaterThan(0);
     expect((await ask(['docs', 'get', 'e'])).words).toContain('errors');

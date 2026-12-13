@@ -10,7 +10,7 @@ import { memoryFs } from './fs.js';
 import { TEST_CATALOG, testContext } from './testing.js';
 
 const API = 'https://initfinity.io';
-const at = (generatedAt: string, revision: string, extra = 0): Catalog => ({ ...TEST_CATALOG, generatedAt, catalogRevision: revision, nodes: [...TEST_CATALOG.nodes, ...Array.from({ length: extra }, (_, i) => ({ ...TEST_CATALOG.nodes[0], typeKey: `extra-${i}` }))] });
+const at = (generatedAt: string, revision: string, extra = 0): Catalog => ({ ...TEST_CATALOG, generatedAt, catalogRevision: revision, nodes: [...TEST_CATALOG.nodes, ...Array.from({ length: extra }, (_, i) => ({ ...TEST_CATALOG.nodes[0], typeKey: `extra-${i}` } as Catalog['nodes'][number]))] });
 const bundled = at('2026-01-01T00:00:00.000Z', 'aaaaaaaaaaaaaaaa');
 const newer = at('2026-06-01T00:00:00.000Z', 'bbbbbbbbbbbbbbbb', 1);
 
@@ -117,7 +117,7 @@ describe('catalog update', () => {
     const ctx = testContext({});
     ctx.env = { XDG_CACHE_HOME: '/cache' };
     let n = 0;
-    ctx.fetch = (async (_u: string, init: RequestInit) => (n++ === 0 ? json(newer) : new Response(null, { status: 304, headers: { etag: (init.headers as Record<string, string>)['if-none-match'] } }))) as unknown as typeof fetch;
+    ctx.fetch = (async (_u: string, init: RequestInit) => (n++ === 0 ? json(newer) : new Response(null, { status: 304, headers: { etag: (init.headers as Record<string, string>)['if-none-match'] ?? '' } }))) as unknown as typeof fetch;
     const a = (await reg.run(['catalog', 'update'], ctx)).envelope as { data: Record<string, unknown> };
     expect(a.data).toMatchObject({ status: 'updated', nodes: newer.nodes.length, revision: 'bbbbbbbbbbbbbbbb' });
     expect(await ctx.fs.exists(a.data.cache as string)).toBe(true);

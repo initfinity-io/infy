@@ -421,7 +421,7 @@ describe('open', () => {
     expect(url.startsWith('https://initfinity.io/app#open=v1.')).toBe(true);
     const payload = url.split('#open=v1.')[1];
     expect(payload).toMatch(/^[A-Za-z0-9_-]+$/);
-    const flow = await decodeFlowFlob(new Uint8Array(Buffer.from(payload, 'base64url')));
+    const flow = await decodeFlowFlob(new Uint8Array(Buffer.from(payload ?? '', 'base64url')));
     expect(flow.nodes.length).toBeGreaterThan(0);
   });
 
@@ -445,7 +445,7 @@ describe('open', () => {
     const r = await reg.run(['open', 'a.flow'], ctx);
     const url = (r.envelope as { data: { url: string; launched: boolean } }).data;
     expect(url.launched).toBe(false);
-    const decoded = await decodeFlowFlob(new Uint8Array(Buffer.from(url.url.split('#open=v1.')[1], 'base64url')));
+    const decoded = await decodeFlowFlob(new Uint8Array(Buffer.from(url.url.split('#open=v1.')[1] ?? '', 'base64url')));
     expect(JSON.stringify(decoded)).not.toContain('theirs');
   });
 

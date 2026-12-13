@@ -43,9 +43,9 @@ describe('FLOB 1', () => {
   it('refuses a corrupt body, a wrong checksum, a wrong length and unknown flags', async () => {
     const buf = await encodeFlowFlob(flow());
     const bad = (mut: (b: Uint8Array) => void) => { const c = buf.slice(); mut(c); return c; };
-    await expect(decodeFlowFlob(bad((b) => { b[b.length - 6] ^= 0xff; }))).rejects.toMatchObject({ code: expect.stringMatching(/corrupt|checksum|too-large/) });
-    await expect(decodeFlowFlob(bad((b) => { b[13] ^= 1; }))).rejects.toMatchObject({ code: 'checksum' });
-    await expect(decodeFlowFlob(bad((b) => { b[9] += 1; }))).rejects.toMatchObject({ code: 'corrupt' });
+    await expect(decodeFlowFlob(bad((b) => { b[b.length - 6] = (b[b.length - 6] ?? 0) ^ 0xff; }))).rejects.toMatchObject({ code: expect.stringMatching(/corrupt|checksum|too-large/) });
+    await expect(decodeFlowFlob(bad((b) => { b[13] = (b[13] ?? 0) ^ 1; }))).rejects.toMatchObject({ code: 'checksum' });
+    await expect(decodeFlowFlob(bad((b) => { b[9] = (b[9] ?? 0) + 1; }))).rejects.toMatchObject({ code: 'corrupt' });
     await expect(decodeFlowFlob(bad((b) => { b[5] = 1; }))).rejects.toMatchObject({ code: 'bad-header' });
     await expect(decodeFlowFlob(buf.slice(0, 9))).rejects.toMatchObject({ code: 'bad-header' });
   });
