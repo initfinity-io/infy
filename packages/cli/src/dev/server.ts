@@ -61,18 +61,15 @@ export async function startDevServer(
         if ((req.headers['x-infy-token'] ?? url.searchParams.get('token')) !== o.token)
           return send(res, 401, { error: 'token needed' });
         const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+        const lastPart = parts.at(-1);
         if (req.method === 'GET' && parts.length === 0) return send(res, 200, PAGE, 'text/html; charset=utf-8');
         if (req.method === 'GET' && parts[0] === 'api' && parts[1] === 'state') return send(res, 200, api.state());
         if (req.method === 'GET' && parts[0] === 'api' && parts[1] === 'runs' && parts[2]) {
           const r = api.run(parts[2]);
           return r ? send(res, 200, r) : send(res, 404, { error: 'no such run' });
         }
-        if (
-          req.method === 'POST' &&
-          ((parts[0] === 'api' && parts[1] === 'fire') || parts[0] === 'hook') &&
-          parts.at(-1)
-        ) {
-          const r = api.fire(parts.at(-1)!, await readBody(req));
+        if (req.method === 'POST' && ((parts[0] === 'api' && parts[1] === 'fire') || parts[0] === 'hook') && lastPart) {
+          const r = api.fire(lastPart, await readBody(req));
           return send(res, r.status, r.body);
         }
         if (req.method === 'POST' && parts[0] === 'api' && parts[1] === 'runs' && parts[2] && parts[3] === 'answer') {

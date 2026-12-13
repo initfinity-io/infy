@@ -132,10 +132,10 @@ export default defineCommand({
       if (hookExisting !== undefined && !dry) await ctx.fs.writeFile(hookFile, '#!/bin/sh\nexit 0\n', { mode: 0o755 });
       const has = attrExisting !== undefined && block.test(attrExisting);
       attributesStatus = has ? 'removed' : 'absent';
-      if (has && !dry) await ctx.fs.writeFile(attrFile, attrExisting!.replace(block, ''));
+      if (has && !dry) await ctx.fs.writeFile(attrFile, (attrExisting ?? '').replace(block, ''));
       const hasConfig = configExisting !== undefined && configBlock.test(configExisting);
       configStatus = hasConfig ? 'removed' : 'absent';
-      if (hasConfig && !dry) await ctx.fs.writeFile(configFile, configExisting!.replace(configBlock, ''));
+      if (hasConfig && !dry) await ctx.fs.writeFile(configFile, (configExisting ?? '').replace(configBlock, ''));
     } else {
       hookStatus = hookExisting === undefined ? 'installed' : hookExisting === HOOK ? 'unchanged' : 'updated';
       if (hookStatus !== 'unchanged' && !dry) await ctx.fs.writeFile(hookFile, HOOK, { mode: 0o755 });

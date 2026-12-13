@@ -3,6 +3,7 @@
 import { formatFlowFdl, parseFlowFdl } from '@initfinity/fdl';
 import { checkV1 } from './check-v1.js';
 import { EDGE, HEADER, lines, scan } from './fdl-scan.js';
+import { group } from './invariant.js';
 import { distance, type Position, type Range, type V1Graph } from './lsp-v1-shared.js';
 
 export const graph = (text: string): V1Graph | null => {
@@ -10,9 +11,9 @@ export const graph = (text: string): V1Graph | null => {
   if (!p.flow) return null;
   const at = new Map(scan(text).nodes.map((n) => [n.id, n.line]));
   const edges = p.flow.edges.map((e) => {
-    const [from, fromPort = ''] = String(e.from).split('.');
-    const [to, toPort = ''] = String(e.to).split('.');
-    return { from: from!, fromPort, to: to!, toPort, loop: e.kind === 'loop' };
+    const [from = '', fromPort = ''] = String(e.from).split('.');
+    const [to = '', toPort = ''] = String(e.to).split('.');
+    return { from, fromPort, to, toPort, loop: e.kind === 'loop' };
   });
   // Longest path from a node with nothing in front of it; whatever never settles is on a cycle and goes in the last column.
   const ids = p.flow.nodes.map((n) => n.id);
@@ -21,11 +22,10 @@ export const graph = (text: string): V1Graph | null => {
   const pending = new Map(ids.map((id) => [id, forward.filter((e) => e.to === id).length]));
   const queue = ids.filter((id) => pending.get(id) === 0);
   queue.forEach((id) => layer.set(id, 0));
-  while (queue.length) {
-    const id = queue.shift()!;
+  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
     for (const e of forward.filter((x) => x.from === id)) {
       layer.set(e.to, Math.max(layer.get(e.to) ?? 0, (layer.get(id) ?? 0) + 1));
-      pending.set(e.to, pending.get(e.to)! - 1);
+      pending.set(e.to, (pending.get(e.to) ?? 0) - 1);
       if (pending.get(e.to) === 0) queue.push(e.to);
     }
   }
@@ -101,7 +101,7 @@ export const codeActions = (
       const e = m ? edges[Number(m[1])] : undefined;
       if (!op || !m || !e) continue;
       if (m[2] === 'kind' && op.op === 'remove') {
-        const line = all[e.line]!;
+        const line = all[e.line] ?? '';
         const arrow = /-loop->/.exec(line);
         if (arrow)
           edit(
@@ -156,11 +156,11 @@ export async function diagnose(text: string) {
     const edge = /^\/edges\/(\d+)/.exec(d.path ?? '');
     const node = /^\/nodes\/(\d+)/.exec(d.path ?? '');
     const n = d.nodeId ? nodes.find((x) => x.id === d.nodeId) : node ? nodes[Number(node[1])] : undefined;
-    if (edge && edges[Number(edge[1])]) {
-      const e = edges[Number(edge[1])]!;
+    const e = edge ? edges[Number(edge[1])] : undefined;
+    if (e) {
       range = {
         start: { line: e.line, character: e.from.start },
-        end: { line: e.line, character: all[e.line]!.trimEnd().length },
+        end: { line: e.line, character: (all[e.line] ?? '').trimEnd().length },
       };
     } else if (n)
       range = {
@@ -192,7 +192,7 @@ export const symbols = (text: string) => {
     name: h.id,
     detail: h.type,
     kind: 5,
-    range: { start: { line: h.line, character: 0 }, end: { line: h.line, character: all[h.line]!.length } },
+    range: { start: { line: h.line, character: 0 }, end: { line: h.line, character: (all[h.line] ?? '').length } },
     selectionRange: {
       start: { line: h.line, character: h.idStart },
       end: { line: h.line, character: h.idStart + h.id.length },
@@ -208,15 +208,15 @@ export const idAt = (text: string, pos: Position) => {
     range: { start: { line: pos.line, character: s }, end: { line: pos.line, character: s + id.length } },
   });
   if (h) {
-    const s = h[1]!.length;
-    return pos.character >= s && pos.character <= s + h[2]!.length ? at(s, h[2]!) : undefined;
+    const s = group(h, 1).length;
+    return pos.character >= s && pos.character <= s + group(h, 2).length ? at(s, group(h, 2)) : undefined;
   }
   const e = EDGE.exec(line);
   if (!e) return undefined;
-  const fromStart = e[1]!.length,
-    toStart = fromStart + e[2]!.length + 1 + e[3]!.length + e[4]!.length;
-  if (pos.character >= fromStart && pos.character <= fromStart + e[2]!.length) return at(fromStart, e[2]!);
-  if (pos.character >= toStart && pos.character <= toStart + e[5]!.length) return at(toStart, e[5]!);
+  const fromStart = group(e, 1).length,
+    toStart = fromStart + group(e, 2).length + 1 + group(e, 3).length + group(e, 4).length;
+  if (pos.character >= fromStart && pos.character <= fromStart + group(e, 2).length) return at(fromStart, group(e, 2));
+  if (pos.character >= toStart && pos.character <= toStart + group(e, 5).length) return at(toStart, group(e, 5));
   return undefined;
 };
 

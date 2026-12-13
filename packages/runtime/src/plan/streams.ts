@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Diagnostic, Flow } from '@initfinity/flow-schema';
 import { parsePortRef } from '@initfinity/flow-schema';
+import { defined } from '../invariant.js';
 import type { Resolved } from './resolve.js';
 
 /** Slice of each stream node: every node reachable by forward edges. Sorted ids. */
@@ -19,7 +20,7 @@ export function slicesOf(flow: Flow, resolved: Map<string, Resolved>): { [stream
     const seen = new Set<string>();
     const stack = [...(adj.get(n.id) ?? [])];
     while (stack.length > 0) {
-      const x = stack.pop()!;
+      const x = defined(stack.pop(), 'stack entry');
       if (seen.has(x)) continue;
       seen.add(x);
       stack.push(...(adj.get(x) ?? []));

@@ -78,8 +78,9 @@ export function planUpgrade(opts: {
   const next: Record<string, string> = {};
   const deprecations: Diagnostic[] = [];
   for (const name of used(opts.flow, opts.current)) {
-    const cur = opts.current[name]!,
+    const cur = opts.current[name],
       cand = opts.candidate[name];
+    if (!cur) continue;
     next[name] = cur.version;
     if (!cand || cand.version === cur.version) continue;
     next[name] = cand.version;
@@ -134,8 +135,9 @@ export function checkPins(opts: {
   const diagnostics: Diagnostic[] = [],
     upgradesAvailable: string[] = [];
   for (const name of used(opts.flow, opts.current)) {
-    const cur = opts.current[name]!,
+    const cur = opts.current[name],
       cand = opts.candidate[name];
+    if (!cur) continue;
     if (cur.deprecated) diagnostics.push(deprecated(name, cur.version));
     if (cand && cand.version !== cur.version) upgradesAvailable.push(`${name}@${cand.version}`);
   }

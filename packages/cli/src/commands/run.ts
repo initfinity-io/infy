@@ -201,7 +201,7 @@ export default defineCommand({
               awaiting: r.awaiting.join(', '),
               file: input.file,
               id: base.runId,
-              first: r.awaiting[0]!,
+              first: r.awaiting[0] ?? '',
             }),
           }
         : {}),

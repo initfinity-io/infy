@@ -57,6 +57,8 @@ export function rootedFs(
   }
 
   const abs = (f: string) => path.resolve(cwd, f);
+  const realpath = base.realpath?.bind(base);
+  const watch = base.watch?.bind(base);
   return {
     readFile: async (f) => (await check(f), base.readFile(abs(f))),
     readText: async (f) => (await check(f), base.readText(abs(f))),
@@ -64,15 +66,15 @@ export function rootedFs(
     exists: async (f) => ((await allowed(f)) ? base.exists(abs(f)) : false),
     isDirectory: async (f) => ((await allowed(f)) ? base.isDirectory(abs(f)) : false),
     readdir: async (d) => (await check(d), base.readdir(abs(d))),
-    ...(base.realpath ? { realpath: async (f: string) => (await check(f), base.realpath!(abs(f))) } : {}),
-    ...(base.watch
+    ...(realpath ? { realpath: async (f: string) => (await check(f), realpath(abs(f))) } : {}),
+    ...(watch
       ? {
           watch: (dir: string, onChange: (file: string) => void) => {
             if (!current().some((r) => within(path.resolve(cwd, dir), r)))
               throw new CliError('USAGE_INVALID_VALUE', `${dir} is outside the folders this MCP server may use`, {
                 pointer: dir,
               });
-            return base.watch!(abs(dir), onChange);
+            return watch(abs(dir), onChange);
           },
         }
       : {}),

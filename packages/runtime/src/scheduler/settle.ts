@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { ErrorInfo, Json, RunEvent } from '../events/index.js';
+import { at, defined, lookup } from '../invariant.js';
 import { SLUG_CODES } from './limits.js';
 import { type Act, actId, type Delivery, edgeKey, type RunState } from './state.js';
 import type { TopoEdge, Topology } from './topology.js';
@@ -46,17 +47,18 @@ export function markPending(state: RunState, act: Act): void {
 /** Writes a delivery and marks the target node for a readiness check. */
 function put(cx: Ctx, table: 'fwd' | 'loopIn', edge: number, key: string, d: Delivery): void {
   cx.state[table][key] = d;
-  cx.state.dirty[cx.topo.edges[edge]!.to] = true;
+  cx.state.dirty[at(cx.topo.edges, edge).to] = true;
 }
 
 function deliveryFor(cx: Ctx, e: TopoEdge, act: Act): Delivery {
   if (act.status === 'failed') {
+    const failure = defined(act.error, 'failed activation error');
     return e.kind === 'error'
       ? {
           value: {
-            code: act.error!.slug,
-            message: act.error!.message,
-            ...(act.error!.data === undefined ? {} : { data: act.error!.data }),
+            code: failure.slug,
+            message: failure.message,
+            ...(failure.data === undefined ? {} : { data: failure.data }),
             nodeId: act.node,
           },
         }
@@ -65,7 +67,7 @@ function deliveryFor(cx: Ctx, e: TopoEdge, act: Act): Delivery {
   if (act.status !== 'completed' || e.kind === 'error') return { skip: true };
   const v = act.out?.[e.fromPort];
   if (v === undefined) return { skip: true };
-  const type = cx.topo.nodes.get(act.node)!.plan.outputs[e.fromPort];
+  const type = lookup(cx.topo.nodes, act.node).plan.outputs[e.fromPort];
   if (type?.kind === 'trigger' && (v === null || v === false)) return { skip: true };
   return { value: v, ...(act.taint ? { taint: act.taint } : {}) };
 }
@@ -81,7 +83,7 @@ export function settle(
   let status = requested;
   let error = reported;
   const { topo, state } = cx;
-  const node = topo.nodes.get(act.node)!;
+  const node = lookup(topo.nodes, act.node);
   if (status === 'completed') {
     const limited = loopLimit(cx, act, out ?? {});
     if (limited) {
@@ -102,11 +104,11 @@ export function settle(
   }
   if (status === 'failed') {
     act.error = error;
-    const handled = node.outEdges.some((i) => topo.edges[i]!.kind === 'error');
-    state.failures.push({ ...error!, node: act.node, activation: act.id, handled });
+    const handled = node.outEdges.some((i) => at(topo.edges, i).kind === 'error');
+    state.failures.push({ ...defined(error, 'failure error'), node: act.node, activation: act.id, handled });
   }
   for (const i of node.outEdges) {
-    const e = topo.edges[i]!;
+    const e = at(topo.edges, i);
     if (e.kind === 'loop' || e.exitLoop !== undefined) continue;
     put(cx, 'fwd', i, edgeKey(i, act.wave, act.iteration.slice(0, e.common)), deliveryFor(cx, e, act));
   }
@@ -116,10 +118,10 @@ export function settle(
 /** A source whose loop edge would start iteration `limit` fails with loop-limit instead. */
 function loopLimit(cx: Ctx, act: Act, out: { [port: string]: Json | undefined }): ErrorInfo | undefined {
   for (const li of cx.topo.loopBySource.get(act.node) ?? []) {
-    const loop = cx.topo.loops[li]!;
-    const e = cx.topo.edges[loop.edge]!;
+    const loop = at(cx.topo.loops, li);
+    const e = at(cx.topo.edges, loop.edge);
     if (out[e.fromPort] === undefined) continue;
-    if (act.iteration[loop.depth]! + 1 >= cx.state.limits.loopIterations) {
+    if (at(act.iteration, loop.depth) + 1 >= cx.state.limits.loopIterations) {
       return errorOf('loop-limit', `Loop at ${act.node} reached ${cx.state.limits.loopIterations} iterations.`);
     }
   }
@@ -128,8 +130,8 @@ function loopLimit(cx: Ctx, act: Act, out: { [port: string]: Json | undefined })
 
 function advanceLoop(cx: Ctx, li: number, src: Act): void {
   const { topo } = cx;
-  const loop = topo.loops[li]!;
-  const e = topo.edges[loop.edge]!;
+  const loop = at(topo.loops, li);
+  const e = at(topo.edges, loop.edge);
   const d = deliveryFor(cx, e, src);
   const p = loop.depth;
   if (d.skip) {
@@ -146,8 +148,8 @@ function advanceLoop(cx: Ctx, li: number, src: Act): void {
     }
     return;
   }
-  const next = [...src.iteration.slice(0, p), src.iteration[p]! + 1];
-  const target = topo.nodes.get(loop.target)!;
+  const next = [...src.iteration.slice(0, p), at(src.iteration, p) + 1];
+  const target = lookup(topo.nodes, loop.target);
   put(cx, 'loopIn', loop.edge, edgeKey(loop.edge, src.wave, [...next, ...target.chain.slice(p + 1).map(() => 0)]), d);
   for (const id of topo.order) {
     if (!loop.body.has(id)) continue;
@@ -157,8 +159,7 @@ function advanceLoop(cx: Ctx, li: number, src: Act): void {
         id,
         [
           ...next,
-          ...topo.nodes
-            .get(id)!
+          ...lookup(topo.nodes, id)
             .chain.slice(p + 1)
             .map(() => 0),
         ],
@@ -185,10 +186,10 @@ export function compare(a: number[], b: number[]): number {
 
 /** Opens every slice node of a stream for one wave; they start pending and become ready as values arrive. */
 export function openSlice(cx: Ctx, stream: Act, wave: number): void {
-  const chain = cx.topo.nodes.get(stream.node)!.chain;
+  const chain = lookup(cx.topo.nodes, stream.node).chain;
   for (const id of cx.topo.order) {
     if (cx.topo.sliceOf.get(id) !== stream.node) continue;
-    const mine = cx.topo.nodes.get(id)!.chain;
+    const mine = lookup(cx.topo.nodes, id).chain;
     let k = 0;
     while (k < chain.length && k < mine.length && chain[k] === mine[k]) k++;
     open(cx, id, [...stream.iteration.slice(0, k), ...mine.slice(k).map(() => 0)], wave);
@@ -198,7 +199,7 @@ export function openSlice(cx: Ctx, stream: Act, wave: number): void {
 /** Wave 0 of the slice runs after the final return when it carries a value, or the stream skipped or failed into an error edge. */
 function openFinalSlice(cx: Ctx, act: Act, status: string, out?: { [port: string]: Json | undefined }): void {
   const hasValue = Object.values(out ?? {}).some((v) => v !== undefined);
-  const errorEdge = cx.topo.nodes.get(act.node)!.outEdges.some((i) => cx.topo.edges[i]!.kind === 'error');
+  const errorEdge = lookup(cx.topo.nodes, act.node).outEdges.some((i) => at(cx.topo.edges, i).kind === 'error');
   if (status === 'skipped' || (status === 'completed' && hasValue) || (status === 'failed' && errorEdge))
     openSlice(cx, act, 0);
 }
@@ -212,8 +213,8 @@ export function admitEmit(cx: Ctx, stream: Act, outputs: { [port: string]: Json 
     status: 'completed',
     out: Object.fromEntries(Object.entries(outputs).filter(([, v]) => v !== undefined)) as { [port: string]: Json },
   };
-  for (const i of cx.topo.nodes.get(stream.node)!.outEdges) {
-    const e = cx.topo.edges[i]!;
+  for (const i of lookup(cx.topo.nodes, stream.node).outEdges) {
+    const e = at(cx.topo.edges, i);
     if (e.kind === 'loop' || e.exitLoop !== undefined) continue;
     put(cx, 'fwd', i, edgeKey(i, wave, stream.iteration.slice(0, e.common)), deliveryFor(cx, e, shadow));
   }

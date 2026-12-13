@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Catalog, parseCatalog } from '@initfinity/catalog';
 import { CliError } from './errors.js';
 import type { FileSystem } from './fs.js';
+import { defined } from './invariant.js';
 
 /**
  * Catalogs compiled into a single-file binary, by language (`en`, `de`...). Set by the binary entry point, which
@@ -130,7 +132,7 @@ export async function loadProjectCatalog(deps: LoadCatalogDeps): Promise<Catalog
           apiUrl,
           etag: got.status === 'updated' ? got.etag : entry?.etag,
           fetchedAt: new Date(now).toISOString(),
-          catalog: got.status === 'updated' ? got.catalog : entry!.catalog,
+          catalog: got.status === 'updated' ? got.catalog : defined(entry, 'the cached catalog').catalog,
         };
         await cache.writeCatalogCache(deps.fs, file, next);
         entry = next;

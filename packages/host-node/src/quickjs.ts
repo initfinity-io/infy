@@ -127,7 +127,11 @@ export function hostCallFor(inv: Invocation, o: Pick<QuickJsOptions, 'fetch' | '
       if (!o.llm) throw fail('permission-denied', 'The llm capability is not available.');
       return o.llm(req);
     },
-    fetch: ([url, init]) => inv.effects.call('fetch', async () => (await o.fetch!(String(url), init)) as never),
+    fetch: ([url, init]) => {
+      const hostFetch = o.fetch;
+      if (!hostFetch) throw fail('permission-denied', 'The fetch capability is not available.');
+      return inv.effects.call('fetch', async () => (await hostFetch(String(url), init)) as never);
+    },
   };
   return (name, args) => {
     const f = ops[name];

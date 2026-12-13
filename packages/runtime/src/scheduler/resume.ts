@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Command, ErrorInfo, Json, RunEvent } from '../events/index.js';
+import { defined, lookup } from '../invariant.js';
 import type { Plan } from '../plan/index.js';
 import type { Limits } from './limits.js';
 import { readiness } from './ready.js';
@@ -91,7 +92,7 @@ export function reinvoke(plan: Plan, state: RunState, prefix = '', nodePath = ''
     if (act.child) {
       out.push(
         ...reinvoke(
-          topo.nodes.get(act.node)!.plan.child!.plan,
+          defined(lookup(topo.nodes, act.node).plan.child, 'child plan').plan,
           act.child.state,
           lift(act.child.prefix),
           liftNode(act.node),

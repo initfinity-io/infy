@@ -4,7 +4,8 @@ import { parentPort } from 'node:worker_threads';
 import { type QuickJsJob, type QuickJsOptions, runQuickJsCore } from './quickjs.js';
 
 /** Runs in the worker thread: executes guest code and asks the main thread for every `ctx` operation. */
-const port = parentPort!;
+if (!parentPort) throw new Error('worker-entry must run in a worker thread.');
+const port = parentPort;
 const jobs = new Map<number, AbortController>();
 const waiting = new Map<number, { resolve(v: unknown): void; reject(e: Error): void }>();
 let nextReply = 0;

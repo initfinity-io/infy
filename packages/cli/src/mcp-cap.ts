@@ -28,7 +28,7 @@ function arrays(value: unknown, found: unknown[][] = []): unknown[][] {
   return found;
 }
 
-const get = (s: Slot) => (s.holder as Record<string | number, string>)[s.key]!;
+const get = (s: Slot) => (s.holder as Record<string | number, string>)[s.key] ?? '';
 const set = (s: Slot, v: string) => ((s.holder as Record<string | number, string>)[s.key] = v);
 
 /** `text` cut to `n` UTF-16 units without leaving half of a surrogate pair. */

@@ -76,10 +76,8 @@ const WHY: Record<ContractChange['kind'], string> = {
 export function checkAgainst(prev: Contract, next: Contract): ContractReport {
   const changes = contractChanges(prev, next);
   const breaking = changes.length > 0;
-  const bumped =
-    major(next.version) !== undefined &&
-    major(prev.version) !== undefined &&
-    major(next.version)! > major(prev.version)!;
+  const [nextMajor, prevMajor] = [major(next.version), major(prev.version)];
+  const bumped = nextMajor !== undefined && prevMajor !== undefined && nextMajor > prevMajor;
   const diagnostics: Diagnostic[] =
     breaking && !bumped
       ? changes.map((c) => ({

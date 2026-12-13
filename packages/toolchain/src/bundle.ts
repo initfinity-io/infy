@@ -50,8 +50,11 @@ const GRANT_ALL: HostInfo = {
   permissions: { net: {}, fs: { read: [], write: [] }, env: [], exec: true, code: true, secrets: true, caps: [] },
 };
 
+/** The one member of a set, or undefined when it holds none or several. */
+const only = <T>(set: ReadonlySet<T>): T | undefined => (set.size === 1 ? [...set][0] : undefined);
+
 const byName = <T extends { name?: string; ref?: string }>(a: T, b: T): number =>
-  (a.name ?? a.ref)! < (b.name ?? b.ref)! ? -1 : 1;
+  (a.name ?? a.ref ?? '') < (b.name ?? b.ref ?? '') ? -1 : 1;
 
 /** Packs the flow uses, one entry per pack. A pack whose types report different hashes hashes their sorted list. */
 function packsOf(flow: Flow, registry: Registry): PackRef[] {
@@ -59,7 +62,7 @@ function packsOf(flow: Flow, registry: Registry): PackRef[] {
   for (const node of flow.nodes) {
     const r = registry.resolve(node.type);
     if (!r) continue;
-    const name = r.pack?.name ?? node.type.split('.')[0]!;
+    const name = r.pack?.name ?? node.type.split('.')[0] ?? node.type;
     const entry = found.get(name) ?? { version: r.pack?.version ?? '0.0.0', hashes: new Set<string>() };
     entry.hashes.add(r.hash);
     found.set(name, entry);
@@ -68,7 +71,7 @@ function packsOf(flow: Flow, registry: Registry): PackRef[] {
     .map(([name, e]) => ({
       name,
       version: e.version,
-      hash: e.hashes.size === 1 ? [...e.hashes][0]! : hashJson([...e.hashes].sort()),
+      hash: only(e.hashes) ?? hashJson([...e.hashes].sort()),
     }))
     .sort(byName);
 }
@@ -82,8 +85,8 @@ function subflowsOf(flow: Flow, registry: Registry, lock: { [name: string]: stri
     const callee = config?.flow;
     const ranged = typeof config?.ref === 'object' ? config.ref : undefined;
     // A range resolves here, once, to the hash the project lock holds; a run never resolves it.
-    if (ranged?.name !== undefined && lock?.[ranged.name] !== undefined)
-      refs.push({ ref: node.id, hash: lock[ranged.name]! });
+    const locked = ranged?.name !== undefined ? lock?.[ranged.name] : undefined;
+    if (locked !== undefined) refs.push({ ref: node.id, hash: locked });
     else if (typeof callee === 'string') refs.push({ ref: node.id, hash: callee });
     else if (callee && typeof callee === 'object') refs.push({ ref: node.id, hash: hashJson(callee) });
   }

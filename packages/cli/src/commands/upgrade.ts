@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { z } from 'zod/v4';
 import { checkV1 } from '../check-v1.js';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
+import { defined } from '../invariant.js';
 import { projectFs } from '../project-fs.js';
 import { readFlowText } from '../v1-flow.js';
 
@@ -101,7 +103,7 @@ export default defineCommand({
                 manifest: m as never,
                 hash: 'sha256:' + createHash('sha256').update(JSON.stringify(m)).digest('hex'),
                 executor: 'inline',
-                pack: { name: t, version: merged[t]!.version },
+                pack: { name: t, version: defined(merged[t], `the merged pack ${t}`).version },
               }
             : base.resolve(t);
         },

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { z } from 'zod/v4';
 import { DEFAULT_API_URL, resolveApiUrl } from '../api.js';
 import { catalogCacheFile, fetchCatalog, readCatalogCache, writeCatalogCache } from '../catalog-cache.js';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
+import { defined } from '../invariant.js';
 
 export default defineCommand({
   path: ['catalog', 'update'],
@@ -48,7 +50,7 @@ export default defineCommand({
     const file = catalogCacheFile(ctx.env, process.platform, apiUrl, lang);
     const existing = await readCatalogCache(ctx.fs, file, apiUrl);
     const got = await fetchCatalog({ fetch: fetchFn, apiUrl, lang, etag: existing?.etag, signal: ctx.signal });
-    const catalog = got.status === 'updated' ? got.catalog : existing!.catalog;
+    const catalog = got.status === 'updated' ? got.catalog : defined(existing, 'the cached catalog').catalog;
     await writeCatalogCache(ctx.fs, file, {
       apiUrl,
       etag: got.status === 'updated' ? got.etag : existing?.etag,

@@ -156,7 +156,7 @@ function parseCsvLine(line: string, delimiter: string): string[] {
   let cur = '';
   let quoted = false;
   for (let i = 0; i < line.length; i++) {
-    const ch = line[i]!;
+    const ch = line.charAt(i);
     if (ch === '"') quoted = !quoted;
     else if (ch === delimiter && !quoted) {
       result.push(cur.trim());
@@ -181,9 +181,8 @@ export const csvParse = defineNode({
       .split(/\r?\n/)
       .filter((l) => l.trim());
     if (lines.length === 0) return { out: [], headers: [], count: 0 };
-    const headers = hasHeader
-      ? parseCsvLine(lines[0]!, delimiter)
-      : lines[0]!.split(delimiter).map((_, i) => `col${i}`);
+    const first = lines[0] ?? '';
+    const headers = hasHeader ? parseCsvLine(first, delimiter) : first.split(delimiter).map((_, i) => `col${i}`);
     const out = (hasHeader ? lines.slice(1) : lines).map((line) => {
       const vals = parseCsvLine(line, delimiter);
       const obj: { [k: string]: Json } = {};

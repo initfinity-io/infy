@@ -27,7 +27,7 @@ const LABELS: Record<string, string> = { llm: 'llm', mcp: 'mcp', remote: 'remote
  * @internal
  */
 export const labelsOf = (kinds: Iterable<string>): string[] =>
-  [...new Set([...kinds].flatMap((k) => (LABELS[k] ? [LABELS[k]!] : [])))].sort();
+  [...new Set([...kinds].flatMap((k) => LABELS[k] ?? []))].sort();
 
 /**
  * mulberry32: a small seeded source so first runs are reproducible from their log.

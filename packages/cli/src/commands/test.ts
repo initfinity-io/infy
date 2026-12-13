@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { z } from 'zod/v4';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
+import { defined } from '../invariant.js';
 import { projectFs } from '../project-fs.js';
 import { msg } from '../run-messages.js';
 import { loadFlowV1 } from '../v1-flow.js';
@@ -83,7 +85,7 @@ export default defineCommand({
           ...(r.prompted && !r.updated ? { next: msg('test.updateDeclined') } : {}),
         };
       }
-      const r = (await tc.runTestFile({ fs, path: testPath, plan, host }))!;
+      const r = defined(await tc.runTestFile({ fs, path: testPath, plan, host }), 'the test result');
       return {
         result: r.result,
         diagnostics: r.diagnostics.map((d) => ({ code: d.code, message: d.message })),

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import path from 'node:path';
 import { z } from 'zod/v4';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
+import { defined } from '../invariant.js';
 import { llmFromEnv } from '../local-host.js';
 import { withModules } from '../modules-v1.js';
 import { projectFs } from '../project-fs.js';
@@ -110,11 +112,10 @@ export default defineCommand({
       if (input.live && (input.yes || (await ctx.confirm('Store the new recordings in the eval file?')))) {
         const next = {
           ...file,
-          cases: file.cases.map((c, i) => ({
-            ...c,
-            recording: results[i]!.recording,
-            ...(results[i]!.judgment ? { judgment: results[i]!.judgment } : {}),
-          })),
+          cases: file.cases.map((c, i) => {
+            const result = defined(results[i], `the result for case ${i}`);
+            return { ...c, recording: result.recording, ...(result.judgment ? { judgment: result.judgment } : {}) };
+          }),
         };
         await fs.write(input.file, JSON.stringify(next, null, 2) + '\n');
         recorded = true;

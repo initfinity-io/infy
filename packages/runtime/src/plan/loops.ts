@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Diagnostic, Flow } from '@initfinity/flow-schema';
 import { parsePortRef } from '@initfinity/flow-schema';
+import { at } from '../invariant.js';
 import { analyze, type GraphAnalysis, type GraphEdge } from './graph.js';
 
 /** Graph diagnostics IF1101 to IF1103, identical whatever the declaration order. */
@@ -36,7 +37,7 @@ export function checkGraph(flow: Flow): { analysis: GraphAnalysis; diagnostics: 
       slug: 'loop-edge-closes-no-cycle',
       severity: 'error',
       path: `/edges/${index}/kind`,
-      message: `Edge ${flow.edges[index]!.from} to ${flow.edges[index]!.to} is marked "loop" but closes no cycle.`,
+      message: `Edge ${at(flow.edges, index).from} to ${at(flow.edges, index).to} is marked "loop" but closes no cycle.`,
       fixes: [
         { title: 'Make it an ordinary edge', safe: true, patch: [{ op: 'remove', path: `/edges/${index}/kind` }] },
       ],

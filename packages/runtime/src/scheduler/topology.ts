@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+import { lookup } from '../invariant.js';
 import type { Plan, PlanNode } from '../plan/index.js';
 
 export interface TopoLoop {
@@ -83,8 +84,8 @@ function build(plan: Plan): Topology {
       .map((l) => l.idx);
   }
   const edges: TopoEdge[] = plan.edges.map((e) => {
-    const from = nodes.get(e.from.node)!;
-    const to = nodes.get(e.to.node)!;
+    const from = lookup(nodes, e.from.node);
+    const to = lookup(nodes, e.to.node);
     let common = 0;
     while (common < from.chain.length && common < to.chain.length && from.chain[common] === to.chain[common]) common++;
     const te: TopoEdge = {

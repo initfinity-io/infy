@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 /** Pure graph analysis for compile: ranks, forward cycles, loop bodies and nesting. */
+import { at, defined, lookup } from '../invariant.js';
 
 export interface GraphEdge {
   index: number;
@@ -37,24 +38,24 @@ export function analyze(ids: string[], edges: GraphEdge[]): GraphAnalysis {
   const rev = new Map<string, string[]>(sorted.map((id) => [id, []]));
   for (const e of edges) {
     if (e.loop) continue;
-    fwd.get(e.from)!.push(e.to);
-    rev.get(e.to)!.push(e.from);
+    lookup(fwd, e.from).push(e.to);
+    lookup(rev, e.to).push(e.from);
   }
-  const cycles = stronglyConnected(sorted, fwd).filter((c) => c.length > 1 || fwd.get(c[0]!)!.includes(c[0]!));
+  const cycles = stronglyConnected(sorted, fwd).filter((c) => c.length > 1 || lookup(fwd, at(c, 0)).includes(at(c, 0)));
   cycles.forEach((c) => c.sort(byteOrder));
-  cycles.sort((a, b) => byteOrder(a[0]!, b[0]!));
+  cycles.sort((a, b) => byteOrder(at(a, 0), at(b, 0)));
   const inCycle = new Set(cycles.flat());
 
   const rank = new Map<string, number>();
   const indeg = new Map(sorted.map((id) => [id, 0]));
-  for (const [, tos] of fwd) for (const t of tos) indeg.set(t, indeg.get(t)! + 1);
+  for (const [, tos] of fwd) for (const t of tos) indeg.set(t, lookup(indeg, t) + 1);
   const ready = sorted.filter((id) => indeg.get(id) === 0);
   while (ready.length > 0) {
     ready.sort(byteOrder);
-    const id = ready.shift()!;
+    const id = defined(ready.shift(), 'ready entry');
     rank.set(id, rank.size);
-    for (const t of fwd.get(id)!) {
-      indeg.set(t, indeg.get(t)! - 1);
+    for (const t of lookup(fwd, id)) {
+      indeg.set(t, lookup(indeg, t) - 1);
       if (indeg.get(t) === 0) ready.push(t);
     }
   }
@@ -81,16 +82,16 @@ export function analyze(ids: string[], edges: GraphEdge[]): GraphAnalysis {
   const badNesting: Array<[number, number]> = [];
   for (let i = 0; i < loops.length; i++) {
     for (let j = i + 1; j < loops.length; j++) {
-      if (loops[i]!.target === loops[j]!.target) {
-        badNesting.push([loops[i]!.edge, loops[j]!.edge]);
+      if (at(loops, i).target === at(loops, j).target) {
+        badNesting.push([at(loops, i).edge, at(loops, j).edge]);
         continue;
       }
-      const a = new Set(loops[i]!.body);
-      const b = new Set(loops[j]!.body);
+      const a = new Set(at(loops, i).body);
+      const b = new Set(at(loops, j).body);
       const common = [...a].filter((n) => b.has(n)).length;
       if (common === 0) continue;
       const nested = (common === a.size) !== (common === b.size);
-      if (!nested) badNesting.push([loops[i]!.edge, loops[j]!.edge]);
+      if (!nested) badNesting.push([at(loops, i).edge, at(loops, j).edge]);
     }
   }
   return { rank, cycles, loops, danglingLoops, badNesting };
@@ -100,7 +101,7 @@ function reach(start: string, adj: Map<string, string[]>): Set<string> {
   const seen = new Set([start]);
   const stack = [start];
   while (stack.length > 0) {
-    for (const n of adj.get(stack.pop()!)!)
+    for (const n of lookup(adj, defined(stack.pop(), 'stack entry')))
       if (!seen.has(n)) {
         seen.add(n);
         stack.push(n);
@@ -125,31 +126,31 @@ function stronglyConnected(ids: string[], adj: Map<string, string[]>): string[][
     stack.push(root);
     onStack.add(root);
     while (work.length > 0) {
-      const frame = work[work.length - 1]!;
-      const tos = adj.get(frame.id)!;
+      const frame = at(work, work.length - 1);
+      const tos = lookup(adj, frame.id);
       if (frame.next < tos.length) {
-        const t = tos[frame.next++]!;
+        const t = at(tos, frame.next++);
         if (!index.has(t)) {
           index.set(t, counter);
           low.set(t, counter++);
           stack.push(t);
           onStack.add(t);
           work.push({ id: t, next: 0 });
-        } else if (onStack.has(t)) low.set(frame.id, Math.min(low.get(frame.id)!, index.get(t)!));
+        } else if (onStack.has(t)) low.set(frame.id, Math.min(lookup(low, frame.id), lookup(index, t)));
       } else {
         work.pop();
         if (low.get(frame.id) === index.get(frame.id)) {
           const comp: string[] = [];
           let n: string;
           do {
-            n = stack.pop()!;
+            n = defined(stack.pop(), 'stack entry');
             onStack.delete(n);
             comp.push(n);
           } while (n !== frame.id);
           out.push(comp);
         }
         const parent = work[work.length - 1];
-        if (parent) low.set(parent.id, Math.min(low.get(parent.id)!, low.get(frame.id)!));
+        if (parent) low.set(parent.id, Math.min(lookup(low, parent.id), lookup(low, frame.id)));
       }
     }
   }

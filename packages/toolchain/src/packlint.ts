@@ -23,7 +23,7 @@ const BANNED: Array<[RegExp, string]> = [
 export function blank(src: string): string {
   let out = '';
   for (let i = 0; i < src.length; i++) {
-    const c = src[i]!,
+    const c = src.charAt(i),
       n = src[i + 1];
     if (c === '/' && n === '/') {
       while (i < src.length && src[i] !== '\n') {
@@ -81,10 +81,10 @@ export function lintNodeSource(source: string, file = 'node.js'): Diagnostic[] {
   const out: Diagnostic[] = [];
   let depth = 0;
   for (let i = 0; i < s.length; i++) {
-    const c = s[i]!;
+    const c = s.charAt(i);
     if (c === '{' || c === '(' || c === '[') depth++;
     else if (c === '}' || c === ')' || c === ']') depth--;
-    else if (depth === 0 && /[lvc]/.test(c) && (i === 0 || /[\s;}]/.test(s[i - 1]!))) {
+    else if (depth === 0 && /[lvc]/.test(c) && (i === 0 || /[\s;}]/.test(s.charAt(i - 1)))) {
       const rest = s.slice(i);
       const m =
         /^(let|var|const)\s+([\w$]+)\s*(?::[^=;]+)?(=\s*(\[\s*\]|\{\s*\}|new\s+(?:Map|Set|WeakMap|WeakSet|Array|Object)\b))?/.exec(

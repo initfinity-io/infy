@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Command, Json, RunEvent } from '../events/index.js';
+import { defined, lookup } from '../invariant.js';
 import { INPUT_NODE, OUTPUT_NODE } from '../plan/index.js';
 import { type Ctx, errorOf, settle } from './settle.js';
 import { type Act, initState, type RunState } from './state.js';
@@ -17,7 +18,9 @@ export function findAct(state: RunState, id: string): Act | undefined {
   const own = state.acts[id];
   if (own) return own;
   const parent = Object.values(state.acts).find((a) => a.child && id.startsWith(`${a.child.prefix}/`));
-  return parent ? findAct(parent.child!.state, id.slice(parent.child!.prefix.length + 1)) : undefined;
+  return parent
+    ? findAct(defined(parent.child, 'child run').state, id.slice(defined(parent.child, 'child run').prefix.length + 1))
+    : undefined;
 }
 
 /** Starts the child run of a subflow activation that just became ready. */
@@ -27,7 +30,7 @@ export function startChild(
   inputs: { [port: string]: Json | Json[] | undefined },
   commands: Command[],
 ): void {
-  const plan = cx.topo.nodes.get(act.node)!.plan.child!.plan;
+  const plan = defined(lookup(cx.topo.nodes, act.node).plan.child, 'child plan').plan;
   act.child = {
     state: initState(plan, cx.state.limits),
     prefix: act.id,
@@ -49,17 +52,22 @@ export function route(cx: Ctx, ev: RunEvent, commands: Command[]): boolean {
     cx.state.running++;
     if (cx.state.status === 'suspended') cx.state.status = 'running';
   }
-  pump(cx, act, { ...ev, activation: id.slice(act.child!.prefix.length + 1) } as RunEvent, commands);
+  pump(
+    cx,
+    act,
+    { ...ev, activation: id.slice(defined(act.child, 'child run').prefix.length + 1) } as RunEvent,
+    commands,
+  );
   return true;
 }
 
 /** Feeds one event to the child reducer; its events and outward commands are lifted into the parent's. */
 export function pump(cx: Ctx, act: Act, first: RunEvent, commands: Command[]): void {
-  const c = act.child!;
-  const plan = cx.topo.nodes.get(act.node)!.plan.child!.plan;
+  const c = defined(act.child, 'child run');
+  const plan = defined(lookup(cx.topo.nodes, act.node).plan.child, 'child plan').plan;
   const queue: RunEvent[] = [first];
   while (queue.length > 0) {
-    const r = step(plan, c.state, queue.shift()!);
+    const r = step(plan, c.state, defined(queue.shift(), 'queue entry'));
     c.state = r.state;
     for (const e of r.events) {
       if (e.type === 'RunFinished' || ('activation' in e && internal(e.activation))) continue;
@@ -106,7 +114,7 @@ function liftCommand(prefix: string, nodePath: string, cmd: Command): Command {
 
 /** The child run ended: the subflow activation completes, fails with subflow-failed, suspends or is canceled. */
 function finishChild(cx: Ctx, act: Act, fin: Extract<Command, { type: 'Finish' }>): void {
-  const c = act.child!;
+  const c = defined(act.child, 'child run');
   const wasRunning = act.status === 'running';
   if (cx.state.status === 'canceling') {
     if (wasRunning) cx.state.running--;

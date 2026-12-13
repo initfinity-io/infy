@@ -17,7 +17,7 @@ export function applyPatch<T>(doc: T, ops: readonly PatchOp[]): T {
         throw new Error(`patch path ${path} does not exist`);
       cur = next as Record<string, unknown>;
     }
-    return { parent: cur, key: parts[parts.length - 1]! };
+    return { parent: cur, key: parts.at(-1) ?? '' };
   };
   const get = (path: string): unknown => {
     const { parent, key } = walk(path);

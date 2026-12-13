@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Diagnostic, FlowTrigger } from '@initfinity/flow-schema';
 import type { Json } from '../events/index.js';
+import { at, lookup } from '../invariant.js';
 
 /** Applies each trigger's concurrency policy to a stream of fires. The reducer never sees a fire that did not start a run. */
 export type FireDecision =
@@ -85,9 +86,9 @@ export function createDispatcher(o: DispatcherOptions): Dispatcher {
       slug: 'concurrency-above-host-cap',
       severity: 'warning',
       node: t.id,
-      message: `Trigger ${t.id} asks for ${t.concurrency!.max} concurrent runs; this host allows ${cap}.`,
+      message: `Trigger ${t.id} asks for ${t.concurrency?.max} concurrent runs; this host allows ${cap}.`,
       expected: { max: cap },
-      found: { max: t.concurrency!.max },
+      found: { max: t.concurrency?.max ?? 0 },
     }));
 
   const launch = (t: FlowTrigger, lane: Lane, payload: Json): void => {
@@ -103,11 +104,11 @@ export function createDispatcher(o: DispatcherOptions): Dispatcher {
 
   return {
     diagnostics,
-    effectiveMax: (id) => max(byId.get(id)!),
+    effectiveMax: (id) => max(lookup(byId, id)),
     fire(id, payload) {
       const t = byId.get(id);
       if (!t) throw new Error(`Unknown trigger ${id}`);
-      const lane = lanes.get(id)!;
+      const lane = lookup(lanes, id);
       // Idempotency is checked before concurrency.
       let key: string | undefined;
       if (t.idempotency) {
@@ -119,7 +120,7 @@ export function createDispatcher(o: DispatcherOptions): Dispatcher {
         }
       }
       const remember = () => {
-        if (key !== undefined) lane.seen.set(key, o.now() + (t.idempotency!.ttlSec ?? DEFAULT_TTL_SEC) * 1000);
+        if (key !== undefined) lane.seen.set(key, o.now() + (t.idempotency?.ttlSec ?? DEFAULT_TTL_SEC) * 1000);
       };
       if (lane.active.length < max(t)) {
         remember();
@@ -130,7 +131,7 @@ export function createDispatcher(o: DispatcherOptions): Dispatcher {
       if (overflow === 'drop') return { decision: 'dropped', trigger: id, reason: 'overflow' };
       if (overflow === 'cancel-oldest') {
         remember();
-        lane.active[0]!.run.cancel();
+        at(lane.active, 0).run.cancel();
         // The canceled run frees its slot when its `done` settles; the new run starts now so the fire is not lost.
         launch(t, lane, payload);
         return { decision: 'canceledOldest', trigger: id };

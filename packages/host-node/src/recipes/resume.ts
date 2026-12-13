@@ -14,7 +14,10 @@ const gate = defineNode({
   suspends: true,
   inputs: {},
   outputs: { approved: port.any(), rejected: port.any(), timeout: port.any() },
-  run: (_i, ctx) => ctx.suspend!({ kind: 'approve', data: { title: 'Ship it?' } }) as never,
+  run: (_i, ctx) => {
+    if (!ctx.suspend) throw new Error('This host cannot suspend a run.');
+    return ctx.suspend({ kind: 'approve', data: { title: 'Ship it?' } }) as never;
+  },
 });
 
 export async function main(): Promise<{ first: string; second: string }> {
@@ -35,7 +38,7 @@ export async function main(): Promise<{ first: string; second: string }> {
     caps: [],
   };
   const host = createNodeHost({ nodes: { 'demo.gate': { executor: 'inline', def: gate } }, permissions });
-  const plan = compile(
+  const { plan } = compile(
     {
       format: 'initfinity.flow/1',
       id: 'g',
@@ -45,11 +48,12 @@ export async function main(): Promise<{ first: string; second: string }> {
     },
     registry,
     host.info,
-  ).plan!;
+  );
+  if (!plan) throw new Error('the flow did not compile');
   const store = fileRunStore(mkdtempSync(join(tmpdir(), 'infy-recipe-')));
 
   const first = await (await runFlow(plan, host, { runId: 'r1', store })).done; // stops at the gate
-  const answer = { activation: first.awaiting![0]!, answer: 'approve' }; // a person decides, possibly days later
+  const answer = { activation: first.awaiting?.[0] ?? '', answer: 'approve' }; // a person decides, possibly days later
   const second = await (await runFlow(plan, host, { runId: 'r1', store, resume: true, answer })).done;
   host.dispose();
   return { first: first.status, second: second.status };

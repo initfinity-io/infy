@@ -121,7 +121,7 @@ export default defineCommand({
 
     let launched = false;
     if (launching) {
-      launched = await ctx.openUrl!(url);
+      launched = (await ctx.openUrl?.(url)) ?? false;
       if (!launched) ctx.log('Could not start a browser; open the link below yourself, or pass --print-url.');
     }
     return { url, launched, bytes: bytes.length, method, ...(expiresAt ? { expiresAt } : {}) };

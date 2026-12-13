@@ -4,6 +4,7 @@
 import { resolveApiUrl, resolveCredential } from './api.js';
 import type { CommandContext } from './define.js';
 import { CliError } from './errors.js';
+import { defined } from './invariant.js';
 import { msg } from './run-messages.js';
 
 type HostPkg = typeof import('@initfinity/host-node');
@@ -50,7 +51,7 @@ export function llmFromEnv(
   const provider =
     kind === 'anthropic'
       ? hn.anthropicMessages({ ...seam, ...(base ? { baseUrl: base } : {}) })
-      : hn.openAiCompatible({ ...seam, baseUrl: base! });
+      : hn.openAiCompatible({ ...seam, baseUrl: defined(base, 'the model base URL') });
   return { provider, model };
 }
 

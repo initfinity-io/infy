@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { defineNode, field, NodeError, port } from '@initfinity/node-api';
 import { ENCODINGS, encodeBytes, md5, messageText } from './bytes.js';
+import { hostFn } from './host.js';
 
 const PART_KEYS = ['year', 'month', 'day', 'hour', 'minute', 'second'] as const;
 
@@ -133,9 +135,9 @@ export const cryptoUuid = defineNode({
         b[i] = ms % 256;
         ms = Math.floor(ms / 256);
       }
-      b[6] = (b[6]! & 0x0f) | 0x70;
-    } else b[6] = (b[6]! & 0x0f) | 0x40;
-    b[8] = (b[8]! & 0x3f) | 0x80;
+      b[6] = ((b[6] ?? 0) & 0x0f) | 0x70;
+    } else b[6] = ((b[6] ?? 0) & 0x0f) | 0x40;
+    b[8] = ((b[8] ?? 0) & 0x3f) | 0x80;
     return { out: dashed(b) };
   },
 });
@@ -168,7 +170,7 @@ export const interval = defineNode({
     for (let i = 0; i < count; i++) {
       await ctx.sleep(ms);
       ticks.push({ tick: i + 1, time: await ctx.now() });
-      await ctx.emit!({ out: true, ticks: ticks.map((t) => ({ ...t })), index: i });
+      await hostFn(ctx, 'emit')({ out: true, ticks: ticks.map((t) => ({ ...t })), index: i });
     }
     return {};
   },

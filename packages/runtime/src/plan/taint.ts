@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Diagnostic, Flow } from '@initfinity/flow-schema';
 import { parsePortRef } from '@initfinity/flow-schema';
+import { at } from '../invariant.js';
 import { needsOf, type Resolved } from './resolve.js';
 
 /** Labels a node's own effects put on its outputs: explicit on the type, else derived from `needs`. */
@@ -30,7 +31,7 @@ export function lintTaint(flow: Flow, resolved: Map<string, Resolved>): Diagnost
   const byId = new Map(flow.nodes.map((n) => [n.id, n]));
   const out: Diagnostic[] = [];
   const report = (path: string[]): void => {
-    const sink = path[path.length - 1]!;
+    const sink = at(path, path.length - 1);
     out.push({
       code: 'IF1403',
       slug: 'tainted-sink',

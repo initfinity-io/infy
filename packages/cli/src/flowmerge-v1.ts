@@ -52,7 +52,8 @@ function mergeFields(
     let r: { value: unknown; conflict: boolean };
     if (k === 'config' && isObj(o[k]) && isObj(t[k])) {
       const inner: Obj = {};
-      const bc = isObj(b?.[k]) ? (b![k] as Obj) : {};
+      const bk = b?.[k];
+      const bc = isObj(bk) ? bk : {};
       for (const c of new Set([...Object.keys(o[k] as Obj), ...Object.keys(t[k] as Obj), ...Object.keys(bc)])) {
         const p = pick3(bc[c], (o[k] as Obj)[c], (t[k] as Obj)[c]);
         if (p.conflict) onConflict(`config.${c}`, (o[k] as Obj)[c], (t[k] as Obj)[c]);
@@ -124,6 +125,8 @@ function mergeById<T extends { id: string }>(
   }
   return out;
 }
+
+const textOf = (text: string | undefined): { text?: string } => (text === undefined ? {} : { text });
 
 export function mergeFlowsV1(base: Flow, ours: Flow, theirs: Flow): V1Merge {
   const conflicts: V1Conflict[] = [];
@@ -208,8 +211,7 @@ export async function mergeFlowFilesV1(input: {
     input.kind === 'flob'
       ? undefined
       : wholeFileConflict(input.ours as string, input.theirs as string, input.markerSize);
-  if (bad)
-    return { status: 'unreadable', problem: bad, ...(whole() !== undefined ? { text: whole()! } : {}), conflicts: [] };
+  if (bad) return { status: 'unreadable', problem: bad, ...textOf(whole()), conflicts: [] };
   const ours = (o as { flow: Flow }).flow,
     theirs = (t as { flow: Flow }).flow;
   const baseRead = (input.kind === 'flob' ? (input.base as Uint8Array).length : (input.base as string).trim().length)
@@ -217,8 +219,7 @@ export async function mergeFlowFilesV1(input: {
     : { error: 'empty' };
   const base = 'flow' in baseRead ? baseRead.flow : emptyFlow(ours);
   const m = mergeFlowsV1(base, ours, theirs);
-  if (m.conflicts.length)
-    return { status: 'conflict', ...(whole() !== undefined ? { text: whole()! } : {}), conflicts: m.conflicts };
+  if (m.conflicts.length) return { status: 'conflict', ...textOf(whole()), conflicts: m.conflicts };
   if (input.kind === 'flob') return { status: 'merged', bytes: await encodeFlowFlob(m.flow), conflicts: [] };
   if (input.kind === 'json') return { status: 'merged', text: JSON.stringify(m.flow, null, 2) + '\n', conflicts: [] };
   return { status: 'merged', text: writeFlowFdl(m.flow, { canonical: true }).text, conflicts: [] };

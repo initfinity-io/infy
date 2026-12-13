@@ -211,7 +211,13 @@ export function planLookups(plan: Plan): Pick<SpanOptions, 'llm' | 'mcpTool'> {
   const config = (r: TraceRecord) =>
     plan.nodes.find((n) => n.id === r.nodeId)?.config as { model?: unknown; tool?: unknown } | undefined;
   return {
-    llm: (r) => (typeof config(r)?.model === 'string' ? { model: config(r)!.model as string } : undefined),
-    mcpTool: (r) => (typeof config(r)?.tool === 'string' ? (config(r)!.tool as string) : undefined),
+    llm: (r) => {
+      const model = config(r)?.model;
+      return typeof model === 'string' ? { model } : undefined;
+    },
+    mcpTool: (r) => {
+      const tool = config(r)?.tool;
+      return typeof tool === 'string' ? tool : undefined;
+    },
   };
 }

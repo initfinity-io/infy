@@ -128,7 +128,8 @@ export function isSubschema(aIn: unknown, bIn: unknown): boolean {
   }
   const bt = typesOf(b);
   if (bt) {
-    const at = typesOf(a) ?? (values(a) ? [...new Set(values(a)!.map(typeOfValue))] : undefined);
+    const aValues = values(a);
+    const at = typesOf(a) ?? (aValues ? [...new Set(aValues.map(typeOfValue))] : undefined);
     if (!at || !at.every((x) => bt.some((y) => covers(y, x)))) return false;
   }
   const bv = values(b);

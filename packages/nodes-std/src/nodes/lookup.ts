@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { defineNode, field, type Json, NodeError, port } from '@initfinity/node-api';
+import { present } from './host.js';
 
 /** The one host each of these nodes reaches. A flow node lists it in `needs.net`; the editor and the migration add it. */
 export const FIXED_HOSTS: { [type: string]: string[] } = {
@@ -81,7 +83,12 @@ export const currencyRates = defineNode({
     for (const r of data) rates[r.quote] = r.rate;
     const rate = rates[to];
     if (typeof rate !== 'number') throw new NodeError('no-rates', `No rate is available for ${to}.`);
-    return { converted: Math.round(amount * rate * 1e8) / 1e8, rate, rateDate: data[0]!.date, rates };
+    return {
+      converted: Math.round(amount * rate * 1e8) / 1e8,
+      rate,
+      rateDate: present(data[0], 'first rate').date,
+      rates,
+    };
   },
 });
 
@@ -130,7 +137,7 @@ export const dnsLookup = defineNode({
     return {
       answers,
       first: answers[0] ?? null,
-      ttl: wanted.length ? Number(wanted[0]!.TTL) : null,
+      ttl: wanted.length ? Number(present(wanted[0], 'first answer').TTL) : null,
       status: STATUS[data.Status] ?? `RCODE${data.Status}`,
     };
   },

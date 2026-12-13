@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import {
   type Assertion,
   canonicalJson,
@@ -14,6 +15,7 @@ import {
   updateRecording,
 } from '@initfinity/runtime';
 import type { ProjectFs } from './fs.js';
+import { defined } from './invariant.js';
 
 /** A stored flow test: the recording, the plan it belongs to, and the checks added on top. */
 export const TEST_FORMAT = 'initfinity.test/1';
@@ -87,6 +89,8 @@ export async function updateTestFile(o: {
 
 /** Scores a set of outputs against the expected ones, from 0 to 1. */
 export type Scorer = (outputs: Record<string, Json>, expected: Record<string, Json>) => number;
+const scorerNamed = (name: string): Scorer => defined(scorers[name], `scorer ${name}`);
+
 /** The built-in scorers by name. */
 export const scorers: Record<string, Scorer> = {
   /** 1 when every expected output matches, else the fraction that does. */
@@ -94,7 +98,7 @@ export const scorers: Record<string, Scorer> = {
     const keys = Object.keys(want);
     return keys.length === 0
       ? 1
-      : keys.filter((k) => canonicalJson(out[k] as Json) === canonicalJson(want[k]!)).length / keys.length;
+      : keys.filter((k) => canonicalJson(out[k]) === canonicalJson(want[k])).length / keys.length;
   },
 };
 
@@ -105,7 +109,7 @@ export async function evalTask(o: {
   expected: Record<string, Json>;
   scorer?: Scorer | keyof typeof scorers;
 }): Promise<{ score: number; recording: Recording }> {
-  const score = typeof o.scorer === 'function' ? o.scorer : scorers[o.scorer ?? 'exact']!;
+  const score = typeof o.scorer === 'function' ? o.scorer : scorerNamed(o.scorer ?? 'exact');
   const recording = await record(o.plan, o.host);
   return { score: score(recording.outputs, o.expected), recording };
 }
@@ -183,13 +187,16 @@ export async function evalCases(o: {
 }): Promise<{ results: CaseResult[]; mean: number }> {
   const judged = o.file.scorer === 'judge';
   if (judged && o.live && !o.judge) throw new Error('The eval file uses the judge scorer, which needs a judge model.');
-  const exact = scorers.exact!;
+  const exact = scorerNamed('exact');
   const results: CaseResult[] = [];
   for (const c of o.file.cases) {
     if (o.live) {
       const recording = await record(o.plan, o.host, c.inputs ? { inputs: c.inputs } : {});
       if (judged) {
-        const score = await o.judge!({
+        const score = await defined(
+          o.judge,
+          'judge model',
+        )({
           ...(o.file.criteria ? { criteria: o.file.criteria } : {}),
           expected: c.expected,
           actual: recording.outputs,

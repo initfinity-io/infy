@@ -38,7 +38,7 @@
         "noGlobalIsNan": "off"
       },
       "style": {
-        "noNonNullAssertion": "warn",
+        "noNonNullAssertion": "error",
         "useImportType": "error",
         "noParameterAssign": "error",
         "useTemplate": "off"
@@ -49,13 +49,22 @@
   },
   "overrides": [
     {
-      "includes": ["**/*.test.ts", "**/*.test.mjs", "packages/*/src/testing/**"],
+      "includes": ["**/*.test.ts", "**/*.test.mjs", "packages/*/src/testing/**", "packages/*/src/testing.ts"],
       "linter": {
         "rules": {
           "suspicious": { "noExplicitAny": "off" },
           "style": { "noNonNullAssertion": "off" }
         }
       }
+    },
+    {
+      "includes": [
+        "packages/runtime/src/plan/sha256.ts",
+        "packages/runtime/src/plan/ports.ts",
+        "packages/runtime/src/plan/resolve.ts",
+        "packages/nodes-std/src/nodes/bytes.ts"
+      ],
+      "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
     },
     {
       "includes": ["packages/client/src/client.ts", "packages/cli/src/api.ts", "packages/node-api/src/ctx.ts"],
