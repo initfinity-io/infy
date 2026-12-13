@@ -26,7 +26,7 @@ The command sends no telemetry. It makes a network request only when you ask for
 
 A flow format agents can write, run, read back, and repair. The command line gives coding agents the same tools over MCP.
 
-Report problems and ideas in an issue, or send a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md), [CLA.md](CLA.md), [SECURITY.md](SECURITY.md), and the [Code of Conduct](CODE_OF_CONDUCT.md).
+Report problems and ideas in an issue, or send a pull request: pull requests are open. See [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), the [roadmap](ROADMAP.md), [CLA.md](CLA.md), [SECURITY.md](SECURITY.md), and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## How the packages fit
 

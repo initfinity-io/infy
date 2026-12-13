@@ -2,21 +2,27 @@
 
 Thanks for using the Initfinity command line, flow engine, libraries, and VS Code extension.
 
+Pull requests are open, and welcome. The project is run by the [maintainers](GOVERNANCE.md); the [roadmap](ROADMAP.md) says where it is going.
+
 ## What helps most today
 
 - **Bug reports.** Open an issue with the version (`initfinity --version`), your OS, the command you ran and the output. A minimal `.fdl` file that reproduces the problem is ideal.
 - **Feature requests.** Tell us the problem you are trying to solve before the solution you have in mind.
-- **Questions and ideas.** Use the issue tracker; label the issue as a question.
+- **Questions and ideas.** Ask in [Discussions](https://github.com/initfinity-io/infy/discussions), or open an issue.
 - **Security issues.** Do not open a public issue. See [SECURITY.md](SECURITY.md).
 
 ## Pull requests
 
-Pull requests are welcome. For anything larger than a small fix, open an issue first so we can agree on the approach before you write the code.
+For anything larger than a small fix, open an issue first so we can agree on the approach before you write the code. Changes to a public contract (the flow format, `node-api`, `flow-schema`, packs) need an [RFC](RFC-PROCESS.md).
 
 1. Fork the repository and branch from `main`.
-2. Make the change, with tests.
-3. Run the checks under [Building locally](#building-locally), plus `pnpm guard:public`.
-4. Open the pull request.
+2. Set up and make the change, with tests (see [Building locally](#building-locally)).
+3. Run the checks below, plus `pnpm guard:public`. If you changed a public API, run `pnpm api:update` and commit the diff.
+4. Add a changeset if users will notice the change (see [Changesets](#changesets)).
+5. Open the pull request with a short title in the form `fix: ...` or `feat: ...`. We squash merge, and the title becomes the commit message. The template asks for what changed and why.
+6. A maintainer reviews it. We aim to respond within five business days (see [GOVERNANCE.md](GOVERNANCE.md)). Push fixes to the same branch; there is no need to squash yourself.
+
+What makes a pull request easy to merge: one change, a clear description, tests that fail without the change, no unrelated formatting, and docs updated when behavior changes. The hosted service and the web app are not developed in this repository; for those, see [SUPPORT.md](SUPPORT.md).
 
 ### Contributor license agreement
 
@@ -66,6 +72,12 @@ Text, comments, and messages use U.S. spelling and the Oxford comma, and avoid a
 ## Conduct
 
 Be kind and assume good faith. Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Reviews and credit
+
+Merged pull requests are listed in the release notes, and first-time contributors are named. If we use a fix you described in an issue, we credit you in the commit with your agreement.
+
+## Other requirements
 
 Every file needs a license and a copyright holder, in the form the [REUSE](https://reuse.software) specification defines. Source files carry an SPDX header; files that cannot (JSON, lock files, data) are covered by `REUSE.toml`, which also says which packages are Apache-2.0, which are FSL-1.1-ALv2, and which file is the catalog data. CI runs `reuse lint`; to run it locally, use `uvx reuse lint`.
 
