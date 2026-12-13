@@ -1,0 +1,452 @@
+{
+  "package": "@initfinity/plugin-sdk",
+  "entries": {
+    ".": [
+      {
+        "name": "AssistantToolDefinition",
+        "kind": "interface",
+        "signature": "export interface AssistantToolDefinition { name: string; description: string; inputSchema?: { type: 'object'; properties: Record<string, AssistantToolParam>; required?: string[]; }; readOnly?: boolean; confirm?: 'always' | 'never'; run(args: Record<string, string | number | boolean>): unknown | Promise<unknown>; }"
+      },
+      {
+        "name": "AssistantToolParam",
+        "kind": "interface",
+        "signature": "export interface AssistantToolParam { type: 'string' | 'number' | 'boolean'; description?: string; enum?: string[]; }"
+      },
+      {
+        "name": "ButtonItem",
+        "kind": "interface",
+        "signature": "export interface ButtonItem extends ItemDisplay { onClick: () => void | Promise<void>; }"
+      },
+      {
+        "name": "CanvasEdge",
+        "kind": "interface",
+        "signature": "export interface CanvasEdge { id: string; source: string; target: string; }"
+      },
+      {
+        "name": "CanvasNode",
+        "kind": "interface",
+        "signature": "export interface CanvasNode { id: string; type: string; label: string; x: number; y: number; width: number; height: number; selected: boolean; }"
+      },
+      {
+        "name": "CanvasViewport",
+        "kind": "interface",
+        "signature": "export interface CanvasViewport { x: number; y: number; zoom: number; }"
+      },
+      {
+        "name": "Cleanup",
+        "kind": "type",
+        "signature": "export type Cleanup = () => Promise<void>;"
+      },
+      {
+        "name": "DESCRIPTION_MAX",
+        "kind": "const",
+        "signature": "DESCRIPTION_MAX = 300"
+      },
+      {
+        "name": "DataPackageOptions",
+        "kind": "interface",
+        "signature": "export interface DataPackageOptions { requireAllLocales?: boolean; }"
+      },
+      {
+        "name": "DataPackageReport",
+        "kind": "interface",
+        "signature": "export interface DataPackageReport { problems: string[]; hosts: string[]; }"
+      },
+      {
+        "name": "ExecutionProgress",
+        "kind": "interface",
+        "signature": "export interface ExecutionProgress { status: 'idle' | 'running' | 'paused' | 'finished' | 'stopped'; activeNodes: string[]; completedNodes: string[]; error?: string; nodeErrors?: Record<string, string>; warnings?: string[]; }"
+      },
+      {
+        "name": "ExecutionStateSnapshot",
+        "kind": "interface",
+        "signature": "export interface ExecutionStateSnapshot { nodeOutputs: Record<string, Record<string, unknown>>; activeNodes: Set<string>; status: 'idle' | 'running' | 'paused' | 'finished' | 'stopped'; error?: string; nodeErrors?: Record<string, string>; warnings?: string[]; }"
+      },
+      {
+        "name": "FLOW_FILE",
+        "kind": "const",
+        "signature": "FLOW_FILE: RegExp"
+      },
+      {
+        "name": "FORBIDDEN_TEMPLATE_NODES",
+        "kind": "const",
+        "signature": "FORBIDDEN_TEMPLATE_NODES: readonly string[]"
+      },
+      {
+        "name": "FieldControl",
+        "kind": "type",
+        "signature": "export type FieldControl = 'input' | 'textarea' | 'toggle' | 'dropdown' | 'multiselect' | 'code' | 'json' | 'color' | 'credential' | 'emoji';"
+      },
+      {
+        "name": "FieldType",
+        "kind": "type",
+        "signature": "export type FieldType = 'string' | 'number' | 'boolean' | 'select' | 'json' | 'code' | 'color' | 'credential';"
+      },
+      {
+        "name": "Flow1Like",
+        "kind": "interface",
+        "signature": "export interface Flow1Like { nodes: Array<{ id: string; type: string; config?: unknown; }>; }"
+      },
+      {
+        "name": "FlowEdgeSnapshot",
+        "kind": "interface",
+        "signature": "export interface FlowEdgeSnapshot { id: string; source: string; target: string; sourceHandle?: string; targetHandle?: string; label?: string; [key: string]: unknown; }"
+      },
+      {
+        "name": "FlowInspector",
+        "kind": "type",
+        "signature": "export type FlowInspector = (fdl: string) => FlowSummary;"
+      },
+      {
+        "name": "FlowNodeSnapshot",
+        "kind": "interface",
+        "signature": "export interface FlowNodeSnapshot { id: string; type: string; position: { x: number; y: number; }; data: { typeKey: string; title?: string; description?: string; [key: string]: unknown; }; }"
+      },
+      {
+        "name": "FlowSnapshot",
+        "kind": "interface",
+        "signature": "export interface FlowSnapshot { id: string; name: string; nodes: FlowNodeSnapshot[]; edges: FlowEdgeSnapshot[]; }"
+      },
+      {
+        "name": "FlowSummary",
+        "kind": "interface",
+        "signature": "export interface FlowSummary { nodeTypes: string[]; nodeCount: number; hosts: string[]; secrets: string[]; problems: string[]; }"
+      },
+      {
+        "name": "HookTap",
+        "kind": "interface",
+        "signature": "export interface HookTap<Fn> { tap(name: string, fn: Fn): Promise<void>; untap(name: string): Promise<void>; }"
+      },
+      {
+        "name": "ItemDisplay",
+        "kind": "interface",
+        "signature": "export interface ItemDisplay { id: string; label: string; icon?: ItemIcon; badge?: string; tooltip?: string; }"
+      },
+      {
+        "name": "ItemIcon",
+        "kind": "type",
+        "signature": "export type ItemIcon = string;"
+      },
+      {
+        "name": "ItemSlot",
+        "kind": "type",
+        "signature": "export type ItemSlot = 'toolbar' | 'navbar' | 'status-bar' | 'node' | 'edge' | 'canvas';"
+      },
+      {
+        "name": "LocalizedText",
+        "kind": "interface",
+        "signature": "export interface LocalizedText { en: string; de?: string; es?: string; }"
+      },
+      {
+        "name": "MAX_FLOW_BYTES",
+        "kind": "const",
+        "signature": "MAX_FLOW_BYTES: number"
+      },
+      {
+        "name": "MAX_FLOW_FILES",
+        "kind": "const",
+        "signature": "MAX_FLOW_FILES = 20"
+      },
+      {
+        "name": "MAX_PACKAGE_BYTES",
+        "kind": "const",
+        "signature": "MAX_PACKAGE_BYTES: number"
+      },
+      {
+        "name": "MAX_TEMPLATE_NODES",
+        "kind": "const",
+        "signature": "MAX_TEMPLATE_NODES = 200"
+      },
+      {
+        "name": "MenuItem",
+        "kind": "interface",
+        "signature": "export interface MenuItem extends ItemDisplay { onSelect: () => void | Promise<void>; }"
+      },
+      {
+        "name": "NodeBodyTone",
+        "kind": "type",
+        "signature": "export type NodeBodyTone = 'normal' | 'muted' | 'warn' | 'error';"
+      },
+      {
+        "name": "NodeBodyWidget",
+        "kind": "type",
+        "signature": "export type NodeBodyWidget = { type: 'text'; value: string; tone?: NodeBodyTone; } | { type: 'badge'; value: string; tone?: NodeBodyTone; } | { type: 'progress'; value: string; } | { type: 'image'; src: string; } | { type: 'sparkline'; values: string; } | { type: 'kv'; rows: Array<{ label: string; value: string; }>; };"
+      },
+      {
+        "name": "NodeDefinition",
+        "kind": "interface",
+        "signature": "export interface NodeDefinition { typeKey: string; display: NodeDisplay; fields?: NodeFieldDefinition[]; ports?: NodePortDefinition[]; keywords?: string[]; example?: Record<string, unknown>; docs?: NodeDocs; body?: NodeBodyWidget[]; stream?: boolean; timeoutMs?: number; run(inputs: Record<string, unknown>, fields: Record<string, unknown>, ctx: NodeRunContext): unknown | Promise<unknown>; }"
+      },
+      {
+        "name": "NodeDisplay",
+        "kind": "interface",
+        "signature": "export interface NodeDisplay { label: string; description?: string; icon?: string; backgroundColor?: string; borderColor?: string; textColor?: string; width?: number; height?: number; minimalDisplay?: boolean; primaryField?: string; }"
+      },
+      {
+        "name": "NodeDocs",
+        "kind": "interface",
+        "signature": "export interface NodeDocs { summary?: string; markdown?: string; }"
+      },
+      {
+        "name": "NodeFieldDefinition",
+        "kind": "interface",
+        "signature": "export interface NodeFieldDefinition { key: string; label: string; type: FieldType; control?: FieldControl; defaultValue?: unknown; options?: Array<{ value: string; label: string; }>; placeholder?: string; description?: string; validation?: { required?: boolean; min?: number; max?: number; pattern?: string; }; group?: string; hideFromCanvas?: boolean; showIf?: { field: string; value: string | string[]; }; }"
+      },
+      {
+        "name": "NodePatch",
+        "kind": "interface",
+        "signature": "export interface NodePatch { display?: Partial<NodeDisplay>; fields?: NodeFieldDefinition[]; keywords?: string[]; example?: Record<string, unknown>; }"
+      },
+      {
+        "name": "NodePortDefinition",
+        "kind": "interface",
+        "signature": "export interface NodePortDefinition { id: string; label?: string; direction: 'input' | 'output'; kind?: 'default' | 'trigger' | 'data'; dataType?: PortDataType; }"
+      },
+      {
+        "name": "NodeRunContext",
+        "kind": "interface",
+        "signature": "export interface NodeRunContext { nodeId: string; typeKey: string; emit?: (outputs: Record<string, unknown>) => Promise<void>; setBody: (values: Record<string, string | number | boolean | number[]>) => Promise<void>; onCancel: (fn: () => void) => void; }"
+      },
+      {
+        "name": "PACKAGE_EXTENSION",
+        "kind": "const",
+        "signature": "PACKAGE_EXTENSION = \".ifp\""
+      },
+      {
+        "name": "PACKAGE_FILES",
+        "kind": "const",
+        "signature": "PACKAGE_FILES: readonly [ \"manifest.json\", \"index.js\", \"README.md\", \"icon.png\" ]"
+      },
+      {
+        "name": "PLUGIN_API_METHODS",
+        "kind": "const",
+        "signature": "PLUGIN_API_METHODS: readonly [ \"commands.register\", \"events.emit\", \"events.on\", \"notifications.toast\", \"ui.addToolbarItem\", \"ui.addNavbarItem\", \"ui.addStatusBarItem\", \"ui.addContextMenuItem\", \"ui.registerView\", \"ui.postToView\", \"ui.openTab\", \"ui.closeTab\", \"ui.updateItem\", \"engine.subscribe\", \"nodes.define\", \"nodes.patch\", \"nodes.unpatch\", \"theme.get\", \"theme.subscribe\", \"assistant.registerTool\", \"options.get\", \"options.set\", \"options.subscribe\", \"settings.get\", \"settings.update\", \"settings.subscribe\", \"fs.readFile\", \"fs.readdir\", \"fs.exists\", \"fs.remove\", \"fs.writeFile\", \"hotkeys.register\", \"clipboard.read\", \"clipboard.write\", \"credentials.list\", \"canvas.getViewport\", \"canvas.getNodes\", \"canvas.getEdges\", \"canvas.getSelection\", \"canvas.setViewport\", \"canvas.focusNode\", \"canvas.fitView\", \"canvas.onSelectionChange\", \"canvas.onViewportChange\", \"rooms.getStatus\", \"rooms.getPeers\", \"rooms.onStatusChange\", \"rooms.onPeersChange\", \"canvas.onNodesChange\" ]"
+      },
+      {
+        "name": "PLUGIN_API_VERSION",
+        "kind": "const",
+        "signature": "PLUGIN_API_VERSION = \"0.1.0\""
+      },
+      {
+        "name": "PLUGIN_HOOK_NAMES",
+        "kind": "const",
+        "signature": "PLUGIN_HOOK_NAMES: readonly [ \"beforeFlowExecute\", \"afterFlowExecute\", \"onFlowValidate\", \"beforeNodeExecute\", \"afterNodeExecute\", \"onSettingsChange\", \"onThemeChange\" ]"
+      },
+      {
+        "name": "PackageError",
+        "kind": "class",
+        "signature": "export declare class PackageError extends Error { constructor(message: string); }"
+      },
+      {
+        "name": "PackageInfo",
+        "kind": "interface",
+        "signature": "export interface PackageInfo { manifest: { name: string; version: string; capabilities: string[]; network: string[]; [k: string]: unknown; }; files: Record<string, Uint8Array>; sha256: string; }"
+      },
+      {
+        "name": "PackageSignature",
+        "kind": "interface",
+        "signature": "export interface PackageSignature { keyId: string; signature: string; statement: SignedStatement; }"
+      },
+      {
+        "name": "PluginAPI",
+        "kind": "interface",
+        "signature": "export interface PluginAPI { hooks: PluginHooks; ui: { addToolbarItem(item: ButtonItem, order?: number): Promise<Cleanup>; addNavbarItem(item: ButtonItem, order?: number): Promise<Cleanup>; addStatusBarItem(item: ButtonItem, order?: number): Promise<Cleanup>; addContextMenuItem(target: 'node' | 'edge' | 'canvas', item: MenuItem): Promise<Cleanup>; updateItem(slot: ItemSlot, id: string, patch: Partial<Omit<ItemDisplay, 'id'>>): Promise<void>; registerView(config: ViewConfig): Promise<Cleanup>; postToView(id: string, data: unknown): Promise<boolean>; openTab(viewId: string, options?: { title?: string; state?: unknown; }): Promise<boolean>; closeTab(viewId: string): Promise<void>; }; engine: { subscribe(listener: (progress: ExecutionProgress) => void): Promise<Cleanup>; }; nodes: { define(definition: NodeDefinition): Promise<Cleanup>; patch(typeKey: string, patch: NodePatch): Promise<void>; unpatch(typeKey: string): Promise<void>; }; commands: { register(name: string, handler: (...args: string[]) => void | Promise<void>, description?: string): Promise<Cleanup>; }; settings: { get(): Promise<SafeSettings>; update(partial: WritableSettings): Promise<void>; subscribe(listener: (settings: SafeSettings) => void): Promise<Cleanup>; }; assistant: { registerTool(tool: AssistantToolDefinition): Promise<Cleanup>; }; options: { get(): Promise<Record<string, string | number | boolean>>; set(key: string, value: string | number | boolean): Promise<void>; subscribe(listener: (values: Record<string, string | number | boolean>) => void): Promise<Cleanup>; }; theme: { get(): Promise<ThemeInfo>; subscribe(listener: (t: ThemeInfo) => void): Promise<Cleanup>; }; hotkeys: { register(action: string, defaultKey: string, handler: () => void | Promise<void>): Promise<Cleanup>; }; fs: { readFile(path: string): Promise<string>; writeFile(path: string, content: string): Promise<void>; readdir(path: string): Promise<string[]>; exists(path: string): Promise<boolean>; remove(path: string): Promise<void>; }; events: { emit(event: string, data?: unknown): Promise<void>; on(event: string, handler: (data: unknown) => void): Promise<Cleanup>; }; clipboard: { read(): Promise<string>; write(text: string): Promise<void>; }; credentials: { list(): Promise<Array<{ id: string; name: string; type: string; }>>; }; canvas: { getViewport(): Promise<CanvasViewport>; getNodes(): Promise<CanvasNode[]>; getEdges(): Promise<CanvasEdge[]>; getSelection(): Promise<{ nodes: string[]; edges: string[]; }>; setViewport(viewport: CanvasViewport): Promise<boolean>; focusNode(id: string): Promise<boolean>; fitView(ids?: string[]): Promise<boolean>; onSelectionChange(listener: (selection: { nodes: string[]; edges: string[]; }) => void): Promise<Cleanup>; onViewportChange(listener: (viewport: CanvasViewport) => void): Promise<Cleanup>; onNodesChange(listener: (info: { count: number; }) => void): Promise<Cleanup>; }; rooms: { getStatus(): Promise<RoomStatus | null>; getPeers(): Promise<RoomPeer[]>; onStatusChange(listener: (status: RoomStatus | null) => void): Promise<Cleanup>; onPeersChange(listener: (peers: RoomPeer[]) => void): Promise<Cleanup>; }; notifications: { toast(message: string, type?: ToastType): Promise<void>; }; }"
+      },
+      {
+        "name": "PluginCapability",
+        "kind": "type",
+        "signature": "export type PluginCapability = 'ui' | 'engine' | 'commands' | 'settings' | 'hotkeys' | 'fs' | 'events' | 'clipboard' | 'credentials' | 'notifications' | 'outputs' | 'canvas' | 'rooms' | 'assistant';"
+      },
+      {
+        "name": "PluginHooks",
+        "kind": "interface",
+        "signature": "export interface PluginHooks { beforeFlowExecute: HookTap<(flow: FlowSnapshot) => void | Promise<void>>; afterFlowExecute: HookTap<(state: ExecutionStateSnapshot) => void | Promise<void>>; onFlowValidate: HookTap<(flow: FlowSnapshot) => string | void | Promise<string | void>>; beforeNodeExecute: HookTap<(ctx: { nodeId: string; inputs: Record<string, unknown>; }) => { inputs?: Record<string, unknown>; } | void | Promise<{ inputs?: Record<string, unknown>; } | void>>; afterNodeExecute: HookTap<(ctx: { nodeId: string; outputs: Record<string, unknown>; }) => void | Promise<void>>; onSettingsChange: HookTap<(settings: SafeSettings) => void | Promise<void>>; onThemeChange: HookTap<(theme: ThemeInfo) => void | Promise<void>>; }"
+      },
+      {
+        "name": "PluginKind",
+        "kind": "type",
+        "signature": "export type PluginKind = 'code' | 'data';"
+      },
+      {
+        "name": "PluginManifest",
+        "kind": "interface",
+        "signature": "export interface PluginManifest { name: string; kind?: PluginKind; templates?: TemplateEntry[]; version: string; description?: string; apiVersion?: string; author?: string; license?: string; security?: string; capabilities?: PluginCapability[]; network?: string[]; hooks?: Array<'beforeNodeExecute'>; settings?: PluginSettingField[]; }"
+      },
+      {
+        "name": "PluginModule",
+        "kind": "interface",
+        "signature": "export interface PluginModule { manifest: PluginManifest; register: (api: PluginAPI) => void | Promise<void>; dispose?: () => void | Promise<void>; }"
+      },
+      {
+        "name": "PluginSettingField",
+        "kind": "type",
+        "signature": "export type PluginSettingField = { key: string; label: string; description?: string; } & ({ type: 'boolean'; default: boolean; } | { type: 'string'; default: string; maxLength?: number; placeholder?: string; } | { type: 'number'; default: number; min?: number; max?: number; step?: number; } | { type: 'select'; default: string; options: Array<{ value: string; label: string; }>; } | { type: 'color'; default: string; });"
+      },
+      {
+        "name": "PortDataType",
+        "kind": "type",
+        "signature": "export type PortDataType = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'any' | 'trigger';"
+      },
+      {
+        "name": "Revocation",
+        "kind": "interface",
+        "signature": "export interface Revocation { name: string; versionRange: string; reason: string; revokedAt: string; }"
+      },
+      {
+        "name": "RoomPeer",
+        "kind": "interface",
+        "signature": "export interface RoomPeer { id: string; name: string; color: string; selectedNodes: string[]; }"
+      },
+      {
+        "name": "RoomStatus",
+        "kind": "interface",
+        "signature": "export interface RoomStatus { inRoom: true; role: 'owner' | 'editor' | 'viewer' | null; state: 'connecting' | 'live' | 'reconnecting' | 'closed'; reason?: string; peerCount: number; }"
+      },
+      {
+        "name": "SafeSettings",
+        "kind": "interface",
+        "signature": "export interface SafeSettings { backgroundVariant?: string; backgroundGap?: number; snapToGrid?: boolean; snapGrid?: unknown; zoomOnScroll?: boolean; panOnScroll?: boolean; showMinimap?: boolean; animateEdges?: boolean; colorMode?: string; minZoom?: number; maxZoom?: number; constrainCanvas?: boolean; inspectorSide?: string; hapticFeedback?: boolean; }"
+      },
+      {
+        "name": "SignedStatement",
+        "kind": "interface",
+        "signature": "export interface SignedStatement { name: string; version: string; sha256: string; capabilities: string[]; network: string[]; signedAt: string; }"
+      },
+      {
+        "name": "TITLE_MAX",
+        "kind": "const",
+        "signature": "TITLE_MAX = 60"
+      },
+      {
+        "name": "TemplateEntry",
+        "kind": "interface",
+        "signature": "export interface TemplateEntry { id: string; file: string; category: 'monitoring' | 'reporting' | 'integration' | 'ai' | 'data' | 'utilities'; trigger: 'cron' | 'http' | 'manual'; credentials: Array<'webhookUrl' | 'openaiKey'>; schedule?: 'every_5_min' | 'every_10_min' | 'every_15_min' | 'daily_9am' | 'weekly_monday' | 'weekdays_9am'; local?: boolean; title: LocalizedText; description: LocalizedText; }"
+      },
+      {
+        "name": "ThemeInfo",
+        "kind": "interface",
+        "signature": "export interface ThemeInfo { theme: string; mode: string; }"
+      },
+      {
+        "name": "ToastType",
+        "kind": "type",
+        "signature": "export type ToastType = 'info' | 'success' | 'error' | 'warning';"
+      },
+      {
+        "name": "TrustedKey",
+        "kind": "interface",
+        "signature": "export interface TrustedKey { keyId: string; publicKey: string; notAfter: string; }"
+      },
+      {
+        "name": "ViewConfig",
+        "kind": "interface",
+        "signature": "export interface ViewConfig { id: string; target: 'inspector' | 'debug' | 'tab'; label: string; icon?: ItemIcon; source: string; onMessage?: (data: unknown) => void | Promise<void>; }"
+      },
+      {
+        "name": "ViewHandle",
+        "kind": "interface",
+        "signature": "export interface ViewHandle { send(data: unknown): Promise<unknown>; onMessage(fn: (data: unknown) => void): void; getState(): unknown; setState(state: unknown): Promise<unknown>; onTheme(fn: (vars: Record<string, string>) => void): void; }"
+      },
+      {
+        "name": "ViewModule",
+        "kind": "interface",
+        "signature": "export interface ViewModule { mount(root: HTMLElement, view: ViewHandle): void | Promise<void>; }"
+      },
+      {
+        "name": "WritableSettings",
+        "kind": "interface",
+        "signature": "export interface WritableSettings { snapToGrid?: boolean; zoomOnScroll?: boolean; panOnScroll?: boolean; showMinimap?: boolean; animateEdges?: boolean; constrainCanvas?: boolean; hapticFeedback?: boolean; backgroundGap?: number; colorMode?: 'light' | 'dark' | 'system'; inspectorSide?: 'left' | 'right'; backgroundVariant?: 'dots' | 'lines' | 'cross' | 'none'; }"
+      },
+      {
+        "name": "canonicalStatement",
+        "kind": "function",
+        "signature": "export declare function canonicalStatement(s: SignedStatement): string;"
+      },
+      {
+        "name": "compareVersions",
+        "kind": "function",
+        "signature": "export declare function compareVersions(a: string, b: string): number | null;"
+      },
+      {
+        "name": "crc32",
+        "kind": "function",
+        "signature": "export declare function crc32(data: Uint8Array): number;"
+      },
+      {
+        "name": "dataPackageProblems",
+        "kind": "function",
+        "signature": "export declare function dataPackageProblems(manifest: Record<string, unknown>, files: Record<string, Uint8Array>, inspect: FlowInspector, options?: DataPackageOptions): DataPackageReport;"
+      },
+      {
+        "name": "definePlugin",
+        "kind": "function",
+        "signature": "export declare function definePlugin<T extends PluginModule>(plugin: T): T;"
+      },
+      {
+        "name": "findRevocation",
+        "kind": "function",
+        "signature": "export declare function findRevocation(list: Revocation[], name: string, version: string): Revocation | undefined;"
+      },
+      {
+        "name": "isValidRange",
+        "kind": "function",
+        "signature": "export declare function isValidRange(range: string): boolean;"
+      },
+      {
+        "name": "packFiles",
+        "kind": "function",
+        "signature": "export declare function packFiles(files: Record<string, Uint8Array>): Uint8Array;"
+      },
+      {
+        "name": "readPackage",
+        "kind": "function",
+        "signature": "export declare function readPackage(bytes: Uint8Array): Promise<PackageInfo>;"
+      },
+      {
+        "name": "registryManifestProblems",
+        "kind": "function",
+        "signature": "export declare function registryManifestProblems(manifest: Record<string, unknown>): string[];"
+      },
+      {
+        "name": "scanNodeData",
+        "kind": "function",
+        "signature": "export declare function scanNodeData(data: unknown, id: string): { hosts: string[]; secrets: string[]; };"
+      },
+      {
+        "name": "sha256Hex",
+        "kind": "function",
+        "signature": "export declare function sha256Hex(bytes: Uint8Array): Promise<string>;"
+      },
+      {
+        "name": "signPackage",
+        "kind": "function",
+        "signature": "export declare function signPackage(bytes: Uint8Array, privateKey: CryptoKey, keyId: string, signedAt: string): Promise<PackageSignature>;"
+      },
+      {
+        "name": "summarizeFlow1",
+        "kind": "function",
+        "signature": "export declare function summarizeFlow1(flow: Flow1Like, isBuiltIn: (type: string) => boolean, problems?: string[]): FlowSummary;"
+      },
+      {
+        "name": "templateEntryProblems",
+        "kind": "function",
+        "signature": "export declare function templateEntryProblems(manifest: Record<string, unknown>, options?: DataPackageOptions): string[];"
+      },
+      {
+        "name": "unpackFiles",
+        "kind": "function",
+        "signature": "export declare function unpackFiles(bytes: Uint8Array): Record<string, Uint8Array>;"
+      },
+      {
+        "name": "verifyPackage",
+        "kind": "function",
+        "signature": "export declare function verifyPackage(bytes: Uint8Array, sig: PackageSignature, keys: TrustedKey[]): Promise<PackageInfo>;"
+      },
+      {
+        "name": "versionInRange",
+        "kind": "function",
+        "signature": "export declare function versionInRange(version: string, range: string): boolean;"
+      }
+    ]
+  }
+}

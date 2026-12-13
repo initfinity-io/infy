@@ -1,0 +1,97 @@
+{
+  "package": "@initfinity/nodes-std",
+  "entries": {
+    ".": [
+      {
+        "name": "ChatReply",
+        "kind": "interface",
+        "signature": "export interface ChatReply { text: string; toolCalls?: ToolCall[]; usage?: { inputTokens: number; outputTokens: number; }; model?: string; finishReason?: string; }"
+      },
+      {
+        "name": "ChatRequest",
+        "kind": "interface",
+        "signature": "export interface ChatRequest { model: string; messages: ChatMessage[]; tools?: ToolSpec[]; temperature?: number; maxTokens?: number; json?: boolean; }"
+      },
+      {
+        "name": "FIXED_HOSTS",
+        "kind": "const",
+        "signature": "FIXED_HOSTS: { [type: string]: string[]; }"
+      },
+      {
+        "name": "LlmCapability",
+        "kind": "interface",
+        "signature": "export interface LlmCapability { complete(req: { model: string; messages: ChatMessage[]; tools?: ToolSpec[]; temperature?: number; maxTokens?: number; json?: boolean; }): Promise<{ text: string; toolCalls?: ToolCall[]; usage?: { inputTokens: number; outputTokens: number; }; model?: string; finishReason?: string; }>; }"
+      },
+      {
+        "name": "McpCallResult",
+        "kind": "interface",
+        "signature": "export interface McpCallResult { content: Json[]; structured?: Json; isError: boolean; }"
+      },
+      {
+        "name": "McpCapability",
+        "kind": "interface",
+        "signature": "export interface McpCapability { call(server: string, tool: string, args: Json): Promise<McpCallResult>; }"
+      },
+      {
+        "name": "NodeLook",
+        "kind": "interface",
+        "signature": "export interface NodeLook { icon: string; backgroundColor: string; borderColor: string; }"
+      },
+      {
+        "name": "PACKAGE",
+        "kind": "const",
+        "signature": "PACKAGE = \"@initfinity/nodes-std\""
+      },
+      {
+        "name": "RemoteCapability",
+        "kind": "interface",
+        "signature": "export interface RemoteCapability { call(req: { adapter: string; endpoint: string; request: Json; timeoutSec: number; }): Promise<{ [port: string]: Json; }>; }"
+      },
+      {
+        "name": "chatRequestBody",
+        "kind": "function",
+        "signature": "export declare function chatRequestBody(req: ChatRequest): { [k: string]: Json; };"
+      },
+      {
+        "name": "codePorts",
+        "kind": "function",
+        "signature": "export declare function codePorts(config: { [key: string]: unknown; }): { inputs?: { [name: string]: PortType; }; outputs?: { [name: string]: PortType; }; };"
+      },
+      {
+        "name": "declaredPorts",
+        "kind": "function",
+        "signature": "export declare function declaredPorts(value: unknown): Array<{ name: string; kind: Kind; }> | undefined;"
+      },
+      {
+        "name": "readChatReply",
+        "kind": "function",
+        "signature": "export declare function readChatReply(status: number, text: string): ChatReply;"
+      },
+      {
+        "name": "readPath",
+        "kind": "function",
+        "signature": "export declare function readPath(value: unknown, path: string): unknown;"
+      },
+      {
+        "name": "stdImpls",
+        "kind": "function",
+        "signature": "export declare function stdImpls(): { [type: string]: { executor: 'inline'; def: NodeDefinition; } | { executor: 'quickjs'; code: string; }; };"
+      },
+      {
+        "name": "stdLooks",
+        "kind": "const",
+        "signature": "stdLooks: { [type: string]: NodeLook; }"
+      },
+      {
+        "name": "stdNodes",
+        "kind": "const",
+        "signature": "stdNodes: NodeDefinition[]"
+      },
+      {
+        "name": "stdRegistry",
+        "kind": "function",
+        "signature": "export declare function stdRegistry(): Registry;"
+      }
+    ]
+  }
+}

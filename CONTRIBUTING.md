@@ -59,4 +59,4 @@ pnpm test
 
 Be kind and assume good faith. Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-Changes to public contracts follow the [RFC process](RFC-PROCESS.md). See also the [license pledge](LICENSE-PLEDGE.md) and [abuse policy](ABUSE-POLICY.md).
+Changes to public contracts follow the [RFC process](RFC-PROCESS.md). The public API of each library is recorded in `etc/<package>.api.json`: every name an entry point exports, with its declaration. `pnpm api:check` (run in CI) fails when a change alters it; after `pnpm build`, run `pnpm api:update`, review the diff, and commit it with the change. An export that is not meant for consumers is tagged `@internal` in its doc comment and left out of the snapshot. See also the [license pledge](LICENSE-PLEDGE.md) and [abuse policy](ABUSE-POLICY.md).

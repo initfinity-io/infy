@@ -1,0 +1,662 @@
+{
+  "package": "@initfinity/runtime",
+  "entries": {
+    ".": [
+      {
+        "name": "Access",
+        "kind": "interface",
+        "signature": "export interface Access { fs(path: string, mode: 'read' | 'write'): void; env(name: string): void; exec(): void; code(): void; cap(name: string): void; }"
+      },
+      {
+        "name": "Act",
+        "kind": "interface",
+        "signature": "export interface Act { id: string; node: string; wave: number; iteration: number[]; status: ActStatus; attempt?: number; onTimeout?: { [port: string]: Json | undefined; }; hasTimeout?: boolean; out?: { [port: string]: Json; }; error?: ErrorInfo; inTaint?: Taint; taint?: Taint; taintGate?: boolean; cleared?: boolean; child?: { state: RunState; prefix: string; inputs: { [port: string]: Json | undefined; }; result?: { [port: string]: Json | undefined; }; awaiting?: string[]; }; }"
+      },
+      {
+        "name": "ActivationRef",
+        "kind": "interface",
+        "signature": "export interface ActivationRef { id: string; node: string; wave: number; iteration: number[]; }"
+      },
+      {
+        "name": "Approval",
+        "kind": "interface",
+        "signature": "export interface Approval { planHash: string; typeHashes: { [node: string]: string; }; declaration: Declaration; }"
+      },
+      {
+        "name": "ApprovalCheck",
+        "kind": "interface",
+        "signature": "export interface ApprovalCheck { ok: boolean; reasons: string[]; }"
+      },
+      {
+        "name": "Assertion",
+        "kind": "interface",
+        "signature": "export interface Assertion { path: string; equals: Json; }"
+      },
+      {
+        "name": "BlobLimit",
+        "kind": "class",
+        "signature": "export declare class BlobLimit extends Error { limit: number; slug: string; constructor(limit: number); }"
+      },
+      {
+        "name": "BlobRef",
+        "kind": "interface",
+        "signature": "export interface BlobRef { $blob: string; mime: string; size: number; }"
+      },
+      {
+        "name": "BlobStore",
+        "kind": "interface",
+        "signature": "export interface BlobStore { put(data: Uint8Array, mime: string): Promise<BlobRef>; read(ref: BlobRef): Promise<Uint8Array>; release?(ref: BlobRef): void; count(): number; }"
+      },
+      {
+        "name": "CacheEntry",
+        "kind": "interface",
+        "signature": "export interface CacheEntry { outputs: { [port: string]: Json | undefined; }; hash: string; effects: string[]; }"
+      },
+      {
+        "name": "CachePolicy",
+        "kind": "interface",
+        "signature": "export interface CachePolicy { ttlSec?: number; credentials: string[]; }"
+      },
+      {
+        "name": "CacheStore",
+        "kind": "interface",
+        "signature": "export interface CacheStore { get(key: string): Promise<CacheEntry | undefined> | CacheEntry | undefined; set(key: string, entry: CacheEntry, ttlSec?: number): Promise<void> | void; }"
+      },
+      {
+        "name": "CapError",
+        "kind": "class",
+        "signature": "export declare class CapError extends Error { slug: 'permission-denied' | 'egress-blocked' | 'credential-unavailable' | 'mcp-not-approved' | 'remote-host-not-granted'; grant?: string | undefined; constructor(slug: 'permission-denied' | 'egress-blocked' | 'credential-unavailable' | 'mcp-not-approved' | 'remote-host-not-granted', message: string, grant?: string | undefined); }"
+      },
+      {
+        "name": "Clock",
+        "kind": "interface",
+        "signature": "export interface Clock { now(): number; sleep(ms: number, signal?: AbortSignal): Promise<boolean>; }"
+      },
+      {
+        "name": "Command",
+        "kind": "type",
+        "signature": "export type Command = { type: 'Invoke'; activation: ActivationRef; inputs: { [port: string]: Json | Json[] | undefined; }; cache?: { key: string; ttlSec?: number; }; } | { type: 'Admit'; activation: string; wave: number; } | { type: 'Cancel'; activation: string; } | { type: 'Sleep'; activation: string; ms: number; } | { type: 'Finish'; status: RunStatus; awaiting?: string[]; error?: ErrorInfo & { node: string; }; };"
+      },
+      {
+        "name": "CompileResult",
+        "kind": "interface",
+        "signature": "export interface CompileResult { plan: Plan | undefined; diagnostics: Diagnostic[]; }"
+      },
+      {
+        "name": "CredentialStore",
+        "kind": "interface",
+        "signature": "export interface CredentialStore { resolve(name: string): Promise<string | undefined> | string | undefined; hosts?(name: string): Promise<readonly string[] | undefined> | readonly string[] | undefined; approveHost?(name: string, host: string): Promise<boolean> | boolean; }"
+      },
+      {
+        "name": "DEFAULT_BLOB_BYTES",
+        "kind": "const",
+        "signature": "DEFAULT_BLOB_BYTES: number"
+      },
+      {
+        "name": "DEFAULT_HOST_RUN_CAP",
+        "kind": "const",
+        "signature": "DEFAULT_HOST_RUN_CAP = 8"
+      },
+      {
+        "name": "DEFAULT_LIMITS",
+        "kind": "const",
+        "signature": "DEFAULT_LIMITS: Limits"
+      },
+      {
+        "name": "DEFAULT_QUEUE_DEPTH",
+        "kind": "const",
+        "signature": "DEFAULT_QUEUE_DEPTH = 100"
+      },
+      {
+        "name": "Declaration",
+        "kind": "interface",
+        "signature": "export interface Declaration { needs: string[]; hosts: string[]; credentials: string[]; executors: string[]; triggers: string[]; sanitize: string[]; mcp: { server: string; endpoint: string; tools: { name: string; }[]; }[]; }"
+      },
+      {
+        "name": "Delivery",
+        "kind": "type",
+        "signature": "export type Delivery = { skip: true; } | { skip?: false; value: Json; taint?: Taint; };"
+      },
+      {
+        "name": "Difference",
+        "kind": "interface",
+        "signature": "export interface Difference { kind: 'output' | 'trace-shape' | 'divergence'; activation?: string; expected?: unknown; actual?: unknown; }"
+      },
+      {
+        "name": "Dispatcher",
+        "kind": "interface",
+        "signature": "export interface Dispatcher { fire(triggerId: string, payload: Json): FireDecision; effectiveMax(triggerId: string): number; diagnostics: Diagnostic[]; }"
+      },
+      {
+        "name": "DispatcherOptions",
+        "kind": "interface",
+        "signature": "export interface DispatcherOptions { triggers: readonly FlowTrigger[]; hostRunCap?: number; now(): number; start(trigger: FlowTrigger, payload: Json): StartedRun; }"
+      },
+      {
+        "name": "Divergence",
+        "kind": "class",
+        "signature": "export declare class Divergence extends Error { index: number; expected: string; found: string; constructor(index: number, expected: string, found: string); }"
+      },
+      {
+        "name": "Effects",
+        "kind": "interface",
+        "signature": "export interface Effects { call<T extends Json>(kind: string, live: () => Promise<T> | T): Promise<T>; now(): Promise<number>; random(): Promise<number>; }"
+      },
+      {
+        "name": "EgressOptions",
+        "kind": "interface",
+        "signature": "export interface EgressOptions { hosts: readonly string[]; allowPrivate?: boolean; hostKind?: 'local' | 'hosted'; maxRedirects?: number; headers?: { [name: string]: string; }; }"
+      },
+      {
+        "name": "EgressRequest",
+        "kind": "interface",
+        "signature": "export interface EgressRequest { method?: string; body?: string; }"
+      },
+      {
+        "name": "EgressResponse",
+        "kind": "interface",
+        "signature": "export interface EgressResponse { status: number; headers?: { [name: string]: string; }; body?: unknown; }"
+      },
+      {
+        "name": "EgressTransport",
+        "kind": "interface",
+        "signature": "export interface EgressTransport { resolve(host: string): Promise<string[]>; connect(url: URL, address: string, headers?: { [name: string]: string; }, req?: EgressRequest): Promise<EgressResponse>; }"
+      },
+      {
+        "name": "Entry",
+        "kind": "interface",
+        "signature": "export interface Entry { value: Json; labels: string[]; }"
+      },
+      {
+        "name": "ErrorInfo",
+        "kind": "interface",
+        "signature": "export interface ErrorInfo { slug: string; code: string; message: string; data?: Json; retryable?: boolean; }"
+      },
+      {
+        "name": "FireDecision",
+        "kind": "type",
+        "signature": "export type FireDecision = { decision: 'started' | 'canceledOldest' | 'queued' | 'deduped'; trigger: string; } | { decision: 'dropped'; trigger: string; reason: 'overflow' | 'queue-full'; };"
+      },
+      {
+        "name": "Flow",
+        "kind": "interface",
+        "signature": "re-exported from @initfinity/flow-schema"
+      },
+      {
+        "name": "GoldenDiff",
+        "kind": "interface",
+        "signature": "export interface GoldenDiff { index: number; expected?: string; actual?: string; }"
+      },
+      {
+        "name": "Host",
+        "kind": "interface",
+        "signature": "export interface Host { clock: Clock; execute(inv: Invocation): Promise<Outcome>; cache?: CacheStore; blobs?: BlobStore; runId?: string; }"
+      },
+      {
+        "name": "HostInfo",
+        "kind": "interface",
+        "signature": "export interface HostInfo { permissions: Permissions; executors: string[]; mcpTransports?: ('http' | 'stdio')[]; lock?: { [name: string]: string; }; }"
+      },
+      {
+        "name": "INPUT_NODE",
+        "kind": "const",
+        "signature": "INPUT_NODE = \"__input\""
+      },
+      {
+        "name": "Invocation",
+        "kind": "interface",
+        "signature": "export interface Invocation { activation: ActivationRef; node: PlanNode; attempt: number; inputs: { [port: string]: Json | Json[] | undefined; }; signal: AbortSignal; effects: Effects; state: { get(key: string): Json | undefined; set(key: string, value: Json): void; node: { get(key: string): Json | undefined; set(key: string, value: Json): void; }; }; blob: BlobStore; progress(info: { fraction?: number; message?: string; }): void; preview(blob: BlobRef): void; log(level: string, message: string): void; onCancel(kind: string, cancel: () => Promise<void> | void): void; emit(outputs: { [port: string]: Json | undefined; }): Promise<void>; }"
+      },
+      {
+        "name": "Json",
+        "kind": "type",
+        "signature": "export type Json = null | boolean | number | string | Json[] | { [key: string]: Json; };"
+      },
+      {
+        "name": "KNOWN_CREDENTIAL_HOSTS",
+        "kind": "const",
+        "signature": "KNOWN_CREDENTIAL_HOSTS: readonly string[]"
+      },
+      {
+        "name": "Limits",
+        "kind": "interface",
+        "signature": "export interface Limits { activationsPerNode: number; loopIterations: number; concurrency: number; concurrentWaves: number; interactive: boolean; blobBytes: number; portBytes: number; runBytes: number; }"
+      },
+      {
+        "name": "LogLine",
+        "kind": "interface",
+        "signature": "export interface LogLine { at: number; level: string; message: string; }"
+      },
+      {
+        "name": "Logged",
+        "kind": "type",
+        "signature": "export type Logged = RunEvent & { seq: number; runId: string; at: number; };"
+      },
+      {
+        "name": "MAX_SUBFLOW_DEPTH",
+        "kind": "const",
+        "signature": "MAX_SUBFLOW_DEPTH = 3"
+      },
+      {
+        "name": "MAX_SUBFLOW_NODES",
+        "kind": "const",
+        "signature": "MAX_SUBFLOW_NODES = 1000"
+      },
+      {
+        "name": "Mock",
+        "kind": "interface",
+        "signature": "export interface Mock { node: string; output: { [port: string]: Json | undefined; }; }"
+      },
+      {
+        "name": "ModuleImpl",
+        "kind": "interface",
+        "signature": "export interface ModuleImpl { executor: 'quickjs'; code: string; needs?: readonly 'net'[]; }"
+      },
+      {
+        "name": "NEVER_RETRIED_TYPES",
+        "kind": "const",
+        "signature": "NEVER_RETRIED_TYPES: readonly string[]"
+      },
+      {
+        "name": "NodeManifest",
+        "kind": "type",
+        "signature": "export type NodeManifest = Omit<NodeDefinition, 'run'>;"
+      },
+      {
+        "name": "OUTPUT_NODE",
+        "kind": "const",
+        "signature": "OUTPUT_NODE = \"__output\""
+      },
+      {
+        "name": "Outcome",
+        "kind": "type",
+        "signature": "export type Outcome = { kind: 'completed'; outputs: { [port: string]: Json | undefined; }; } | { kind: 'failed'; error: Omit<ErrorInfo, 'code'> & { code?: string; }; } | { kind: 'suspended'; suspend: { kind: string; prompt?: Json; timeout?: { ms: number; outputs?: { [port: string]: Json | undefined; }; }; }; };"
+      },
+      {
+        "name": "PACKAGE",
+        "kind": "const",
+        "signature": "PACKAGE = \"@initfinity/runtime\""
+      },
+      {
+        "name": "PREVIEW_CAP",
+        "kind": "const",
+        "signature": "PREVIEW_CAP = 2048"
+      },
+      {
+        "name": "Permissions",
+        "kind": "interface",
+        "signature": "export interface Permissions { net: false | { allow?: string[]; }; fs: false | { read: string[]; write: string[]; }; env: false | string[]; exec: boolean; code: boolean; secrets: boolean; caps: string[]; mcp?: string[]; }"
+      },
+      {
+        "name": "Plan",
+        "kind": "interface",
+        "signature": "export interface Plan { flowId: string; nodes: PlanNode[]; edges: PlanEdge[]; loops: LoopBody[]; slices: { [stream: string]: string[]; }; declaration: Declaration; mcpServers?: Flow['mcpServers']; hash: string; host: { executors: Record<string, string>; }; }"
+      },
+      {
+        "name": "PlanEdge",
+        "kind": "interface",
+        "signature": "export interface PlanEdge { index: number; from: { node: string; port: string; }; to: { node: string; port: string; }; kind: EdgeKind; }"
+      },
+      {
+        "name": "PlanNode",
+        "kind": "interface",
+        "signature": "export interface PlanNode { id: string; type: string; version: number; typeHash: string; config: { [key: string]: JsonValue; }; rank: number; node: FlowNode; inputs: PortMap; outputs: PortMap; stream: boolean; retry?: RetryPolicy; cache?: CachePolicy; sinks?: string[]; child?: Child; }"
+      },
+      {
+        "name": "PortMap",
+        "kind": "type",
+        "signature": "export type PortMap = Record<string, PortType>;"
+      },
+      {
+        "name": "Preview",
+        "kind": "interface",
+        "signature": "export interface Preview { value?: Json; bytes: number; truncated?: boolean; }"
+      },
+      {
+        "name": "REDACTED",
+        "kind": "const",
+        "signature": "REDACTED = \"[redacted]\""
+      },
+      {
+        "name": "Recording",
+        "kind": "interface",
+        "signature": "export interface Recording { planHash: string; events: Logged[]; outputs: Record<string, Json>; shape: ShapeEntry[]; }"
+      },
+      {
+        "name": "Registry",
+        "kind": "interface",
+        "signature": "export interface Registry { resolve(type: string): ResolvedType | undefined; keys?(): string[]; }"
+      },
+      {
+        "name": "ResolvedType",
+        "kind": "interface",
+        "signature": "export interface ResolvedType { manifest: NodeManifest; hash: string; executor: string; pack?: { name: string; version: string; }; subflow?: boolean; effects?: string[]; ports?(config: { [key: string]: JsonValue; }): { inputs?: PortMap; outputs?: PortMap; }; check?(config: { [key: string]: JsonValue; }): { path: string; message: string; }[]; needsFor?(config: { [key: string]: JsonValue; }): { needs: string[]; hosts?: string[]; }; }"
+      },
+      {
+        "name": "ResumeInput",
+        "kind": "interface",
+        "signature": "export interface ResumeInput { activation: string; outputs: { [port: string]: Json | undefined; }; answer?: Json; by?: string; }"
+      },
+      {
+        "name": "ResumeResult",
+        "kind": "type",
+        "signature": "export type ResumeResult = ({ ok: true; resumed: RunEvent; } & StepResult) | { ok: false; error: ErrorInfo; };"
+      },
+      {
+        "name": "RunEvent",
+        "kind": "type",
+        "signature": "export type RunEvent = RunEventBody & { parent?: string; };"
+      },
+      {
+        "name": "RunHandle",
+        "kind": "interface",
+        "signature": "export interface RunHandle { done: Promise<RunResult>; cancel(reason?: 'user' | 'run-timeout'): void; answer(activation: string, answer: Json, by?: string): { ok: true; } | { ok: false; error: ErrorInfo; }; }"
+      },
+      {
+        "name": "RunOptions",
+        "kind": "interface",
+        "signature": "export interface RunOptions { limits?: Partial<Limits>; graceMs?: number; runTimeoutMs?: number; seed?: number; inputs?: { [name: string]: Json; }; secrets?: string[]; approval?: Approval; noCache?: boolean; log?: readonly Logged[]; answer?: { activation: string; answer: Json; by?: string; }; injectFault?: (ev: RunEvent) => boolean; cancel?: boolean; reexecute?: boolean; onEvent?(ev: Logged): void; }"
+      },
+      {
+        "name": "RunResult",
+        "kind": "interface",
+        "signature": "export interface RunResult { status: RunStatus; error?: ErrorInfo & { node: string; }; awaiting?: string[]; resumeError?: ErrorInfo & { node: string; }; state: RunState; events: Logged[]; trace: TraceRecord[]; previews: { [activation: string]: BlobRef[]; }; diagnostics: { code: string; severity: 'warning'; location: string; message: string; }[]; }"
+      },
+      {
+        "name": "RunState",
+        "kind": "interface",
+        "signature": "export interface RunState { planHash: string; status: 'new' | 'running' | 'canceling' | RunStatus; cancelReason?: 'user' | 'run-timeout'; limits: Limits; acts: { [id: string]: Act; }; fwd: { [key: string]: Delivery; }; loopIn: { [key: string]: Delivery; }; counts: { [node: string]: number; }; running: number; waves: { [stream: string]: number; }; emitQueue: { [stream: string]: Array<{ outputs: { [port: string]: Json | undefined; }; }>; }; outputs: { [ref: string]: Json; }; failures: Failure[]; pendingBy: { [node: string]: string[]; }; dirty: { [node: string]: true; }; }"
+      },
+      {
+        "name": "RunStatus",
+        "kind": "type",
+        "signature": "export type RunStatus = 'succeeded' | 'failed' | 'canceled' | 'suspended';"
+      },
+      {
+        "name": "SLUG_CODES",
+        "kind": "const",
+        "signature": "SLUG_CODES: Record<string, string>"
+      },
+      {
+        "name": "ShapeEntry",
+        "kind": "interface",
+        "signature": "export interface ShapeEntry { activation: string; status: string; cached?: boolean; attempts?: number; }"
+      },
+      {
+        "name": "StartedRun",
+        "kind": "interface",
+        "signature": "export interface StartedRun { cancel(): void; done: Promise<unknown>; }"
+      },
+      {
+        "name": "StateTable",
+        "kind": "interface",
+        "signature": "export interface StateTable { get(scope: string, key: string): Entry | undefined; set(scope: string, key: string, entry: Entry): void; }"
+      },
+      {
+        "name": "StepResult",
+        "kind": "interface",
+        "signature": "export interface StepResult { state: RunState; commands: Command[]; events: RunEvent[]; }"
+      },
+      {
+        "name": "TestOptions",
+        "kind": "interface",
+        "signature": "export interface TestOptions { assertions?: Assertion[]; mocks?: Mock[]; }"
+      },
+      {
+        "name": "TestResult",
+        "kind": "interface",
+        "signature": "export interface TestResult { result: 'pass' | 'fail' | 'review'; firstDifference?: Difference; assertionFailed?: string; diagnostics: Array<{ code: string; slug: string; message: string; }>; error?: { slug: string; code: string; }; liveEffects: number; report: { substitutions: string[]; }; }"
+      },
+      {
+        "name": "TraceOptions",
+        "kind": "interface",
+        "signature": "export interface TraceOptions { secrets?: readonly string[]; inputs?: { [activation: string]: { [port: string]: Json | Json[] | undefined; }; }; logs?: { [activation: string]: LogLine[]; }; replayed?: ReadonlySet<string>; }"
+      },
+      {
+        "name": "TraceRecord",
+        "kind": "interface",
+        "signature": "export interface TraceRecord { activation: string; nodeId: string; type: string; version: number; hash: string; wave: number; iteration: number[]; parent?: string; status: TraceStatus; cached?: boolean; reexecuted?: boolean; attempts?: number; previewCount?: number; lastPreview?: { $blob: string; mime: string; size: number; }; inputs: Preview; outputs: Preview; error?: { code: string; message: string; }; taint?: { sources: string[]; path: string[]; cleared?: { by: string; at: string; }; }; logs: LogLine[]; startedAt: number; durationMs: number; executor: string; usage?: { cpuMs?: number; bytesIn: number; bytesOut: number; fetches: number; }; }"
+      },
+      {
+        "name": "TraceStatus",
+        "kind": "type",
+        "signature": "export type TraceStatus = 'succeeded' | 'failed' | 'skipped' | 'suspended' | 'canceled' | 'replayed';"
+      },
+      {
+        "name": "approvalFor",
+        "kind": "const",
+        "signature": "approvalFor: (plan: Plan) => Approval"
+      },
+      {
+        "name": "assertCredentialHost",
+        "kind": "function",
+        "signature": "export declare function assertCredentialHost(store: CredentialStore | undefined, name: string, host: string): Promise<void>;"
+      },
+      {
+        "name": "bless",
+        "kind": "function",
+        "signature": "export declare function bless(events: readonly Logged[]): string;"
+      },
+      {
+        "name": "buildTrace",
+        "kind": "function",
+        "signature": "export declare function buildTrace(plan: Plan, events: readonly LoggedEvent[], opts?: TraceOptions): TraceRecord[];"
+      },
+      {
+        "name": "cacheKey",
+        "kind": "function",
+        "signature": "export declare function cacheKey(node: { typeHash: string; config: unknown; cache?: CachePolicy; }, inputs: { [port: string]: unknown; }): string;"
+      },
+      {
+        "name": "canonicalJson",
+        "kind": "function",
+        "signature": "export declare function canonicalJson(value: unknown): string;"
+      },
+      {
+        "name": "checkApproval",
+        "kind": "function",
+        "signature": "export declare function checkApproval(plan: Plan, approval: Approval | undefined): ApprovalCheck;"
+      },
+      {
+        "name": "compile",
+        "kind": "function",
+        "signature": "export declare function compile(input: unknown, registryIn: Registry, host: HostInfo, depth?: number): CompileResult;"
+      },
+      {
+        "name": "createAccess",
+        "kind": "function",
+        "signature": "export declare function createAccess(p: Permissions): Access;"
+      },
+      {
+        "name": "createDispatcher",
+        "kind": "function",
+        "signature": "export declare function createDispatcher(o: DispatcherOptions): Dispatcher;"
+      },
+      {
+        "name": "createEffects",
+        "kind": "function",
+        "signature": "export declare function createEffects(recorded: readonly Recorded[], record: (r: Recorded) => void, clock: { now(): number; }, random: () => number, reexecute?: boolean): EffectsHandle;"
+      },
+      {
+        "name": "createEgress",
+        "kind": "function",
+        "signature": "export declare function createEgress(t: EgressTransport, o: EgressOptions): (url: string, req?: EgressRequest) => Promise<EgressResponse>;"
+      },
+      {
+        "name": "diffGolden",
+        "kind": "function",
+        "signature": "export declare function diffGolden(golden: string, events: readonly Logged[]): GoldenDiff | undefined;"
+      },
+      {
+        "name": "findAct",
+        "kind": "function",
+        "signature": "export declare function findAct(state: RunState, id: string): Act | undefined;"
+      },
+      {
+        "name": "fold",
+        "kind": "function",
+        "signature": "export declare function fold(plan: Plan, log: readonly RunEvent[], limits?: Partial<Limits>): RunState;"
+      },
+      {
+        "name": "hashJson",
+        "kind": "function",
+        "signature": "export declare function hashJson(value: unknown): string;"
+      },
+      {
+        "name": "hostMatches",
+        "kind": "function",
+        "signature": "export declare function hostMatches(pattern: string, host: string): boolean;"
+      },
+      {
+        "name": "initState",
+        "kind": "function",
+        "signature": "export declare function initState(plan: Plan, limits?: Partial<Limits>): RunState;"
+      },
+      {
+        "name": "inputsOf",
+        "kind": "function",
+        "signature": "export declare function inputsOf(plan: Plan, state: RunState, id: string): { [port: string]: Json | Json[] | undefined; } | undefined;"
+      },
+      {
+        "name": "isBlockedAddress",
+        "kind": "function",
+        "signature": "export declare function isBlockedAddress(address: string): boolean;"
+      },
+      {
+        "name": "isIpLiteral",
+        "kind": "const",
+        "signature": "isIpLiteral: (host: string) => boolean"
+      },
+      {
+        "name": "isRetryable",
+        "kind": "function",
+        "signature": "export declare function isRetryable(policy: RetryPolicy, error: { slug: string; retryable?: boolean; }): boolean;"
+      },
+      {
+        "name": "labelsOf",
+        "kind": "const",
+        "signature": "labelsOf: (kinds: Iterable<string>) => string[]"
+      },
+      {
+        "name": "mapTriggerInput",
+        "kind": "function",
+        "signature": "export declare function mapTriggerInput(t: Pick<FlowTrigger, 'input'>, payload: Json): { [name: string]: Json; };"
+      },
+      {
+        "name": "memoryBlobs",
+        "kind": "function",
+        "signature": "export declare function memoryBlobs(budget?: number): BlobStore;"
+      },
+      {
+        "name": "moduleLayer",
+        "kind": "function",
+        "signature": "export declare function moduleLayer(flow: Flow): { registry: Registry; impls: { [type: string]: ModuleImpl; }; diagnostics: Diagnostic[]; };"
+      },
+      {
+        "name": "moduleManifestProblem",
+        "kind": "function",
+        "signature": "export declare function moduleManifestProblem(type: string, m: unknown): string | undefined;"
+      },
+      {
+        "name": "nodeAt",
+        "kind": "function",
+        "signature": "export declare function nodeAt(plan: Plan, path: string): { node: Plan['nodes'][number]; plan: Plan; } | undefined;"
+      },
+      {
+        "name": "nodePathOf",
+        "kind": "const",
+        "signature": "nodePathOf: (activation: string) => string"
+      },
+      {
+        "name": "normalizeLog",
+        "kind": "function",
+        "signature": "export declare function normalizeLog(events: readonly Logged[]): string[];"
+      },
+      {
+        "name": "parseActivation",
+        "kind": "function",
+        "signature": "export declare function parseActivation(id: string): { node: string; wave: number; iteration: number[]; parent?: string; };"
+      },
+      {
+        "name": "preview",
+        "kind": "function",
+        "signature": "export declare function preview(value: Json | undefined, secrets?: readonly string[], cap?: number): Preview;"
+      },
+      {
+        "name": "readPath",
+        "kind": "function",
+        "signature": "export declare function readPath(outputs: Record<string, Json>, path: string): Json | undefined;"
+      },
+      {
+        "name": "record",
+        "kind": "function",
+        "signature": "export declare function record(plan: Plan, host: Host, o?: Pick<TestOptions, 'mocks'> & { inputs?: Record<string, Json>; }): Promise<Recording>;"
+      },
+      {
+        "name": "redact",
+        "kind": "function",
+        "signature": "export declare function redact(value: Json, secrets: readonly string[]): Json;"
+      },
+      {
+        "name": "reinvoke",
+        "kind": "function",
+        "signature": "export declare function reinvoke(plan: Plan, state: RunState, prefix?: string, nodePath?: string): Command[];"
+      },
+      {
+        "name": "resolveCredential",
+        "kind": "function",
+        "signature": "export declare function resolveCredential(store: CredentialStore | undefined, name: string): Promise<string>;"
+      },
+      {
+        "name": "resume",
+        "kind": "function",
+        "signature": "export declare function resume(plan: Plan, log: readonly RunEvent[], input: ResumeInput, expectedHash?: string, limits?: Partial<Limits>): ResumeResult;"
+      },
+      {
+        "name": "retryDelay",
+        "kind": "function",
+        "signature": "export declare function retryDelay(policy: RetryPolicy, n: number): number;"
+      },
+      {
+        "name": "runTest",
+        "kind": "function",
+        "signature": "export declare function runTest(plan: Plan, host: Host, rec: Recording, o?: TestOptions): Promise<TestResult>;"
+      },
+      {
+        "name": "seeded",
+        "kind": "function",
+        "signature": "export declare function seeded(seed: number): () => number;"
+      },
+      {
+        "name": "sha256Hex",
+        "kind": "function",
+        "signature": "export declare function sha256Hex(data: Uint8Array | string): string;"
+      },
+      {
+        "name": "startRun",
+        "kind": "function",
+        "signature": "export declare function startRun(plan: Plan, host: Host, opts?: RunOptions): RunHandle;"
+      },
+      {
+        "name": "stateTable",
+        "kind": "function",
+        "signature": "export declare function stateTable(events?: ReadonlyArray<{ type: string; }>): StateTable;"
+      },
+      {
+        "name": "step",
+        "kind": "function",
+        "signature": "export declare function step(plan: Plan, state: RunState, event: RunEvent, o?: { consume?: boolean; fault?: (ev: RunEvent) => boolean; }): StepResult;"
+      },
+      {
+        "name": "subflowPorts",
+        "kind": "function",
+        "signature": "export declare function subflowPorts(config: { [key: string]: JsonValue; }): { inputs: Record<string, PortType>; outputs: Record<string, PortType>; };"
+      },
+      {
+        "name": "updateRecording",
+        "kind": "function",
+        "signature": "export declare function updateRecording(current: Recording, fresh: Recording, confirm: () => boolean | Promise<boolean>): Promise<{ recording: Recording; updated: boolean; prompted: boolean; }>;"
+      }
+    ]
+  }
+}

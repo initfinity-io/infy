@@ -16,7 +16,9 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "check:docs": "node scripts/guards/export-docs.mjs --check"
+    "check:docs": "node scripts/guards/export-docs.mjs --check",
+    "api:check": "node scripts/api-snapshot.mjs --check",
+    "api:update": "node scripts/api-snapshot.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

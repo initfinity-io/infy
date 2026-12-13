@@ -1,0 +1,312 @@
+{
+  "package": "@initfinity/toolchain",
+  "entries": {
+    ".": [
+      {
+        "name": "BUNDLE_FORMAT",
+        "kind": "const",
+        "signature": "BUNDLE_FORMAT = \"initfinity.bundle/1\""
+      },
+      {
+        "name": "BuildOptions",
+        "kind": "interface",
+        "signature": "export interface BuildOptions { fs: ProjectFs; source: string; out: string; run(source: string): Promise<unknown>; force?: boolean; }"
+      },
+      {
+        "name": "BuildResult",
+        "kind": "interface",
+        "signature": "export interface BuildResult { ok: boolean; overwritten: boolean; diagnostics: Diagnostic[]; lock?: BuilderLock; }"
+      },
+      {
+        "name": "BuilderLock",
+        "kind": "interface",
+        "signature": "export interface BuilderLock { format: typeof LOCK_FORMAT; builderSourceHash: string; outputJsonHash: string; }"
+      },
+      {
+        "name": "Bundle",
+        "kind": "interface",
+        "signature": "export interface Bundle { format: typeof BUNDLE_FORMAT; flow: Flow; flowHash: string; packs: PackRef[]; subflows: SubflowRef[]; declaration: Declaration; triggers: FlowTrigger[]; }"
+      },
+      {
+        "name": "BundleResult",
+        "kind": "interface",
+        "signature": "export interface BundleResult { bundle?: Bundle; hash?: string; diagnostics: Diagnostic[]; }"
+      },
+      {
+        "name": "CaseResult",
+        "kind": "interface",
+        "signature": "export interface CaseResult { name: string; status: CaseStatus; score: number; recording?: Recording; judgment?: Judgment; }"
+      },
+      {
+        "name": "Contract",
+        "kind": "interface",
+        "signature": "export interface Contract { version?: string; inputs?: Record<string, unknown>; outputs?: Record<string, unknown>; }"
+      },
+      {
+        "name": "ContractChange",
+        "kind": "interface",
+        "signature": "export interface ContractChange { kind: 'input-removed' | 'input-added-required' | 'input-narrowed' | 'output-removed' | 'output-widened'; name: string; }"
+      },
+      {
+        "name": "ContractReport",
+        "kind": "interface",
+        "signature": "export interface ContractReport { breaking: boolean; requiresMajor: boolean; changes: ContractChange[]; diagnostics: Diagnostic[]; }"
+      },
+      {
+        "name": "DECLARATIONS",
+        "kind": "const",
+        "signature": "DECLARATIONS: readonly [ \"needs\", \"hosts\", \"executors\", \"credentials\", \"sinks\" ]"
+      },
+      {
+        "name": "DeployTarget",
+        "kind": "interface",
+        "signature": "export interface DeployTarget { receive(upload: Upload): Promise<Receipt>; }"
+      },
+      {
+        "name": "EVAL_FORMAT",
+        "kind": "const",
+        "signature": "EVAL_FORMAT = \"initfinity.eval/1\""
+      },
+      {
+        "name": "EvalCase",
+        "kind": "interface",
+        "signature": "export interface EvalCase { name: string; inputs?: Record<string, Json>; expected: Record<string, Json>; recording?: Recording; judgment?: Judgment; }"
+      },
+      {
+        "name": "EvalFile",
+        "kind": "interface",
+        "signature": "export interface EvalFile { format: typeof EVAL_FORMAT; flow: string; scorer?: 'exact' | 'judge'; criteria?: string; cases: EvalCase[]; }"
+      },
+      {
+        "name": "Judge",
+        "kind": "type",
+        "signature": "export type Judge = (a: { criteria?: string; expected: Record<string, Json>; actual: Record<string, Json>; }) => Promise<number>;"
+      },
+      {
+        "name": "Judgment",
+        "kind": "interface",
+        "signature": "export interface Judgment { outputs: Record<string, Json>; score: number; }"
+      },
+      {
+        "name": "LOCK_FORMAT",
+        "kind": "const",
+        "signature": "LOCK_FORMAT = \"initfinity.builder-lock/1\""
+      },
+      {
+        "name": "McpTool",
+        "kind": "interface",
+        "signature": "export interface McpTool { name: string; description?: string; inputSchema: Record<string, unknown>; outputSchema: Record<string, unknown>; }"
+      },
+      {
+        "name": "PACKAGE",
+        "kind": "const",
+        "signature": "PACKAGE = \"@initfinity/toolchain\""
+      },
+      {
+        "name": "PackInfo",
+        "kind": "interface",
+        "signature": "export interface PackInfo { version: string; needs?: string[]; hosts?: string[]; executors?: string[]; credentials?: string[]; sinks?: string[]; deprecated?: boolean; manifest?: unknown; }"
+      },
+      {
+        "name": "PackRef",
+        "kind": "interface",
+        "signature": "export interface PackRef { name: string; version: string; hash: string; }"
+      },
+      {
+        "name": "ProjectFs",
+        "kind": "interface",
+        "signature": "export interface ProjectFs { read(path: string): Promise<string | undefined>; write(path: string, text: string): Promise<void>; }"
+      },
+      {
+        "name": "Receipt",
+        "kind": "interface",
+        "signature": "export interface Receipt { accepted: boolean; diagnostics: Diagnostic[]; bundleHash?: string; awaitingOwnerApproval?: boolean; approvalPinnedTo?: string; triggersAttached?: boolean; }"
+      },
+      {
+        "name": "Scorer",
+        "kind": "type",
+        "signature": "export type Scorer = (outputs: Record<string, Json>, expected: Record<string, Json>) => number;"
+      },
+      {
+        "name": "SubflowRef",
+        "kind": "interface",
+        "signature": "export interface SubflowRef { ref: string; hash: string; }"
+      },
+      {
+        "name": "TEST_FORMAT",
+        "kind": "const",
+        "signature": "TEST_FORMAT = \"initfinity.test/1\""
+      },
+      {
+        "name": "TestFile",
+        "kind": "interface",
+        "signature": "export interface TestFile { format: typeof TEST_FORMAT; planHash: string; recording: Recording; assertions?: Assertion[]; mocks?: Mock[]; }"
+      },
+      {
+        "name": "UpgradePlan",
+        "kind": "interface",
+        "signature": "export interface UpgradePlan { changedNodes: string[]; diff: Record<Declaration, Delta>; declarationChanged: boolean; deprecations: Diagnostic[]; recheck: 'ok' | Diagnostic[]; next: Record<string, string>; }"
+      },
+      {
+        "name": "Upload",
+        "kind": "type",
+        "signature": "export type Upload = Map<string, Uint8Array | string>;"
+      },
+      {
+        "name": "applyPatch",
+        "kind": "function",
+        "signature": "export declare function applyPatch<T>(doc: T, ops: readonly PatchOp[]): T;"
+      },
+      {
+        "name": "applyUpgrade",
+        "kind": "function",
+        "signature": "export declare function applyUpgrade(pins: Record<string, string>, plan: UpgradePlan, confirm: boolean): { pins: Record<string, string>; pinsUpdated: boolean; reprompt: boolean; };"
+      },
+      {
+        "name": "blank",
+        "kind": "function",
+        "signature": "export declare function blank(src: string): string;"
+      },
+      {
+        "name": "build",
+        "kind": "function",
+        "signature": "export declare function build(o: BuildOptions): Promise<BuildResult>;"
+      },
+      {
+        "name": "bundleFiles",
+        "kind": "function",
+        "signature": "export declare function bundleFiles(bundle: Bundle, packBytes: Record<string, Uint8Array>): Map<string, Uint8Array | string>;"
+      },
+      {
+        "name": "checkAgainst",
+        "kind": "function",
+        "signature": "export declare function checkAgainst(prev: Contract, next: Contract): ContractReport;"
+      },
+      {
+        "name": "checkBuilder",
+        "kind": "function",
+        "signature": "export declare function checkBuilder(o: { fs: ProjectFs; source: string; out: string; }): Promise<Diagnostic[]>;"
+      },
+      {
+        "name": "checkPins",
+        "kind": "function",
+        "signature": "export declare function checkPins(opts: { flow: Flow; current: Record<string, PackInfo>; candidate: Record<string, PackInfo>; }): { diagnostics: Diagnostic[]; upgradesAvailable: string[]; };"
+      },
+      {
+        "name": "checkPublish",
+        "kind": "function",
+        "signature": "export declare function checkPublish(prev: PackInfo, next: PackInfo): { accepted: boolean; diagnostics: Diagnostic[]; };"
+      },
+      {
+        "name": "contractChanges",
+        "kind": "function",
+        "signature": "export declare function contractChanges(prev: Contract, next: Contract): ContractChange[];"
+      },
+      {
+        "name": "contractOf",
+        "kind": "const",
+        "signature": "contractOf: (flow: Pick<Flow, \"version\" | \"inputs\" | \"outputs\">) => Contract"
+      },
+      {
+        "name": "createBundle",
+        "kind": "function",
+        "signature": "export declare function createBundle(flow: Flow, base: Registry, opts?: { lock?: { [name: string]: string; }; }): BundleResult;"
+      },
+      {
+        "name": "createTest",
+        "kind": "function",
+        "signature": "export declare function createTest(o: { fs: ProjectFs; path: string; plan: Plan; host: Host; assertions?: Assertion[]; mocks?: Mock[]; }): Promise<TestFile>;"
+      },
+      {
+        "name": "deploy",
+        "kind": "function",
+        "signature": "export declare function deploy(o: { bundle: Bundle; packBytes: Record<string, Uint8Array>; countersignatures?: Record<string, string>; inlineDev?: string[]; target: DeployTarget; }): Promise<Receipt>;"
+      },
+      {
+        "name": "evalCases",
+        "kind": "function",
+        "signature": "export declare function evalCases(o: { plan: Plan; host: Host; file: EvalFile; live?: boolean; judge?: Judge; }): Promise<{ results: CaseResult[]; mean: number; }>;"
+      },
+      {
+        "name": "evalTask",
+        "kind": "function",
+        "signature": "export declare function evalTask(o: { plan: Plan; host: Host; expected: Record<string, Json>; scorer?: Scorer | keyof typeof scorers; }): Promise<{ score: number; recording: Recording; }>;"
+      },
+      {
+        "name": "flowText",
+        "kind": "const",
+        "signature": "flowText: (flow: unknown) => string"
+      },
+      {
+        "name": "isSubschema",
+        "kind": "function",
+        "signature": "export declare function isSubschema(aIn: unknown, bIn: unknown): boolean;"
+      },
+      {
+        "name": "judgePrompt",
+        "kind": "function",
+        "signature": "export declare function judgePrompt(a: { criteria?: string; expected: Record<string, Json>; actual: Record<string, Json>; }): string;"
+      },
+      {
+        "name": "lintNodeSource",
+        "kind": "function",
+        "signature": "export declare function lintNodeSource(source: string, file?: string): Diagnostic[];"
+      },
+      {
+        "name": "lockPath",
+        "kind": "const",
+        "signature": "lockPath: (out: string) => string"
+      },
+      {
+        "name": "mcpToolOf",
+        "kind": "function",
+        "signature": "export declare function mcpToolOf(flow: Flow): { tool?: McpTool; diagnostics: Diagnostic[]; };"
+      },
+      {
+        "name": "memoryFs",
+        "kind": "function",
+        "signature": "export declare function memoryFs(files?: Record<string, string>): ProjectFs & { files: Map<string, string>; writes: string[]; };"
+      },
+      {
+        "name": "parseJudgeScore",
+        "kind": "function",
+        "signature": "export declare function parseJudgeScore(text: string): number;"
+      },
+      {
+        "name": "planUpgrade",
+        "kind": "function",
+        "signature": "export declare function planUpgrade(opts: { flow: Flow; current: Record<string, PackInfo>; candidate: Record<string, PackInfo>; recheck?: (candidate: Record<string, PackInfo>) => Diagnostic[]; }): UpgradePlan;"
+      },
+      {
+        "name": "runTestFile",
+        "kind": "function",
+        "signature": "export declare function runTestFile(o: { fs: ProjectFs; path: string; plan: Plan; host: Host; assertions?: Assertion[]; mocks?: Mock[]; }): Promise<TestResult | undefined>;"
+      },
+      {
+        "name": "scorers",
+        "kind": "const",
+        "signature": "scorers: Record<string, Scorer>"
+      },
+      {
+        "name": "sigPath",
+        "kind": "const",
+        "signature": "sigPath: (hash: string) => string"
+      },
+      {
+        "name": "updateTestFile",
+        "kind": "function",
+        "signature": "export declare function updateTestFile(o: { fs: ProjectFs; path: string; plan: Plan; host: Host; confirm: () => boolean | Promise<boolean>; }): Promise<{ updated: boolean; prompted: boolean; }>;"
+      },
+      {
+        "name": "verifierTarget",
+        "kind": "function",
+        "signature": "export declare function verifierTarget(o: { registry: Registry; countersign: (hash: string) => string; lock?: { [name: string]: string; }; builtin?: (name: string) => boolean; }): DeployTarget & { approve(bundleHash: string): boolean; attached(bundleHash: string): boolean; };"
+      },
+      {
+        "name": "verifyBundle",
+        "kind": "function",
+        "signature": "export declare function verifyBundle(bundle: Bundle, packBytes: Record<string, Uint8Array>, registry: Registry, opts?: { lock?: { [name: string]: string; }; builtin?: (name: string) => boolean; }): Diagnostic[];"
+      }
+    ]
+  }
+}

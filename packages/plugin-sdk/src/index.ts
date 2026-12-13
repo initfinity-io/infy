@@ -2,7 +2,57 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { PluginModule } from './types.js';
 
-export * from './types.js';
+export {
+  type AssistantToolDefinition,
+  type AssistantToolParam,
+  type ButtonItem,
+  type CanvasEdge,
+  type CanvasNode,
+  type CanvasViewport,
+  type Cleanup,
+  type ExecutionProgress,
+  type ExecutionStateSnapshot,
+  type FieldControl,
+  type FieldType,
+  type FlowEdgeSnapshot,
+  type FlowNodeSnapshot,
+  type FlowSnapshot,
+  type HookTap,
+  type ItemDisplay,
+  type ItemIcon,
+  type ItemSlot,
+  type LocalizedText,
+  type MenuItem,
+  type NodeBodyTone,
+  type NodeBodyWidget,
+  type NodeDefinition,
+  type NodeDisplay,
+  type NodeDocs,
+  type NodeFieldDefinition,
+  type NodePatch,
+  type NodePortDefinition,
+  type NodeRunContext,
+  PLUGIN_API_METHODS,
+  PLUGIN_HOOK_NAMES,
+  type PluginAPI,
+  type PluginCapability,
+  type PluginHooks,
+  type PluginKind,
+  type PluginManifest,
+  type PluginModule,
+  type PluginSettingField,
+  type PortDataType,
+  type RoomPeer,
+  type RoomStatus,
+  type SafeSettings,
+  type TemplateEntry,
+  type ThemeInfo,
+  type ToastType,
+  type ViewConfig,
+  type ViewHandle,
+  type ViewModule,
+  type WritableSettings,
+} from './types.js';
 
 /** Identity helper that type-checks a plugin: `export default definePlugin({ manifest, register })`. */
 export function definePlugin<T extends PluginModule>(plugin: T): T {
@@ -11,6 +61,41 @@ export function definePlugin<T extends PluginModule>(plugin: T): T {
 
 /** The loader reads named exports, so spread a definition into them: `export const { manifest, register, dispose } = plugin`. */
 export const PLUGIN_API_VERSION = '0.1.0';
-export * from './data-package.js';
-export * from './package.js';
-export * from './revocation.js';
+export {
+  type DataPackageOptions,
+  type DataPackageReport,
+  DESCRIPTION_MAX,
+  dataPackageProblems,
+  type Flow1Like,
+  type FlowInspector,
+  type FlowSummary,
+  FORBIDDEN_TEMPLATE_NODES,
+  MAX_TEMPLATE_NODES,
+  scanNodeData,
+  summarizeFlow1,
+  TITLE_MAX,
+  templateEntryProblems,
+} from './data-package.js';
+export {
+  canonicalStatement,
+  crc32,
+  FLOW_FILE,
+  MAX_FLOW_BYTES,
+  MAX_FLOW_FILES,
+  MAX_PACKAGE_BYTES,
+  PACKAGE_EXTENSION,
+  PACKAGE_FILES,
+  PackageError,
+  type PackageInfo,
+  type PackageSignature,
+  packFiles,
+  readPackage,
+  registryManifestProblems,
+  type SignedStatement,
+  sha256Hex,
+  signPackage,
+  type TrustedKey,
+  unpackFiles,
+  verifyPackage,
+} from './package.js';
+export { compareVersions, findRevocation, isValidRange, type Revocation, versionInRange } from './revocation.js';
