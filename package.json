@@ -4,7 +4,9 @@
   "license": "SEE LICENSE IN README.md",
   "description": "Command line, flow runtime, and libraries for Initfinity: write, check, run, and ship automation flows from your terminal or your AI agent.",
   "packageManager": "pnpm@12.10.1",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "pnpm -r run build",
     "check-types": "pnpm -r run check-types",
@@ -14,6 +16,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "^2.6.10",
     "publint": "^0.3.25"
   }
 }
