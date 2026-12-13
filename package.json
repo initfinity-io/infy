@@ -12,7 +12,10 @@
     "check-types": "pnpm -r run check-types",
     "test": "node --test \"scripts/**/*.test.mjs\" && pnpm -r run test",
     "check:packages": "node scripts/release/pack-for-check.mjs",
-    "guard:public": "node scripts/guards/public-packages.mjs --tarball"
+    "guard:public": "node scripts/guards/public-packages.mjs --tarball",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

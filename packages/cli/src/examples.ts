@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { CommandContext } from './define.js';
-import { type Envelope, Registry } from './registry.js';
+import type { Envelope, Registry } from './registry.js';
 
 /** Splits a command line the way a POSIX shell would for simple cases (quotes and backslash escapes). */
 export function tokenize(line: string): string[] {

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-import path from 'node:path';
 import { z } from 'zod/v4';
 import { defineCommand } from '../define.js';
-import { CliError } from '../errors.js';
 import { projectFs } from '../project-fs.js';
 import { msg } from '../run-messages.js';
 import { loadFlowV1 } from '../v1-flow.js';

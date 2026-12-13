@@ -136,5 +136,5 @@ export function defineCommand<I extends z.ZodType, O>(def: CommandDef<I, O>): Co
 }
 
 /** Any command, whatever its input/output types. `any` is required: handler parameters are contravariant. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// biome-ignore lint/suspicious/noExplicitAny: handler parameters are contravariant
 export type AnyCommand = CommandDef<any, any>;

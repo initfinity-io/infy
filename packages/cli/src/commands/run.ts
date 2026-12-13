@@ -57,12 +57,9 @@ export default defineCommand({
   input: z.object({
     file: z.string().meta({ positional: true, description: 'Flow file (initfinity.flow/1 as JSON, FDL 1, or FLOB 1)' }),
     input: z.string().optional().meta({ description: 'Values for the flow inputs: a JSON object, or @file' }),
-    on: z
-      .string()
-      .optional()
-      .meta({
-        description: 'Start as the named trigger fired with --payload; its input mapping fills the flow inputs',
-      }),
+    on: z.string().optional().meta({
+      description: 'Start as the named trigger fired with --payload; its input mapping fills the flow inputs',
+    }),
     payload: z.string().optional().meta({ description: 'Trigger payload for --on: JSON, or @file' }),
     runId: z.string().optional().meta({ description: 'Name of the run in .infy/runs (default: a new one)' }),
     resume: z.boolean().default(false).meta({ description: 'Continue the stored run named by --run-id' }),
@@ -70,20 +67,14 @@ export default defineCommand({
     answerValue: z.string().optional().meta({ description: 'JSON answer for --answer' }),
     allowNet: z.array(z.string()).default([]).meta({ description: 'Host the flow may reach (repeatable)' }),
     allowFs: z.array(z.string()).default([]).meta({ description: 'Path the flow may read and write (repeatable)' }),
-    allowMcp: z
-      .array(z.string())
-      .default([])
-      .meta({
-        description:
-          'MCP server the flow may call, by its name in mcpServers (repeatable; a stdio server runs as a program on this machine)',
-      }),
-    allowLlm: z
-      .boolean()
-      .default(false)
-      .meta({
-        description:
-          'Let model nodes without their own key call the platform model: the server named by INFY_LLM_BASE_URL and INFY_LLM_MODEL, else your signed-in account (needs the ai:use scope)',
-      }),
+    allowMcp: z.array(z.string()).default([]).meta({
+      description:
+        'MCP server the flow may call, by its name in mcpServers (repeatable; a stdio server runs as a program on this machine)',
+    }),
+    allowLlm: z.boolean().default(false).meta({
+      description:
+        'Let model nodes without their own key call the platform model: the server named by INFY_LLM_BASE_URL and INFY_LLM_MODEL, else your signed-in account (needs the ai:use scope)',
+    }),
   }),
   output,
   errors: ['NOT_FOUND', 'USAGE_INVALID_VALUE', 'USAGE_MISSING_ARGUMENT'],

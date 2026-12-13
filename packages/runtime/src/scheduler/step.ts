@@ -5,7 +5,7 @@ import type { Plan } from '../plan/index.js';
 import { cacheKey, isRetryable, NEVER_RETRIED_TYPES, retryDelay } from '../plan/index.js';
 import { readiness } from './ready.js';
 import { activeWaves, admitEmit, type Ctx, compare, errorOf, markPending, open, settle } from './settle.js';
-import { type Act, type RunState, type Taint } from './state.js';
+import type { Act, RunState, Taint } from './state.js';
 import { pump, route, startChild } from './subflow.js';
 import { topologyOf } from './topology.js';
 

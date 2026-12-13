@@ -74,10 +74,12 @@ function deliveryFor(cx: Ctx, e: TopoEdge, act: Act): Delivery {
 export function settle(
   cx: Ctx,
   act: Act,
-  status: 'completed' | 'failed' | 'skipped',
+  requested: 'completed' | 'failed' | 'skipped',
   out?: { [port: string]: Json | undefined },
-  error?: ErrorInfo,
+  reported?: ErrorInfo,
 ): void {
+  let status = requested;
+  let error = reported;
   const { topo, state } = cx;
   const node = topo.nodes.get(act.node)!;
   if (status === 'completed') {

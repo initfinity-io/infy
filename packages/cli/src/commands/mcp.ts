@@ -22,20 +22,13 @@ export default defineCommand({
       .string()
       .default('read')
       .meta({ description: `Which tools to offer, comma separated: ${MCP_PROFILES.join(', ')} (default read)` }),
-    root: z
-      .array(z.string())
-      .default([])
-      .meta({
-        description:
-          'Another folder the tools may read and write (repeatable); the working directory is always allowed',
-      }),
-    'roots-from-client': z
-      .boolean()
-      .default(false)
-      .meta({
-        description:
-          'Also allow the folders the editor says are open (MCP roots). Off by default: a client is not the user, and a wrong root exposes files such as ~/.ssh. The file system root and the home directory are never accepted.',
-      }),
+    root: z.array(z.string()).default([]).meta({
+      description: 'Another folder the tools may read and write (repeatable); the working directory is always allowed',
+    }),
+    'roots-from-client': z.boolean().default(false).meta({
+      description:
+        'Also allow the folders the editor says are open (MCP roots). Off by default: a client is not the user, and a wrong root exposes files such as ~/.ssh. The file system root and the home directory are never accepted.',
+    }),
   }),
   output: z.object({ messages: z.number() }),
   errors: ['INTERNAL'],

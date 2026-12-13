@@ -7,7 +7,6 @@
 //   node scripts/release/sbom.mjs --version 0.2.0 --bun 1.4.4 --out dist/release
 //   node scripts/release/sbom.mjs --version 0.1.0 --name initfinity-engine --packages flow-schema,runtime --out dist/engine
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIST_LICENSE } from './licenses.mjs';
