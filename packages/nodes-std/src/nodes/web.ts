@@ -63,12 +63,12 @@ async function read(
   return text;
 }
 
-export interface FeedItem {
+export type FeedItem = {
   title: string;
   link: string;
   summary: string;
   published: string;
-}
+};
 
 /** Items of an RSS 2.0 or Atom feed, in document order. */
 export function parseFeed(xml: string, base: string, limit: number): { title: string; items: FeedItem[] } {
@@ -116,7 +116,7 @@ export const rss = defineNode({
     const feed = parseFeed(await read(target, ctx as never), target, Number(limit ?? ctx.config.limit ?? 20));
     return {
       title: feed.title,
-      items: feed.items as unknown as Json[],
+      items: feed.items,
       count: feed.items.length,
       titles: feed.items.map((i) => i.title),
       links: feed.items.map((i) => i.link),

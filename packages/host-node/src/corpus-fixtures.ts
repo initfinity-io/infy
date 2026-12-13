@@ -17,6 +17,7 @@ type Run = (
     config: Record<string, Json>;
     run: { attempt: number };
     suspend(r: { kind: string; data?: Json; timeout?: { ms: number; outputs?: Record<string, Json> } }): Promise<never>;
+    cap(name: 'llm'): LlmProvider;
     now(): Promise<number>;
     random(): Promise<number>;
     state: { get(k: string): Promise<Json | undefined>; set(k: string, v: Json): Promise<void> };
@@ -71,11 +72,8 @@ const fixtures = (speed: number): { [name: string]: Run } => ({
     return c.config.final === undefined ? {} : { out: c.config.final };
   },
   llm: async (i, c) => ({
-    text: (
-      await (c as unknown as { cap(n: 'llm'): LlmProvider })
-        .cap('llm')
-        .complete({ model: 'fixture', messages: [{ role: 'user', content: String(i.prompt) }] })
-    ).text,
+    text: (await c.cap('llm').complete({ model: 'fixture', messages: [{ role: 'user', content: String(i.prompt) }] }))
+      .text,
   }),
   exec: () => ({ out: 'ok' }),
   blob: async (_i, c) => ({

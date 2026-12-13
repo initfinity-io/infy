@@ -31,7 +31,7 @@ export const EXIT_CODES = [
 ] as const;
 
 /** Bundled documentation, all generated from the same sources the commands use. */
-export function buildDocs(ctx: CommandContext): Doc[] {
+export function buildDocs(ctx: Pick<CommandContext, 'registry'>): Doc[] {
   const docs: Doc[] = [];
   docs.push({
     slug: 'fdl',

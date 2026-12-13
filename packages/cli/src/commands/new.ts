@@ -55,8 +55,7 @@ export default defineCommand({
         });
       }
       const flow = { ...t.flow, id: slug(input.name), name: input.name };
-      text =
-        input.format === 'json' ? JSON.stringify(flow, null, 2) + '\n' : writeFlowFdl(flow as unknown as Flow).text;
+      text = input.format === 'json' ? JSON.stringify(flow, null, 2) + '\n' : writeFlowFdl(flow as Flow).text;
     }
     const rel = input.out ?? path.join('flows', `${slug(input.name)}.${input.format === 'json' ? 'json' : 'fdl'}`);
     const abs = path.resolve(ctx.cwd, rel);

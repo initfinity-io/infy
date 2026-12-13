@@ -25,9 +25,7 @@ export const nodeTransport: EgressTransport = {
           // Pin the socket to the checked address; the name is only used for Host and SNI.
           lookup: (_h, _o, cb) =>
             _o && (_o as { all?: boolean }).all
-              ? (cb as unknown as (e: null, a: unknown) => void)(null, [
-                  { address, family: address.includes(':') ? 6 : 4 },
-                ])
+              ? (cb as (e: null, a: unknown) => void)(null, [{ address, family: address.includes(':') ? 6 : 4 }])
               : cb(null, address, address.includes(':') ? 6 : 4),
         },
         (res) => {

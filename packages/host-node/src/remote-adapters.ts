@@ -114,7 +114,7 @@ export function genericRest(o: RestAdapterOptions = {}): RemoteAdapter {
       const type = res.headers.get('content-type') ?? 'application/octet-stream';
       if (!type.includes('json'))
         return {
-          out: (await blob.put(new Uint8Array(await res.arrayBuffer()), type.split(';')[0]!)) as unknown as Json,
+          out: (await blob.put(new Uint8Array(await res.arrayBuffer()), type.split(';')[0]!)) as Json,
         };
       const body = (await res.json()) as Json;
       return body && typeof body === 'object' && !Array.isArray(body)
@@ -221,7 +221,7 @@ export function comfyui(o: RestAdapterOptions = {}): RemoteAdapter {
               res.headers.get('content-type')?.split(';')[0] ??
               MIME[f.filename.split('.').pop()!.toLowerCase()] ??
               'application/octet-stream';
-            (out[kind] ??= []).push((await blob.put(new Uint8Array(await res.arrayBuffer()), mime)) as unknown as Json);
+            (out[kind] ??= []).push((await blob.put(new Uint8Array(await res.arrayBuffer()), mime)) as Json);
           }
         }
       }

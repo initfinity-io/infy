@@ -39,8 +39,8 @@
       },
       {
         "name": "BlobRef",
-        "kind": "interface",
-        "signature": "export interface BlobRef { $blob: string; mime: string; size: number; }"
+        "kind": "type",
+        "signature": "export type BlobRef = { $blob: string; mime: string; size: number; };"
       },
       {
         "name": "BlobStore",

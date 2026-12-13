@@ -78,7 +78,7 @@ export function currentInstallInfo(): InstallInfo {
 function isSea(): boolean {
   try {
     const sea = (
-      process as unknown as { getBuiltinModule?: (id: string) => { isSea?: () => boolean } | undefined }
+      process as { getBuiltinModule?: (id: string) => { isSea?: () => boolean } | undefined }
     ).getBuiltinModule?.('node:sea');
     return sea?.isSea?.() === true;
   } catch {

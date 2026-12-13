@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import { parseFlowFdl } from '@initfinity/fdl';
+import type { Flow } from '@initfinity/flow-schema';
 import { scan } from './fdl-scan.js';
 
 export interface V1Diagnostic {
@@ -17,7 +18,7 @@ export interface V1Diagnostic {
   fixes?: Array<{ title: string; safe: boolean; patch?: Array<{ op: string; path: string; value?: unknown }> }>;
 }
 export interface V1Result {
-  flow?: Record<string, unknown>;
+  flow?: Flow;
   diagnostics: V1Diagnostic[];
   text: string;
 }
@@ -129,5 +130,5 @@ export async function checkV1(text: string, ext: string, strict: boolean): Promi
   );
   // What the host will allow is the host's business, so `check` leaves permission findings to `run`.
   diagnostics.push(...compiled.diagnostics.filter((d) => d.code !== 'IF1201').map((d) => toCli(d as never)));
-  return { flow: validated.flow as unknown as Record<string, unknown>, diagnostics, text };
+  return { flow: validated.flow, diagnostics, text };
 }

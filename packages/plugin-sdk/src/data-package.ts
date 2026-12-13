@@ -128,7 +128,7 @@ export function templateEntryProblems(manifest: Record<string, unknown>, options
       return;
     }
     for (const k of Object.keys(raw)) if (!ENTRY_KEYS.includes(k)) out.push(`${at} has an unknown field "${k}"`);
-    const e = raw as unknown as TemplateEntry;
+    const e: Partial<TemplateEntry> = raw;
     if (typeof e.id !== 'string' || !TEMPLATE_ID.test(e.id))
       out.push(`${at}.id must be lowercase letters, digits, dash or underscore, up to 40`);
     else if (ids.has(e.id)) out.push(`${at}.id "${e.id}" is used twice`);

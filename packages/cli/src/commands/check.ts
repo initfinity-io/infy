@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 
 import path from 'node:path';
+import type { Flow } from '@initfinity/flow-schema';
 import { z } from 'zod/v4';
 import { checkV1, isV1Text, type V1Diagnostic } from '../check-v1.js';
 import { findConfig } from '../config.js';
@@ -98,7 +99,7 @@ export function toSarif(files: Output['files'], cwd: string, version: string): s
   });
 }
 
-async function loadBaseline(ctx: Parameters<typeof expandPaths>[0], file: string): Promise<Record<string, unknown>> {
+async function loadBaseline(ctx: Parameters<typeof expandPaths>[0], file: string): Promise<Flow> {
   const abs = path.resolve(ctx.cwd, file);
   if (!(await ctx.fs.exists(abs))) throw new CliError('NOT_FOUND', `No such file: ${file}`, { pointer: abs });
   const { text, ext } = await readFlowText(ctx, abs);
@@ -108,10 +109,7 @@ async function loadBaseline(ctx: Parameters<typeof expandPaths>[0], file: string
   return v1.flow;
 }
 
-async function againstDiagnostics(
-  prev: Record<string, unknown>,
-  next: Record<string, unknown>,
-): Promise<V1Diagnostic[]> {
+async function againstDiagnostics(prev: Flow, next: Flow): Promise<V1Diagnostic[]> {
   const { checkAgainst, contractOf } = await import('@initfinity/toolchain');
   const report = checkAgainst(contractOf(prev as never), contractOf(next as never));
   return report.diagnostics.map((d) => ({
