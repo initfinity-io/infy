@@ -14,6 +14,7 @@ import { createProgress } from './progress.js';
 import { err, type Live, promptOf } from './run-support.js';
 import type { Host, Logged, Outcome, RunHandle, RunOptions, RunResult } from './types.js';
 
+/** Starts a run: feeds the reducer, executes its Invoke commands on the host, keeps timers and the log. */
 export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHandle {
   const runId = host.runId ?? 'run';
   const clock = host.clock;
