@@ -49,3 +49,10 @@ jobs:
       - run: pnpm build
       # Downloads VS Code and drives the extension against the built CLI.
       - run: xvfb-run -a pnpm --filter initfinity-vscode test:e2e
+  # Every file has a license and a copyright holder, in the form the REUSE specification defines.
+  reuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
