@@ -37,7 +37,7 @@ const pkg = {
   name: 'initfinity',
   version: src.version,
   description:
-    'Command line for Initfinity flows: run, test, check, format, diff and plan FDL files, search the node catalog, and give coding agents the same tools over MCP.',
+    'Command line, flow runtime, and libraries for Initfinity: write, check, run, and ship automation flows from your terminal or your AI agent.',
   license: DIST_LICENSE,
   type: 'module',
   bin: { initfinity: './bin/initfinity.js', infy: './bin/initfinity.js' },

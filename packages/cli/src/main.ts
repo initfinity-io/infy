@@ -32,7 +32,7 @@ interface GlobalFlags {
 }
 
 /**
- * Pulls the flags every command shares out of argv, honouring `--` as "everything after is an argument".
+ * Pulls the flags every command shares out of argv, honoring `--` as "everything after is an argument".
  * @internal
  */
 export function splitGlobalFlags(argv: readonly string[]): GlobalFlags {

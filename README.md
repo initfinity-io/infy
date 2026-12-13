@@ -1,20 +1,30 @@
 # Initfinity CLI
 
+Automation you can see, run, and ship.
+
+Initfinity is a local-first workspace for building, running, and shipping automations, visually or as code, by you or your AI agents.
+
 [![CI](https://github.com/initfinity-io/infy/actions/workflows/ci.yml/badge.svg)](https://github.com/initfinity-io/infy/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20FSL--1.1--ALv2-blue)](#licenses)
 
-The command line for [Initfinity](https://initfinity.io): run, test, check, format, diff and plan FDL flow files, search the node catalog, and give coding agents the same tools over MCP.
+Write, check, run, and ship flows from your terminal. No account, no telemetry.
 
 ```sh
 npx initfinity --help
 npm install -g initfinity      # installs `initfinity` and the short alias `infy`
 ```
 
+This repository holds the command line for [Initfinity](https://initfinity.io), the flow runtime, and the libraries. It runs, tests, checks, formats, diffs, and plans FDL flow files, and searches the node catalog.
+
 Start with the [command-line guide](docs/command-line.md): install, first flow, commands and permissions. The [API reference](https://docs.initfinity.io) covers the TypeScript libraries. The [Initfinity docs](https://initfinity.io/docs) cover the app and the hosted service.
 
 On npm, `initfinity` is the command and the `@initfinity/*` packages are libraries for people who build on the flow format or write node packs. You do not need the libraries to use the command.
 
 The command sends no telemetry. It makes a network request only when you ask for one: signing in, a hosted command, a node reaching an address you allowed, `infy doctor` checking for a newer version (skip with `--offline`), or a project that sets `"catalog": "latest"`.
+
+## For agents
+
+A flow format agents can write, run, read back, and repair. The command line gives coding agents the same tools over MCP.
 
 Report problems and ideas in an issue, or send a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md), [CLA.md](CLA.md), [SECURITY.md](SECURITY.md), and the [Code of Conduct](CODE_OF_CONDUCT.md).
 

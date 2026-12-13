@@ -94,7 +94,7 @@ export async function deviceLogin(input: LoginInput, ctx: Ctx, scopes?: string[]
   let interval = Math.max(1, started.interval) * 1000;
   for (;;) {
     await sleepFor(ctx, interval);
-    if (ctx.signal?.aborted) throw new CliError('AUTH_REQUIRED', 'Sign-in was cancelled');
+    if (ctx.signal?.aborted) throw new CliError('AUTH_REQUIRED', 'Sign-in was canceled');
     if (now() > deadline)
       throw new CliError('AUTH_REQUIRED', 'The sign-in request expired', { hint: 'Run `initfinity login` again.' });
 

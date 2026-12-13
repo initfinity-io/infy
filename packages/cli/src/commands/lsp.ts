@@ -29,7 +29,7 @@ export default defineCommand({
     if (!raw) throw new CliError('INTERNAL', 'lsp needs raw stdio');
     let n = 0;
     const server = createLspServer({ fs: ctx.fs, cwd: ctx.cwd, send: (m) => raw.write(frame(m)) });
-    // Messages are handled one at a time, in order, so a change is never analysed before the open it follows.
+    // Messages are handled one at a time, in order, so a change is never analyzed before the open it follows.
     let chain: Promise<void> = Promise.resolve();
     const feed = createDeframer((m) => {
       n++;

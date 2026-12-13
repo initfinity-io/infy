@@ -28,7 +28,7 @@ export function reportPath(file: string, cwd: string): string {
 
 /**
  * Turns paths and directories into a sorted list of flow files. With no paths it scans the project's
- * `flows` directory (from initfinity.json) or the current directory. Directory scans honour the config's
+ * `flows` directory (from initfinity.json) or the current directory. Directory scans honor the config's
  * `include` and `exclude` patterns; files named on the command line are always taken.
  */
 export async function expandPaths(

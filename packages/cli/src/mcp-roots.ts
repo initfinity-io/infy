@@ -9,7 +9,7 @@ const MAX_CLIENT_ROOTS = 64;
 /**
  * The folders from a client's `roots/list` answer that a server started with `--roots-from-client` may use.
  * Only local `file:` URIs count. The file system root, the home directory and any folder that contains the
- * home directory are dropped: a client that declares `/` or `~` is not naming a project, and honouring it
+ * home directory are dropped: a client that declares `/` or `~` is not naming a project, and honoring it
  * would hand the agent `~/.ssh` and every other secret on the disk.
  */
 export function clientRootPaths(roots: unknown, home?: string): string[] {

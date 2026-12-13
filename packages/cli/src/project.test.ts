@@ -27,7 +27,7 @@ describe('globs', () => {
 });
 
 describe('initfinity.json', () => {
-  it('scans the configured flows dir with no paths, and honours include/exclude', async () => {
+  it('scans the configured flows dir with no paths, and honors include/exclude', async () => {
     const files = {
       '/work/initfinity.json': JSON.stringify({ flows: 'src', exclude: ['src/drafts/**'] }),
       '/work/src/a.fdl': HELLO_FDL,
@@ -547,7 +547,7 @@ describe('open', () => {
     expect(JSON.stringify(decoded)).not.toContain('theirs');
   });
 
-  it('honours --app-url and rejects unsafe ones, bad files and oversized flows', async () => {
+  it('honors --app-url and rejects unsafe ones, bad files and oversized flows', async () => {
     const ctx = testContext();
     const local = await reg.run(
       ['open', 'flows/hello.fdl', '--print-url', '--app-url', 'http://localhost:5173/app'],

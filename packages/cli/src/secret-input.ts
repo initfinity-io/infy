@@ -44,9 +44,7 @@ export async function readSecret(io: SecretInput, prompt: string): Promise<strin
         for (const ch of typeof data === 'string' ? data : new TextDecoder().decode(data)) {
           if (ch === '\r' || ch === '\n' || ch === '\u0004') return done(resolve);
           if (ch === '\u0003')
-            return done(() =>
-              reject(new CliError('USAGE_MISSING_VALUE', 'Cancelled', { hint: 'Nothing was stored.' })),
-            );
+            return done(() => reject(new CliError('USAGE_MISSING_VALUE', 'Canceled', { hint: 'Nothing was stored.' })));
           if (ch === '\u007f' || ch === '\b') value = value.slice(0, -1);
           else if (ch >= ' ') value += ch;
         }
