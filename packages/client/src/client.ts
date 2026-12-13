@@ -255,7 +255,7 @@ export function createClient(opts: ClientOptions): Client {
       } catch (err) {
         if (!(err instanceof ApiError) || !err.retryable || attempt >= RETRY_DELAYS_MS.length) throw err;
         opts.onRetry?.(err, attempt + 2, RETRY_DELAYS_MS.length + 1);
-        await sleep(RETRY_DELAYS_MS[attempt]!);
+        await sleep(RETRY_DELAYS_MS[attempt] ?? 0);
       }
     }
   };

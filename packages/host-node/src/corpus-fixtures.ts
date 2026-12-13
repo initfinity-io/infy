@@ -65,7 +65,7 @@ const fixtures = (speed: number): { [name: string]: Run } => ({
     const failAfter = typeof c.config.failAfter === 'number' ? c.config.failAfter : undefined;
     for (let n = 0; n < items.length; n++) {
       if (failAfter !== undefined && n >= failAfter) throw new NodeError('node-error', 'stream failed');
-      await c.emit({ out: items[n]! });
+      await c.emit({ out: items[n] ?? null });
     }
     if (failAfter !== undefined && failAfter <= items.length) throw new NodeError('node-error', 'stream failed');
     if (c.config.hold) await never(c.signal);

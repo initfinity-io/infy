@@ -4,6 +4,7 @@
 import { CLI_VERSION } from './commands/version.js';
 import type { AnyCommand, CommandContext } from './define.js';
 import { CliError } from './errors.js';
+import { defined } from './invariant.js';
 import { capResult, truncationNote } from './mcp-cap.js';
 import type { Registry } from './registry.js';
 import { rootedFs } from './rooted-fs.js';
@@ -139,7 +140,13 @@ export function mcpTools(
       (c) =>
         !CLOUD_COMMANDS.has(c.path.join(' ')) || (scopes !== undefined && c.scopes.every((s) => scopes.includes(s))),
     )
-    .map((command) => ({ command, tool: tools.find((t) => t.name === command.path.join('_'))! }));
+    .map((command) => ({
+      command,
+      tool: defined(
+        tools.find((t) => t.name === command.path.join('_')),
+        `the tool for ${command.path.join(' ')}`,
+      ),
+    }));
 }
 
 /** What a tool shows a model: untrusted-field notes, the scopes it needs, and for cloud tools no way to name another server. */

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { type Credential, defineNode, field, type Json, NodeError, port } from '@initfinity/node-api';
 import { decodeBytes, encodeBytes } from './bytes.js';
+import { hostFn, present } from './host.js';
 
 type Bytes = Uint8Array<ArrayBuffer>;
 const subtle = (): SubtleCrypto => globalThis.crypto.subtle;
@@ -26,7 +28,7 @@ async function jwtKey(
       : named && typeof named === 'object' && '$credential' in named
         ? (named as Credential)
         : undefined;
-  const text = handle ? await ctx.reveal!(handle) : typeof wired === 'string' ? wired : '';
+  const text = handle ? await hostFn(ctx, 'reveal')(handle) : typeof wired === 'string' ? wired : '';
   if (!text.trim()) throw new NodeError('no-key', 'No key was provided. Choose a credential for the key.');
   return text.trim();
 }
@@ -45,8 +47,12 @@ function readToken(token: unknown): {
     .split('.');
   if (parts.length !== 3) throw new NodeError('bad-token', 'This is not a JWT: expected three parts.');
   try {
-    const header = parseJson(decodeBytes(parts[0]!, 'base64url', 'header')) as { [k: string]: unknown };
-    const payload = parseJson(decodeBytes(parts[1]!, 'base64url', 'payload')) as { [k: string]: unknown };
+    const header = parseJson(decodeBytes(present(parts[0], 'JWT header'), 'base64url', 'header')) as {
+      [k: string]: unknown;
+    };
+    const payload = parseJson(decodeBytes(present(parts[1], 'JWT payload'), 'base64url', 'payload')) as {
+      [k: string]: unknown;
+    };
     if (!header || typeof header !== 'object' || !payload || typeof payload !== 'object') throw new Error('shape');
     return { parts, header, payload };
   } catch {
@@ -140,7 +146,7 @@ export const jwtVerify = defineNode({
       ok = await subtle().verify(
         'HMAC',
         k,
-        decodeBytes(t.parts[2]!, 'base64url', 'signature') as Bytes,
+        decodeBytes(present(t.parts[2], 'JWT signature'), 'base64url', 'signature') as Bytes,
         utf8(`${t.parts[0]}.${t.parts[1]}`),
       );
     } catch {
@@ -201,7 +207,7 @@ export const validate = defineNode({
                   : fmt === 'date'
                     ? !Number.isNaN(new Date(str).getTime())
                     : value !== undefined && value !== null && str.trim() !== '';
-    return { valid: ok, invalid: !ok, message: ok ? '' : bad[fmt]! };
+    return { valid: ok, invalid: !ok, message: ok ? '' : (bad[fmt] ?? '') };
   },
 });
 

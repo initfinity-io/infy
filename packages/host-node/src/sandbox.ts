@@ -63,7 +63,7 @@ export class Sandbox {
         if (!job) return;
         if (m.t === 'rpc') {
           Promise.resolve()
-            .then(() => job.hostCall(m.name!, m.args!))
+            .then(() => job.hostCall(m.name ?? '', m.args ?? []))
             .then(
               (value) => w.postMessage({ t: 'reply', rid: m.rid, ok: true, value }),
               (e: unknown) =>
@@ -77,8 +77,8 @@ export class Sandbox {
             );
         } else if (m.t === 'done') {
           this.finish(m.id);
-          if (m.ok) job.resolve(m.outcome!);
-          else job.reject(fail(m.slug ?? 'node-error', m.message ?? ''));
+          if (m.ok && m.outcome) job.resolve(m.outcome);
+          else job.reject(fail(m.slug ?? 'node-error', m.message ?? 'The sandbox returned no outcome.'));
         }
       },
     );

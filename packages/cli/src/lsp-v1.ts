@@ -3,6 +3,7 @@
 import { parseFlowFdl } from '@initfinity/fdl';
 import type { Registry } from '@initfinity/runtime';
 import { HEADER, lines, scan } from './fdl-scan.js';
+import { group } from './invariant.js';
 import { type Def, md, type Port, type Position, type Range, type V1Language, word } from './lsp-v1-shared.js';
 import { codeActions, definition, diagnose, formatting, graph, idAt, references, symbols } from './lsp-v1-tools.js';
 import { planFlowV1 } from './plan-v1.js';
@@ -64,8 +65,8 @@ export async function createV1Language(): Promise<V1Language> {
         insertTextFormat: 2,
         insertText: `\${1:${t
           .split('.')
-          .pop()!
-          .replace(/[^A-Za-z0-9_]/g, '_')}}(${t})`,
+          .pop()
+          ?.replace(/[^A-Za-z0-9_]/g, '_')}}(${t})`,
       }));
       items.push({
         label: 'edge',
@@ -86,7 +87,7 @@ export async function createV1Language(): Promise<V1Language> {
     }
     const typeCtx = /^\s*[A-Za-z0-9_-]+\(([A-Za-z0-9_.-]*)$/.exec(before);
     if (typeCtx) {
-      const from = pos.character - typeCtx[1]!.length;
+      const from = pos.character - group(typeCtx, 1).length;
       return {
         isIncomplete: false,
         items: types.map((t) => ({
@@ -98,13 +99,13 @@ export async function createV1Language(): Promise<V1Language> {
     }
     const header = HEADER.exec(full);
     if (header && before.length > header[0].length) {
-      const def = defOf(header[3]!, cfg.get(header[2]!));
+      const def = defOf(group(header, 3), cfg.get(group(header, 2)));
       if (!def) return null;
       const valueCtx = /\s([A-Za-z0-9_$-]+)=([^\s"`]*)$/.exec(before);
       if (valueCtx) {
-        const f = def.config[valueCtx[1]!];
+        const f = def.config[group(valueCtx, 1)];
         const values = f?.kind === 'select' ? [...(f.options ?? [])] : f?.kind === 'boolean' ? ['true', 'false'] : [];
-        const from = pos.character - valueCtx[2]!.length;
+        const from = pos.character - group(valueCtx, 2).length;
         return {
           isIncomplete: false,
           items: values.map((v) => ({
@@ -120,7 +121,7 @@ export async function createV1Language(): Promise<V1Language> {
       const keyCtx = /\s([A-Za-z0-9_$-]*)$/.exec(before);
       if (keyCtx) {
         const set = new Set([...full.matchAll(/\s([A-Za-z0-9_$-]+)=/g)].map((m) => m[1]));
-        const from = pos.character - keyCtx[1]!.length;
+        const from = pos.character - group(keyCtx, 1).length;
         return {
           isIncomplete: false,
           items: Object.entries(def.config)
@@ -141,7 +142,7 @@ export async function createV1Language(): Promise<V1Language> {
       const def = node ? defOf(node.type, cfg.get(node.id)) : undefined;
       if (!def) return null;
       const right = before.slice(0, portCtx.index).includes('->');
-      const from = pos.character - portCtx[2]!.length;
+      const from = pos.character - group(portCtx, 2).length;
       return {
         isIncomplete: false,
         items: ports(def, right ? 'inputs' : 'outputs').map((p) => ({
@@ -168,22 +169,22 @@ export async function createV1Language(): Promise<V1Language> {
     };
     const header = HEADER.exec(line);
     if (header) {
-      const typeStart = header[1]!.length + header[2]!.length + 1;
-      const d = defOf(header[3]!, cfg.get(header[2]!));
-      const inType = pos.character >= typeStart && pos.character <= typeStart + header[3]!.length;
-      if (inType || w.start === header[1]!.length)
+      const typeStart = group(header, 1).length + group(header, 2).length + 1;
+      const d = defOf(group(header, 3), cfg.get(group(header, 2)));
+      const inType = pos.character >= typeStart && pos.character <= typeStart + group(header, 3).length;
+      if (inType || w.start === group(header, 1).length)
         return {
           contents: d
-            ? typeDoc(header[3]!, d)
+            ? typeDoc(group(header, 3), d)
             : md([
-                header[3]!.startsWith('app.')
+                group(header, 3).startsWith('app.')
                   ? `\`${header[3]}\` is available in the Initfinity app.`
                   : `Unknown node type \`${header[3]}\`.`,
               ]),
           range,
         };
-      if (line[w.end] === '=' && d?.config[w.word]) {
-        const f = d.config[w.word]!;
+      const f = line[w.end] === '=' ? d?.config[w.word] : undefined;
+      if (f) {
         return {
           contents: md([
             `\`${w.word}\` - ${f.kind}${f.optional ? ', optional' : ''}`,
@@ -198,11 +199,12 @@ export async function createV1Language(): Promise<V1Language> {
     if (line[w.start - 1] === '.') {
       const owner = word(line, w.start - 2);
       const found = owner && nodeDef(owner.word);
-      const p = found?.d && ({ ...found.d.inputs, ...found.d.outputs } as Record<string, Port>)[w.word];
-      return p
+      const fd = found ? found.d : undefined;
+      const p = fd && ({ ...fd.inputs, ...fd.outputs } as Record<string, Port>)[w.word];
+      return fd && p
         ? {
             contents: md([
-              `Port \`${w.word}\` - ${found!.d!.outputs[w.word] ? 'output' : 'input'}, ${p.kind}${p.optional ? ', optional' : ''}`,
+              `Port \`${w.word}\` - ${fd.outputs[w.word] ? 'output' : 'input'}, ${p.kind}${p.optional ? ', optional' : ''}`,
               p.description ?? '',
             ]),
             range,

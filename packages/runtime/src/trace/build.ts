@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Json } from '../events/index.js';
+import { lookup } from '../invariant.js';
 import { nodeAt, type Plan } from '../plan/index.js';
 import { byteLength, preview } from './preview.js';
 import type { LogLine, TraceRecord, TraceStatus } from './types.js';
@@ -36,7 +37,7 @@ export function parseActivation(id: string): { node: string; wave: number; itera
   return { node, wave: Number(wave), iteration: iter.map(Number), ...(cut < 0 ? {} : { parent: id.slice(0, cut) }) };
 }
 
-const ownLeaf = (id: string): boolean => !id.split('/').pop()!.startsWith('__');
+const ownLeaf = (id: string): boolean => !(id.split('/').pop() ?? '').startsWith('__');
 
 /** One record per activation, derived from the driver's event log. Pure: same log, same trace. */
 export function buildTrace(plan: Plan, events: readonly LoggedEvent[], opts: TraceOptions = {}): TraceRecord[] {
@@ -50,7 +51,7 @@ export function buildTrace(plan: Plan, events: readonly LoggedEvent[], opts: Tra
       const p = parseActivation(id);
       const path = id
         .split('/')
-        .map((s) => s.split('@')[0]!)
+        .map((s) => s.split('@')[0] ?? s)
         .join('/');
       const found = nodeAt(plan, path);
       const node = found?.node;
@@ -89,7 +90,7 @@ export function buildTrace(plan: Plan, events: readonly LoggedEvent[], opts: Tra
     switch (e.type) {
       case 'NodeStarted': {
         attempts.set(id, (attempts.get(id) ?? 0) + 1);
-        r.attempts = attempts.get(id)!;
+        r.attempts = lookup(attempts, id);
         break;
       }
       case 'NodeCompleted':

@@ -69,14 +69,17 @@ export async function pinTools(
   // No prototype, so a server or tool named `__proto__` is an ordinary key.
   const pins: { [server: string]: { [tool: string]: string } } = Object.create(null);
   for (const d of plan.declaration.mcp) {
-    const client = await connect(plan.mcpServers![d.server]!, d.server);
+    const spec = plan.mcpServers?.[d.server];
+    if (!spec) throw new McpError('mcp-server-not-found', `The plan declares no server ${d.server}.`);
+    const client = await connect(spec, d.server);
     try {
       const listed = await client.listTools();
-      pins[d.server] = Object.create(null) as { [tool: string]: string };
+      const serverPins: { [tool: string]: string } = Object.create(null);
+      pins[d.server] = serverPins;
       for (const { name } of d.tools) {
         const t = listed.find((x) => x.name === name);
         if (!t) throw new McpError('mcp-tool-not-found', `The server ${d.server} has no tool ${name}.`);
-        pins[d.server]![name] = schemaHash(t);
+        serverPins[name] = schemaHash(t);
       }
     } finally {
       await client.close?.();
@@ -92,6 +95,9 @@ export function pinnedDeclaration(
 ): Plan['declaration']['mcp'] {
   return plan.declaration.mcp.map((d) => ({
     ...d,
-    tools: d.tools.map((t) => ({ ...t, ...(pins[d.server]?.[t.name] ? { schemaHash: pins[d.server]![t.name] } : {}) })),
+    tools: d.tools.map((t) => {
+      const schemaHash = pins[d.server]?.[t.name];
+      return { ...t, ...(schemaHash ? { schemaHash } : {}) };
+    }),
   }));
 }

@@ -41,6 +41,7 @@ class Suspend extends Error {
 
 /** Builds the Host the driver runs against, and the HostInfo the compiler checks plans with. */
 export function createHost(o: HostCoreOptions): NodeHost {
+  const hostFs = o.fs;
   const access = createAccess(o.permissions);
   const transport = o.transport;
   const impls = o.nodes;
@@ -301,26 +302,26 @@ export function createHost(o: HostCoreOptions): NodeHost {
             },
           }
         : {}),
-      ...(needs.has('fs') && o.fs
+      ...(needs.has('fs') && hostFs
         ? {
             fs: {
               readText: async (p) => {
                 access.fs(p, 'read');
-                return o.fs!.readText(p);
+                return hostFs.readText(p);
               },
               writeText: async (p, d) => {
                 access.fs(p, 'write');
-                await o.fs!.writeText(p, d);
+                await hostFs.writeText(p, d);
               },
               list: async (p) => {
                 access.fs(p, 'read');
-                if (!o.fs!.list) throw new CapError('permission-denied', 'This host cannot list files.');
-                return o.fs!.list(p);
+                if (!hostFs.list) throw new CapError('permission-denied', 'This host cannot list files.');
+                return hostFs.list(p);
               },
               remove: async (p) => {
                 access.fs(p, 'write');
-                if (!o.fs!.remove) throw new CapError('permission-denied', 'This host cannot delete files.');
-                await o.fs!.remove(p);
+                if (!hostFs.remove) throw new CapError('permission-denied', 'This host cannot delete files.');
+                await hostFs.remove(p);
               },
             },
           }

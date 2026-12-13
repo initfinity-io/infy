@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Command, ErrorInfo, RunEvent } from '../events/index.js';
+import { at, defined, field, lookup } from '../invariant.js';
 import type { Plan } from '../plan/index.js';
 import { cacheKey, isRetryable, NEVER_RETRIED_TYPES, retryDelay } from '../plan/index.js';
 import { readiness } from './ready.js';
@@ -66,7 +67,7 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
           open(
             cx,
             id,
-            topo.nodes.get(id)!.chain.map(() => 0),
+            lookup(topo.nodes, id).chain.map(() => 0),
           );
       return;
     case 'NodeFailed':
@@ -141,7 +142,7 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
       const act = state.acts[ev.activation];
       if (act?.status === 'suspended') {
         if (state.status === 'suspended') state.status = 'running';
-        const wired = cx.topo.nodes.get(act.node)!.outEdges.some((i) => cx.topo.edges[i]!.fromPort === 'timeout');
+        const wired = lookup(cx.topo.nodes, act.node).outEdges.some((i) => at(cx.topo.edges, i).fromPort === 'timeout');
         if (act.onTimeout && wired) settle(cx, act, 'completed', act.onTimeout);
         else
           settle(cx, act, 'failed', undefined, errorOf('approval-timeout', 'No answer arrived before the deadline.'));
@@ -180,7 +181,7 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
 
 /** Sleeps an activation before its next attempt when the policy allows one. */
 function retryLater(cx: Ctx, act: Act, error: ErrorInfo, commands: Command[]): boolean {
-  const node = cx.topo.nodes.get(act.node)!.plan;
+  const node = lookup(cx.topo.nodes, act.node).plan;
   const policy = node.retry;
   const attempt = act.attempt ?? 1;
   if (!policy || NEVER_RETRIED_TYPES.includes(node.type) || attempt > policy.max || !isRetryable(policy, error))
@@ -196,7 +197,7 @@ function retryLater(cx: Ctx, act: Act, error: ErrorInfo, commands: Command[]): b
 const order =
   (cx: Ctx) =>
   (a: Act, b: Act): number =>
-    cx.topo.nodes.get(a.node)!.rank - cx.topo.nodes.get(b.node)!.rank ||
+    lookup(cx.topo.nodes, a.node).rank - lookup(cx.topo.nodes, b.node).rank ||
     (a.node < b.node ? -1 : a.node > b.node ? 1 : 0) ||
     a.wave - b.wave ||
     compare(a.iteration, b.iteration);
@@ -208,7 +209,7 @@ function takeDirty(state: RunState): Act[] {
     delete state.dirty[node];
     const live = (state.pendingBy[node] ?? []).filter((id) => state.acts[id]?.status === 'pending');
     state.pendingBy[node] = [...new Set(live)];
-    for (const id of state.pendingBy[node]!) out.push(state.acts[id]!);
+    for (const id of field(state.pendingBy, node)) out.push(field(state.acts, id));
   }
   return out;
 }
@@ -236,9 +237,9 @@ function advance(cx: Ctx, commands: Command[]): void {
         queued = true;
         state.dirty[act.node] = true;
       } else {
-        const plan = cx.topo.nodes.get(act.node)!.plan;
+        const plan = lookup(cx.topo.nodes, act.node).plan;
         if (plan.sinks && r.taint && !act.cleared) {
-          gate(cx, act, plan.sinks[0]!, r.taint);
+          gate(cx, act, at(plan.sinks, 0), r.taint);
           changed = true;
           continue;
         }
@@ -327,11 +328,11 @@ function finish(
 function admit(cx: Ctx, commands: Command[]): boolean {
   let any = false;
   for (const stream of Object.keys(cx.state.emitQueue).sort()) {
-    const q = cx.state.emitQueue[stream]!;
+    const q = field(cx.state.emitQueue, stream);
     const act = Object.values(cx.state.acts).find((a) => a.node === stream && a.status === 'running');
-    const max = Number(cx.topo.nodes.get(stream)!.plan.config.maxConcurrentWaves ?? cx.state.limits.concurrentWaves);
+    const max = Number(lookup(cx.topo.nodes, stream).plan.config.maxConcurrentWaves ?? cx.state.limits.concurrentWaves);
     while (act && q.length > 0 && activeWaves(cx, stream) < max) {
-      const wave = admitEmit(cx, act, q.shift()!.outputs);
+      const wave = admitEmit(cx, act, defined(q.shift(), 'q entry').outputs);
       commands.push({ type: 'Admit', activation: act.id, wave });
       any = true;
     }
@@ -341,7 +342,7 @@ function admit(cx: Ctx, commands: Command[]): boolean {
 
 /** Outputs carry the labels of the inputs plus the effects performed, unless the node sanitizes. */
 function taintOf(cx: Ctx, act: Act, effects: string[] = []): Taint | undefined {
-  if (cx.topo.nodes.get(act.node)!.plan.node.sanitize) return undefined;
+  if (lookup(cx.topo.nodes, act.node).plan.node.sanitize) return undefined;
   const labels = [...new Set([...(act.inTaint?.labels ?? []), ...effects])].sort();
   return labels.length === 0 ? undefined : { labels, path: [...(act.inTaint?.path ?? []), act.node] };
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+// Indexes into fixed-size numeric tables inside bounded loops, so the non-null assertions are safe; biome.json allows them here.
 import { NodeError } from '@initfinity/node-api';
 
 export type Encoding = 'hex' | 'base64' | 'base64url';

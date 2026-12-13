@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { type Credential, defineNode, field, type Json, NodeError, port } from '@initfinity/node-api';
+import { hostFn } from './host.js';
 
 export const http = defineNode({
   type: 'http',
@@ -64,7 +66,10 @@ export const approve = defineNode({
   },
   run: ({ in: v }, ctx) => {
     const sec = ctx.config.timeoutSec;
-    return ctx.suspend!({
+    return hostFn(
+      ctx,
+      'suspend',
+    )({
       kind: 'approve',
       data: { title: String(ctx.config.title), ...(ctx.config.body ? { body: String(ctx.config.body) } : {}) },
       ...(typeof sec === 'number' ? { timeout: { ms: sec * 1000, outputs: { timeout: (v ?? null) as Json } } } : {}),
@@ -85,7 +90,10 @@ export const ask = defineNode({
     default: field.json({ optional: true }),
   },
   run: ({ message }, ctx) =>
-    ctx.suspend!({
+    hostFn(
+      ctx,
+      'suspend',
+    )({
       kind: 'ask',
       // A wired `message` replaces the configured title (text, or the first usable field of an object).
       data: {
@@ -156,6 +164,6 @@ export const choose = defineNode({
       defaultIndex = i >= 0 ? i : 0;
     }
     const title = questionText(message ?? ctx.config.message ?? 'Choose an option:') || 'Choose an option:';
-    return ctx.suspend!({ kind: 'ask', data: { title, options: items, defaultIndex } }) as never;
+    return hostFn(ctx, 'suspend')({ kind: 'ask', data: { title, options: items, defaultIndex } }) as never;
   },
 });

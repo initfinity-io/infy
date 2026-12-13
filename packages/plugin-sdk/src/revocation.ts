@@ -36,7 +36,8 @@ export function isValidRange(range: string): boolean {
 export function versionInRange(version: string, range: string): boolean {
   if (range === '*') return true;
   if (!isValidRange(range)) return false;
-  const m = /^(<=|<)?(.+)$/.exec(range)!;
+  const m = /^(<=|<)?(.+)$/.exec(range);
+  if (!m) return false;
   const c = compareVersions(version, m[2] ?? '');
   if (c === null) return false;
   if (m[1] === '<') return c < 0;

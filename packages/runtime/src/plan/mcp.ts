@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { type Diagnostic, type Flow, parsePortRef } from '@initfinity/flow-schema';
+import { defined } from '../invariant.js';
 import type { Resolved } from './resolve.js';
 import type { Declaration, HostInfo } from './types.js';
 
@@ -97,7 +99,7 @@ export function checkMcp(
   const mcp = [...tools]
     .sort(([x], [y]) => x.localeCompare(y))
     .map(([server, names]) => {
-      const spec = flow.mcpServers![server]!;
+      const spec = defined(flow.mcpServers?.[server], `MCP server ${server}`);
       const endpoint = spec.transport === 'http' ? spec.url : `stdio:${[spec.command, ...(spec.args ?? [])].join(' ')}`;
       return { server, endpoint, tools: [...names].sort().map((name) => ({ name })) };
     });

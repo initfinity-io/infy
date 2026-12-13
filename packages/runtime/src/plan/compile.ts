@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import { type Diagnostic, type Flow, type FlowNode, parsePortRef, validateFlow } from '@initfinity/flow-schema';
+import { defined, lookup } from '../invariant.js';
 import { cachePolicy, checkCache } from './cache.js';
 import { hashJson } from './canonical.js';
 import { declare } from './declaration.js';
@@ -88,14 +89,14 @@ export function compile(input: unknown, registryIn: Registry, host: HostInfo, de
 
   const nodes: PlanNode[] = flow.nodes
     .map((node) => {
-      const r = resolved.get(node.id)!;
+      const r = lookup(resolved, node.id);
       return {
         id: node.id,
         type: node.type,
         version: r.version,
         typeHash: r.type.hash,
         config: r.config,
-        rank: analysis.rank.get(node.id)!,
+        rank: lookup(analysis.rank, node.id),
         node: withHosts(node, needsOf(r).hosts),
         inputs: r.inputs,
         outputs: r.outputs,
@@ -109,8 +110,8 @@ export function compile(input: unknown, registryIn: Registry, host: HostInfo, de
     .sort((a, b) => a.rank - b.rank);
   const edges: PlanEdge[] = flow.edges.map((e, index) => ({
     index,
-    from: parsePortRef(e.from)!,
-    to: parsePortRef(e.to)!,
+    from: defined(parsePortRef(e.from), `edge ${index} source`),
+    to: defined(parsePortRef(e.to), `edge ${index} target`),
     kind: e.kind ?? 'data',
   }));
   const host_ = { executors: Object.fromEntries([...resolved].map(([id, r]) => [id, r.executor])) };

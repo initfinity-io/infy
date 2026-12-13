@@ -40,7 +40,7 @@ const crcTable = (() => {
 /** CRC-32 (the zlib and PNG polynomial) of the bytes. */
 export function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
-  for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]!) & 0xff]! ^ (c >>> 8);
+  for (let i = 0; i < bytes.length; i++) c = (crcTable[(c ^ (bytes[i] ?? 0)) & 0xff] ?? 0) ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
@@ -108,7 +108,7 @@ function encodeValue(v: unknown): Uint8Array {
 
 function compareBytes(a: Uint8Array, b: Uint8Array): number {
   const n = Math.min(a.length, b.length);
-  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return a[i]! - b[i]!;
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return (a[i] ?? 0) - (b[i] ?? 0);
   return a.length - b.length;
 }
 
@@ -148,7 +148,7 @@ export interface FlowFlobInfo {
 function header(buf: Uint8Array): FlowFlobInfo {
   if (buf.byteLength < 5 || FLOB_MAGIC.some((b, i) => buf[i] !== b))
     throw new FlobError('bad-magic', 'Not a .flob file (bad magic bytes)');
-  const version = buf[4]!;
+  const version = buf[4] ?? 0;
   if (version === 0 || version === 2)
     throw new FlobError(
       'legacy-version',
@@ -161,7 +161,7 @@ function header(buf: Uint8Array): FlowFlobInfo {
     );
   if (buf.byteLength < FLOB_FLOW_HEADER_LENGTH) throw new FlobError('bad-header', 'The .flob header is truncated');
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-  const flags = buf[5]!;
+  const flags = buf[5] ?? 0;
   if (flags !== 0)
     throw new FlobError(
       'bad-header',

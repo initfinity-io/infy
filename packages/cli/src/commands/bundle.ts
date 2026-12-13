@@ -43,6 +43,6 @@ export default defineCommand({
   },
   render: (d) =>
     d.ok
-      ? msg('bundle.written', { file: d.file!, hash: d.hash! })
+      ? msg('bundle.written', { file: d.file ?? '', hash: d.hash ?? '' })
       : d.diagnostics.map((x) => `${x.code} ${x.message}`).join('\n'),
 });

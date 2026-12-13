@@ -45,7 +45,8 @@ export async function main(): Promise<string[]> {
     ],
     edges: [{ from: 'a.out', to: 'b.in' }],
   };
-  const plan = compile(flow, registry, info).plan!;
+  const { plan } = compile(flow, registry, info);
+  if (!plan) throw new Error('the flow did not compile');
   const result = await startRun(plan, host).done;
   if (result.state.outputs['b.out'] !== 'HELLO') throw new Error('unexpected output');
   return calls;

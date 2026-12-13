@@ -3,6 +3,7 @@
 import type { Diagnostic, Flow, JsonValue } from '@initfinity/flow-schema';
 import { parsePortRef } from '@initfinity/flow-schema';
 import type { PortType } from '@initfinity/node-api';
+import { lookup } from '../invariant.js';
 import type { Resolved } from './resolve.js';
 import type { CompileResult, Declaration, HostInfo, Plan, Registry, ResolvedType } from './types.js';
 
@@ -65,10 +66,11 @@ export function withBoundary(registry: Registry, host: HostInfo, callee: Callee)
         ? { outputs: portsOf(Object.keys(callee.inputs ?? {})) }
         : { inputs: portsOf(Object.keys(callee.outputs ?? {})) },
   });
+  const keys = registry.keys;
   return {
     resolve: (type) =>
       type === '$input' ? internal(type, 'in') : type === '$output' ? internal(type, 'out') : registry.resolve(type),
-    ...(registry.keys ? { keys: () => registry.keys!() } : {}),
+    ...(keys ? { keys: () => keys.call(registry) } : {}),
   };
 }
 
@@ -104,7 +106,7 @@ export function compileChildren(
           message: `Subflow node ${node.id} cannot set ${key}; set it on the nodes inside the callee.`,
         });
     }
-    const config = resolved.get(node.id)!.config;
+    const config = lookup(resolved, node.id).config;
     const callee = config.flow as Callee | undefined;
     if (config.ref === 'self' || depth + 1 > MAX_SUBFLOW_DEPTH) {
       diagnostics.push({
@@ -135,8 +137,9 @@ export function compileChildren(
       return;
     }
     if (!callee?.nodes || !callee.edges) return;
+    const calleeEdges = callee.edges;
     const wired = (names: string[], pick: 'from' | 'to', prefix: string): string[] =>
-      names.filter((n) => !callee.edges!.some((e) => parsePortRef(e[pick]) && e[pick] === `${prefix}.${n}`));
+      names.filter((n) => !calleeEdges.some((e) => parsePortRef(e[pick]) && e[pick] === `${prefix}.${n}`));
     const unfed = wired(Object.keys(callee.inputs ?? {}), 'from', '$input');
     const unproduced = wired(Object.keys(callee.outputs ?? {}), 'to', '$output');
     for (const n of unfed)

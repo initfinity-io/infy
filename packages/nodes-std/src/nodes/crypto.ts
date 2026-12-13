@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { type Credential, defineNode, field, NodeError, port } from '@initfinity/node-api';
 import { decodeBytes, ENCODINGS, encodeBytes, messageText } from './bytes.js';
+import { hostFn } from './host.js';
 
 const subtle = (): SubtleCrypto => globalThis.crypto.subtle;
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -21,7 +23,7 @@ async function keyText(
       : named && typeof named === 'object' && '$credential' in named
         ? (named as Credential)
         : undefined;
-  const text = handle ? await ctx.reveal!(handle) : typeof wired === 'string' ? wired : '';
+  const text = handle ? await hostFn(ctx, 'reveal')(handle) : typeof wired === 'string' ? wired : '';
   if (!text.trim()) throw new NodeError('no-key', 'No key was provided. Choose a credential for the key.');
   return text.trim();
 }

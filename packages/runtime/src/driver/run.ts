@@ -3,6 +3,7 @@
 
 import { checkApproval } from '../caps/index.js';
 import type { Command, Json, RunEvent } from '../events/index.js';
+import { at, defined } from '../invariant.js';
 import { hashJson, INPUT_NODE, nodeAt, nodePathOf, type Plan } from '../plan/index.js';
 import { findAct, fold, initState, inputsOf, type RunState, reinvoke, SLUG_CODES, step } from '../scheduler/index.js';
 import type { BlobRef } from '../state/index.js';
@@ -38,7 +39,7 @@ export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHand
   const countRefs = (ev: RunEvent): void => {
     if (ev.type === 'NodePreview' || ev.type === 'NodeProgress' || ev.type === 'LogWritten' || ev.type === 'RunStarted')
       return;
-    for (const m of JSON.stringify(ev).matchAll(BLOB)) refs.set(m[1]!, (refs.get(m[1]!) ?? 0) + 1);
+    for (const m of JSON.stringify(ev).matchAll(BLOB)) refs.set(at(m, 1), (refs.get(at(m, 1)) ?? 0) + 1);
   };
   log.forEach(countRefs);
   /** An evicted preview is freed unless a logged output, state value or effect references it, or another kept preview is the same blob. */
@@ -56,7 +57,7 @@ export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHand
   const seed =
     opts.seed ??
     (started?.type === 'RunStarted' ? started.seed : undefined) ??
-    globalThis.crypto.getRandomValues(new Uint32Array(1))[0]!;
+    defined(globalThis.crypto.getRandomValues(new Uint32Array(1))[0], 'random seed');
   const random = seeded(seed);
   /** Non-blob output bytes completed activations hold; rebuilt from the log on resume. */
   let held = log.reduce((n, e) => (e.type === 'NodeCompleted' ? n + jsonBytes(e.outputs) : n), 0);
@@ -100,7 +101,7 @@ export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHand
     busy = true;
     try {
       while (pending.length > 0) {
-        const e = pending.shift()!;
+        const e = defined(pending.shift(), 'pending entry');
         append(e);
         const r = step(plan, state, e, { consume: true, ...(opts.injectFault ? { fault: opts.injectFault } : {}) });
         state = r.state;

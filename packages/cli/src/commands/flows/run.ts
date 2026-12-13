@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import path from 'node:path';
 import { z } from 'zod/v4';
 import { apiRequest, resolveApiUrl, resolveCredential } from '../../api.js';
 import { defineCommand } from '../../define.js';
 import { CliError } from '../../errors.js';
+import { defined } from '../../invariant.js';
 import {
   apiUrlInput,
   type execution,
@@ -157,7 +159,7 @@ export const flowsRun = defineCommand({
         `note: inline run of ${input.file}; it uses your real hosted credentials, makes real outbound calls and counts against your run allowance. Nothing was saved to your flows; the run record is kept until ${r.data.expiresAt.slice(0, 16).replace('T', ' ')} UTC (read it with \`initfinity flows runs ${id}\`).`,
       );
     } else {
-      ({ id } = await resolveRef(ctx, apiUrl, input.flow!));
+      ({ id } = await resolveRef(ctx, apiUrl, defined(input.flow, 'the flow argument')));
       const r = await apiRequest(ctx, apiUrl, 'post', '/flows/{id}/run', {
         params: { path: { id } },
         body: {

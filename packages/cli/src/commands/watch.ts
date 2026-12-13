@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import path from 'node:path';
 import { z } from 'zod/v4';
 import { findConfig } from '../config.js';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
+import { defined } from '../invariant.js';
 
 const IGNORED = /(?:^|[\\/])(?:node_modules|\.git)(?:[\\/]|$)/;
 
@@ -76,7 +78,7 @@ export default defineCommand({
       clearTimeout(timer);
       timer = setTimeout(() => wake?.(), input.debounce);
     };
-    const stops = dirs.map((d) => ctx.fs.watch!(d, onChange));
+    const stops = dirs.map((d) => defined(ctx.fs.watch, 'file watching').call(ctx.fs, d, onChange));
     const onAbort = () => wake?.();
     ctx.signal?.addEventListener('abort', onAbort);
 

@@ -81,7 +81,7 @@ export async function planFlowV1(
     );
   }
   const groups: string[][] = [];
-  for (const n of [...plan.nodes].sort((a, b) => a.rank - b.rank)) (groups[level.get(n.id)!] ??= []).push(n.id);
+  for (const n of [...plan.nodes].sort((a, b) => a.rank - b.rank)) (groups[level.get(n.id) ?? 0] ??= []).push(n.id);
   const fed = new Set(plan.edges.map((e) => `${e.to.node}.${e.to.port}`));
   return {
     ...base,

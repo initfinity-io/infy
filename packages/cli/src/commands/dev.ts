@@ -204,7 +204,7 @@ export default defineCommand({
         diagnostics = [
           { severity: 'error', code: 'load', message: e instanceof Error ? e.message : String(e), line: 1, column: 1 },
         ];
-        write(`dev: ${diagnostics[0]!.message}`);
+        write(`dev: ${e instanceof Error ? e.message : String(e)}`);
       }
     };
     await reload();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+import { defined, group } from '../invariant.js';
 
 const FIELDS: [name: string, min: number, max: number][] = [
   ['minute', 0, 59],
@@ -22,9 +23,11 @@ export interface CronSpec {
 /** Parses a 5-field expression: `*`, numbers, lists, ranges and steps. Throws a readable message on bad input. */
 export function parseCron(expression: string): CronSpec {
   const parts = expression.trim().split(/\s+/);
-  if (parts.length !== 5) throw new Error('A cron expression has 5 fields');
+  const [minuteField, hourField, dayField, monthField, weekdayField] = parts;
+  if (parts.length !== 5 || !minuteField || !hourField || !dayField || !monthField || !weekdayField)
+    throw new Error('A cron expression has 5 fields');
   const sets = parts.map((part, i) => {
-    const [name, min, max] = FIELDS[i]!;
+    const [name, min, max] = defined(FIELDS[i], `cron field ${i}`);
     const out = new Set<number>();
     for (const item of part.split(',')) {
       const m = /^(\*|\d+(?:-\d+)?)(?:\/(\d+))?$/.exec(item);
@@ -33,8 +36,9 @@ export function parseCron(expression: string): CronSpec {
       if (step < 1) throw new Error(`Bad step in ${name} field "${part}"`);
       let lo = min;
       let hi = max;
-      if (m[1] !== '*') {
-        const [a, b] = m[1]!.split('-').map(Number) as [number, number | undefined];
+      const range = group(m, 1);
+      if (range !== '*') {
+        const [a = lo, b] = range.split('-').map(Number);
         lo = a;
         hi = b ?? (m[2] === undefined ? a : max);
       }
@@ -44,13 +48,13 @@ export function parseCron(expression: string): CronSpec {
     return out;
   });
   return {
-    minute: sets[0]!,
-    hour: sets[1]!,
-    day: sets[2]!,
-    month: sets[3]!,
-    weekday: sets[4]!,
-    dayAny: parts[2]!.startsWith('*'),
-    weekdayAny: parts[4]!.startsWith('*'),
+    minute: defined(sets[0], 'minute set'),
+    hour: defined(sets[1], 'hour set'),
+    day: defined(sets[2], 'day set'),
+    month: defined(sets[3], 'month set'),
+    weekday: defined(sets[4], 'weekday set'),
+    dayAny: dayField.startsWith('*'),
+    weekdayAny: weekdayField.startsWith('*'),
   };
 }
 
@@ -75,7 +79,7 @@ const partsIn = (zone: string) => {
       day: Number(p.day),
       hour: Number(p.hour),
       minute: Number(p.minute),
-      weekday: WEEKDAYS[p.weekday!]!,
+      weekday: WEEKDAYS[p.weekday ?? ''] ?? 0,
     };
   };
 };
