@@ -34,6 +34,9 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/testing",
     "LICENSE",
     "NOTICE",
     "CHANGELOG.md"
@@ -46,7 +49,7 @@
   },
   "sideEffects": false,
   "scripts": {
-    "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist",
+    "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json",
     "test": "vitest run --passWithNoTests",
     "check-types": "tsc --noEmit",
     "test:coverage": "vitest run --coverage --passWithNoTests"
