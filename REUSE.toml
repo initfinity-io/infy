@@ -1,0 +1,42 @@
+version = 1
+SPDX-PackageName = "infy"
+SPDX-PackageSupplier = "Magos Holdings, LLC"
+SPDX-PackageDownloadLocation = "https://github.com/initfinity-io/infy"
+
+# A file's own SPDX header always wins ("closest"); the annotations below cover the files that cannot carry one
+# (JSON, lock files, data) and every file without a header. The last matching annotation applies.
+
+# Everything is Apache-2.0 unless a later rule says otherwise.
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright (c) 2026 Magos Holdings, LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
+# The runtime packages are source-available under the Functional Source License, which converts to Apache-2.0.
+[[annotations]]
+path = ["packages/runtime/**", "packages/nodes-std/**", "packages/host-node/**", "packages/toolchain/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright (c) 2026 Magos Holdings, LLC"
+SPDX-License-Identifier = "FSL-1.1-ALv2"
+
+# The generated catalog data has its own license (see packages/catalog/DATA-LICENSE).
+[[annotations]]
+path = "packages/catalog/data/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright (c) 2026 Magos Holdings, LLC"
+SPDX-License-Identifier = "LicenseRef-Initfinity-Catalog-Data"
+
+# The Code of Conduct is adapted from the Contributor Covenant 2.1, which is CC BY 4.0.
+[[annotations]]
+path = "CODE_OF_CONDUCT.md"
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright (c) 2026 Magos Holdings, LLC"
+SPDX-License-Identifier = "Apache-2.0 AND CC-BY-4.0"
+
+# A copy of the license file of Bun, whose binaries the standalone builds embed.
+[[annotations]]
+path = "scripts/release/third-party/bun-1.4.4.md"
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright (c) the Bun contributors"
+SPDX-License-Identifier = "MIT"
