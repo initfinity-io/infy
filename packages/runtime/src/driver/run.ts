@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 
 import { checkApproval } from '../caps/index.js';
-import type { Command, ErrorInfo, Json, RunEvent } from '../events/index.js';
+import type { Command, Json, RunEvent } from '../events/index.js';
 import { hashJson, INPUT_NODE, nodeAt, nodePathOf, type Plan } from '../plan/index.js';
 import { findAct, fold, initState, inputsOf, type RunState, reinvoke, SLUG_CODES, step } from '../scheduler/index.js';
 import type { BlobRef } from '../state/index.js';
@@ -11,42 +11,9 @@ import { buildTrace } from '../trace/index.js';
 import { jsonBytes, normalizeOutputs } from './boundary.js';
 import { createEffects, Divergence, labelsOf, type Recorded, seeded } from './effects.js';
 import { createProgress } from './progress.js';
+import { err, type Live, promptOf } from './run-support.js';
 import type { Host, Logged, Outcome, RunHandle, RunOptions, RunResult } from './types.js';
 
-interface Live {
-  abort: AbortController;
-  inputs: { [port: string]: Json | Json[] | undefined };
-  /** Cancel was requested; the result no longer counts. */
-  canceling: boolean;
-  settled: boolean;
-  waiters: Array<() => void>;
-  handlers: Array<{ kind: string; done: Promise<void>; logged: boolean }>;
-  expire?: () => void;
-}
-
-const err = (slug: string, message: string, code = SLUG_CODES[slug] ?? 'IF2001'): ErrorInfo => ({
-  slug,
-  code,
-  message,
-});
-
-/** The prompt a person sees: credential handles and known secret values removed, with a hash of what remains. */
-function promptOf(kind: string, data: Json, secrets: readonly string[]): Json {
-  const clean = (v: Json): Json => {
-    if (typeof v === 'string')
-      return secrets.reduce(
-        (t, x) => (x ? t.split(x).join('[redacted]') : t),
-        v.replace(/\$\{secret:[^}]*\}/g, '[redacted]'),
-      );
-    if (Array.isArray(v)) return v.map(clean);
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x as Json)]));
-    return v;
-  };
-  const body = { kind, ...(clean(data) as { [k: string]: Json }) };
-  return { ...body, promptHash: hashJson(body) };
-}
-
-/** Starts a run: feeds the reducer, executes its Invoke commands on the host, keeps timers and the log. */
 export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHandle {
   const runId = host.runId ?? 'run';
   const clock = host.clock;
