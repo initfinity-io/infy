@@ -18,11 +18,14 @@
     "format:check": "biome format .",
     "check:docs": "node scripts/guards/export-docs.mjs --check",
     "api:check": "node scripts/api-snapshot.mjs --check",
-    "api:update": "node scripts/api-snapshot.mjs"
+    "api:update": "node scripts/api-snapshot.mjs",
+    "coverage": "pnpm -r run test:coverage",
+    "coverage:summary": "node scripts/coverage-summary.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@biomejs/biome": "^2.6.10",
+    "@vitest/coverage-v8": "^5.1.2",
     "publint": "^0.3.25",
     "typescript": "^5.9.3"
   }

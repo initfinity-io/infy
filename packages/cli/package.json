@@ -38,7 +38,8 @@
   "scripts": {
     "build": "node ../../scripts/release/clean.mjs && tsc -p tsconfig.build.json && node ../../scripts/release/strip-comments.mjs dist && node scripts/bundle.mjs && node ../../scripts/release/notices.mjs \"The initfinity command line\"",
     "test": "vitest run",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@initfinity/catalog": "workspace:*",

@@ -8,5 +8,13 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      // Test code, test support that ships in the package, and generated files are not what the tests are about.
+      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts', 'src/testing/**', 'src/schema.ts'],
+      reporter: ['text-summary', 'json-summary'],
+      reportsDirectory: 'coverage',
+    },
   },
 });
