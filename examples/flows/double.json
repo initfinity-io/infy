@@ -16,8 +16,12 @@
       "type": "std.code",
       "version": 1,
       "config": {
-        "inputs": ["n:number"],
-        "outputs": ["result:number"],
+        "inputs": [
+          "n:number"
+        ],
+        "outputs": [
+          "result:number"
+        ],
         "source": "return { result: inputs.n * 2 };"
       }
     }
