@@ -30,6 +30,10 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: pnpm lint && pnpm format:check && pnpm check:docs && pnpm api:check
       - run: pnpm test
+      # Runs the tests again with coverage on, fails below each package's floor, and posts the table to the job summary.
+      - name: Coverage
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: pnpm coverage && pnpm --silent coverage:summary >> "$GITHUB_STEP_SUMMARY"
       - run: pnpm guard:public
       # Lints the packed libraries and the npm package: broken exports, missing files, wrong type resolution.
       - name: Check the packed packages

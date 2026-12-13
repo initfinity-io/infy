@@ -56,7 +56,8 @@
     "test": "vitest run --passWithNoTests",
     "check-types": "tsc --noEmit",
     "bench": "node bench/bench.mjs",
-    "bench:check": "node bench/bench.mjs --check"
+    "bench:check": "node bench/bench.mjs --check",
+    "test:coverage": "vitest run --coverage --passWithNoTests"
   },
   "dependencies": {
     "@initfinity/flow-schema": "workspace:*",
