@@ -4,6 +4,9 @@ import { appendFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises
 import { join } from 'node:path';
 import type { Logged } from '@initfinity/runtime';
 
+const isLogged = (v: unknown): v is Logged =>
+  typeof v === 'object' && v !== null && 'type' in v && typeof v.type === 'string';
+
 /** One JSONL event log per run, so `--resume` can fold it back. */
 export interface RunStore {
   append(runId: string, ev: Logged): Promise<void>;
@@ -42,7 +45,9 @@ export function fileRunStore(dir: string): FileRunStore {
       const out: Logged[] = [];
       for (const [i, l] of lines.entries()) {
         try {
-          out.push(JSON.parse(l) as Logged);
+          const entry: unknown = JSON.parse(l);
+          if (!isLogged(entry)) throw new SyntaxError('not a log entry');
+          out.push(entry);
         } catch (e) {
           if (i === lines.length - 1) break;
           throw e;

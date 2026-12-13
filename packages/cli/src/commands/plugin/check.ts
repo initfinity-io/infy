@@ -53,7 +53,8 @@ export default defineCommand({
     if (await ctx.fs.exists(manifestPath)) {
       let probe: Record<string, unknown> | undefined;
       try {
-        probe = JSON.parse(await ctx.fs.readText(manifestPath)) as Record<string, unknown>;
+        const parsed = z.record(z.string(), z.unknown()).safeParse(JSON.parse(await ctx.fs.readText(manifestPath)));
+        if (parsed.success) probe = parsed.data;
       } catch {
         /* reported below */
       }

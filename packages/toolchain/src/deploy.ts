@@ -61,6 +61,13 @@ export async function deploy(o: {
   return o.target.receive(files);
 }
 
+const isBundle = (v: unknown): v is Bundle =>
+  typeof v === 'object' &&
+  v !== null &&
+  'packs' in v &&
+  Array.isArray(v.packs) &&
+  v.packs.every((p: unknown) => typeof p === 'object' && p !== null && 'hash' in p && typeof p.hash === 'string');
+
 /**
  * The hosted side's checks as open code, with an in-memory approval step. `countersign` computes the signature a
  * pack hash must carry; the real service supplies its own.
@@ -80,7 +87,17 @@ export function verifierTarget(o: {
           accepted: false,
           diagnostics: [err('IF5301', 'bundle-hash-mismatch', 'The upload has no bundle.json.')],
         };
-      const bundle = JSON.parse(raw) as Bundle;
+      let bundle: Bundle;
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        if (!isBundle(parsed)) throw new Error('not a bundle');
+        bundle = parsed;
+      } catch {
+        return {
+          accepted: false,
+          diagnostics: [err('IF5301', 'bundle-hash-mismatch', 'bundle.json is not a bundle.')],
+        };
+      }
       const bytes: Record<string, Uint8Array> = {};
       for (const p of bundle.packs) {
         const b = upload.get(`packs/${p.hash.replace(':', '-')}`);

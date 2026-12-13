@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
 import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import { z } from 'zod/v4';
 import type { FileSystem } from './fs.js';
 
 /**
@@ -15,6 +17,8 @@ import type { FileSystem } from './fs.js';
  *
  * The secret never appears on a command line: both keychain tools receive it on stdin.
  */
+
+const storedCredentialSchema = z.object({ token: z.string(), expiresAt: z.string(), scopes: z.array(z.string()) });
 
 export interface StoredCredential {
   token: string;
@@ -147,12 +151,11 @@ export function createCredentialStore(options: StoreOptions): CredentialStore {
   const readFile = async (): Promise<Record<string, StoredCredential>> => {
     if (!(await options.fs.exists(file))) return {};
     try {
-      const v = JSON.parse(await options.fs.readText(file)) as Record<string, unknown>;
+      const v = z.record(z.string(), z.unknown()).parse(JSON.parse(await options.fs.readText(file)));
       const out: Record<string, StoredCredential> = {};
       for (const [k, raw] of Object.entries(v)) {
-        const c = raw as Partial<StoredCredential>;
-        if (typeof c?.token === 'string' && typeof c.expiresAt === 'string' && Array.isArray(c.scopes))
-          out[k] = c as StoredCredential;
+        const c = storedCredentialSchema.safeParse(raw);
+        if (c.success) out[k] = c.data;
       }
       return out;
     } catch {
