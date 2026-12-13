@@ -26,8 +26,14 @@ export default defineCommand({
     { cmd: 'initfinity agent install --target cursor', why: 'Add the Cursor rule (.cursor/rules/initfinity.mdc)' },
   ],
   input: z.object({
-    target: z.enum(TARGETS).optional().meta({ description: 'Which files to write (default: "agent.targets" in initfinity.json, else auto)' }),
-    update: z.boolean().default(false).meta({ description: 'Overwrite generated files (skill, references, Cursor rule) when they differ' }),
+    target: z
+      .enum(TARGETS)
+      .optional()
+      .meta({ description: 'Which files to write (default: "agent.targets" in initfinity.json, else auto)' }),
+    update: z
+      .boolean()
+      .default(false)
+      .meta({ description: 'Overwrite generated files (skill, references, Cursor rule) when they differ' }),
     'dry-run': z.boolean().default(false).meta({ description: 'Show the content, write nothing' }),
   }),
   output: z.object({ files: z.array(fileResult), dryRun: z.boolean() }),
@@ -59,7 +65,11 @@ export default defineCommand({
       const merged = mergeSection(await read(rel), agentsSection());
       if (merged.state === 'unchanged') return void files.push({ path: rel, status: 'unchanged' });
       if (!dry) await ctx.fs.writeFile(abs(rel), merged.text);
-      files.push({ path: rel, status: merged.state === 'created' ? 'created' : 'updated', ...(dry ? { preview: merged.text } : {}) });
+      files.push({
+        path: rel,
+        status: merged.state === 'created' ? 'created' : 'updated',
+        ...(dry ? { preview: merged.text } : {}),
+      });
     };
     /** A file that is entirely generated: written when new, rewritten only on request. */
     const owned = async (rel: string, next: string) => {
@@ -77,11 +87,18 @@ export default defineCommand({
     if (want.has('agents')) await section('AGENTS.md');
     if (want.has('claude')) {
       await owned('.claude/skills/initfinity/SKILL.md', skillMd(cmds));
-      for (const r of skillReferences(buildDocs(ctx))) await owned(`.claude/skills/initfinity/references/${r.file}`, r.content);
+      for (const r of skillReferences(buildDocs(ctx)))
+        await owned(`.claude/skills/initfinity/references/${r.file}`, r.content);
     }
     if (want.has('cursor')) await owned('.cursor/rules/initfinity.mdc', cursorRule());
     if (want.has('copilot')) await section('.github/copilot-instructions.md');
     return { files, dryRun: dry };
   },
-  render: (d) => d.files.map((f) => `${f.status.padEnd(9)} ${f.path}${f.status === 'differs' ? '  (re-run with --update to overwrite)' : ''}`).join('\n'),
+  render: (d) =>
+    d.files
+      .map(
+        (f) =>
+          `${f.status.padEnd(9)} ${f.path}${f.status === 'differs' ? '  (re-run with --update to overwrite)' : ''}`,
+      )
+      .join('\n'),
 });

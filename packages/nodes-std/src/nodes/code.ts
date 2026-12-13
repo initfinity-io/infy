@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
-import { defineNode, field, port, NodeError, type PortType } from '@initfinity/node-api';
+import { defineNode, field, NodeError, type PortType, port } from '@initfinity/node-api';
 
 /** Manifest of `std.code`. It never runs inline: the host runs `CODE_SOURCE` in the QuickJS sandbox. */
 export const codeNode = defineNode({
-  type: 'code', version: 1, inputs: { in: port.any({ optional: true }) }, outputs: { out: port.any() },
-  config: { source: field.string({ default: 'return inputs.in;' }), inputs: field.json({ optional: true }), outputs: field.json({ optional: true }) },
-  run: () => { throw new NodeError('executor-unavailable', 'std.code runs in the sandbox only.'); },
+  type: 'code',
+  version: 1,
+  inputs: { in: port.any({ optional: true }) },
+  outputs: { out: port.any() },
+  config: {
+    source: field.string({ default: 'return inputs.in;' }),
+    inputs: field.json({ optional: true }),
+    outputs: field.json({ optional: true }),
+  },
+  run: () => {
+    throw new NodeError('executor-unavailable', 'std.code runs in the sandbox only.');
+  },
 });
 
 const NAME = /^[A-Za-z][A-Za-z0-9_]{0,15}$/;
@@ -21,7 +30,15 @@ export function declaredPorts(value: unknown): Array<{ name: string; kind: Kind 
   for (const entry of value) {
     if (typeof entry !== 'string') return undefined;
     const [name = '', kind = 'any', ...rest] = entry.split(':');
-    if (rest.length > 0 || !NAME.test(name) || name === 'in' || name === 'out' || seen.has(name) || !(KINDS as readonly string[]).includes(kind)) return undefined;
+    if (
+      rest.length > 0 ||
+      !NAME.test(name) ||
+      name === 'in' ||
+      name === 'out' ||
+      seen.has(name) ||
+      !(KINDS as readonly string[]).includes(kind)
+    )
+      return undefined;
     seen.add(name);
     out.push({ name, kind: kind as Kind });
   }
@@ -33,10 +50,14 @@ export function declaredNames(value: unknown): string[] | undefined {
   return declaredPorts(value)?.map((p) => p.name);
 }
 
-const typed = (kind: Kind, optional: boolean): PortType => (kind === 'array' ? port.array(port.any(), optional ? { optional } : {}) : port[kind](optional ? { optional } : {}));
+const typed = (kind: Kind, optional: boolean): PortType =>
+  kind === 'array' ? port.array(port.any(), optional ? { optional } : {}) : port[kind](optional ? { optional } : {});
 
 /** Ports that depend on config: declared inputs replace `in`, declared outputs replace `out`. An entry may carry a type, as `count:number`. */
-export function codePorts(config: { [key: string]: unknown }): { inputs?: { [name: string]: PortType }; outputs?: { [name: string]: PortType } } {
+export function codePorts(config: { [key: string]: unknown }): {
+  inputs?: { [name: string]: PortType };
+  outputs?: { [name: string]: PortType };
+} {
   const ins = declaredPorts(config.inputs);
   const outs = declaredPorts(config.outputs);
   return {

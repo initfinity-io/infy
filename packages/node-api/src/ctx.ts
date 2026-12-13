@@ -77,7 +77,12 @@ export interface Ctx<Config = Record<string, Json | Credential>> {
   secrets?: { get(reference: string): Promise<Credential> };
   /** `needs: ['secrets:raw']` only, and only for first-party nodes. The text of a credential: use it for the one operation that needs it (a signature, a cipher key), never return it or log it. It is not recorded, and the host removes it from the trace and prompts. */
   reveal?(credential: Credential): Promise<string>;
-  fs?: { readText(path: string): Promise<string>; writeText(path: string, data: string): Promise<void>; /** Names in a directory. */ list(path: string): Promise<string[]>; /** Deletes a file. */ remove(path: string): Promise<void> };
+  fs?: {
+    readText(path: string): Promise<string>;
+    writeText(path: string, data: string): Promise<void> /** Names in a directory. */;
+    list(path: string): Promise<string[]> /** Deletes a file. */;
+    remove(path: string): Promise<void>;
+  };
   blob?: BlobApi;
   /** Streams: opens a new wave. Resolves when the wave is admitted. */
   emit?(outputs: Record<string, Json | Blob>): Promise<void>;

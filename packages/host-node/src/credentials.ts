@@ -12,6 +12,10 @@ const envName = (name: string): string => `INFY_CRED_${name.toUpperCase().replac
 export function envCredentials(env: { [k: string]: string | undefined } = process.env): CredentialStore {
   return {
     resolve: (name) => env[envName(name)],
-    hosts: (name) => env[`${envName(name)}_HOSTS`]?.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
+    hosts: (name) =>
+      env[`${envName(name)}_HOSTS`]
+        ?.split(',')
+        .map((h) => h.trim().toLowerCase())
+        .filter(Boolean),
   };
 }

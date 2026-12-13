@@ -38,9 +38,18 @@ export const PRIVATE_SHIPPED = ['cli', 'vscode'];
 /** Shapes that must never appear in a published file: local paths, keys, connection strings. */
 export const LEAK_PATTERNS = [
   // Placeholder users (/home/me, /home/runner, ...) are fine in fixtures; a real account name is not.
-  { name: 'local home path', re: /(?:\/home\/|\/Users\/)(?!(?:me|u|user|you|name|example|runner|app|dev|test|alice|bob)\/)[A-Za-z0-9._-]+\/|[A-Z]:\\Users\\(?!(?:me|user|runner)\\)/ },
-  { name: 'private key block', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----|untrusted comment: minisign encrypted secret [k]ey/ },
-  { name: 'cloud or API secret', re: /AKIA[0-9A-Z]{16}|sk_live_[A-Za-z0-9]{10,}|rk_live_[A-Za-z0-9]{10,}|sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|whsec_[A-Za-z0-9]{10,}|xox[abp]-\\d{8,}-\\d{8,}-[A-Za-z0-9]{10,}/ },
+  {
+    name: 'local home path',
+    re: /(?:\/home\/|\/Users\/)(?!(?:me|u|user|you|name|example|runner|app|dev|test|alice|bob)\/)[A-Za-z0-9._-]+\/|[A-Z]:\\Users\\(?!(?:me|user|runner)\\)/,
+  },
+  {
+    name: 'private key block',
+    re: /-----BEGIN [A-Z ]*PRIVATE KEY-----|untrusted comment: minisign encrypted secret [k]ey/,
+  },
+  {
+    name: 'cloud or API secret',
+    re: /AKIA[0-9A-Z]{16}|sk_live_[A-Za-z0-9]{10,}|rk_live_[A-Za-z0-9]{10,}|sk-ant-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|whsec_[A-Za-z0-9]{10,}|xox[abp]-\\d{8,}-\\d{8,}-[A-Za-z0-9]{10,}/,
+  },
   { name: 'database or cache URL', re: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/[^\s'"`]+/ },
   ...(LOCAL?.LEAK_PATTERNS ?? []),
 ];
@@ -90,13 +99,15 @@ function allDeps(pkg) {
 const NOTHING = /(?!)/;
 /** Workspace packages that are not published and must never be mentioned by one that is. */
 export const closedPackages = (rootDir = root) => LOCAL?.closedPackages(rootDir, [...APACHE_DIRS, ...FSL_DIRS]) ?? [];
-export const closedPattern = (rootDir = root) => LOCAL?.closedPattern(rootDir, [...APACHE_DIRS, ...FSL_DIRS]) ?? NOTHING;
+export const closedPattern = (rootDir = root) =>
+  LOCAL?.closedPattern(rootDir, [...APACHE_DIRS, ...FSL_DIRS]) ?? NOTHING;
 
 /** Problems in the content of one published file. `relPath` is used for the exceptions and in messages. */
 export function scanText(text, relPath, { closed = closedPattern(), localMarkers = true } = {}) {
   const body = applyAllowances(text, relPath);
   const problems = [];
-  for (const { name, re } of localMarkers ? (LOCAL?.FORBIDDEN_CONTENT ?? []) : []) if (re.test(body)) problems.push(`${relPath} contains "${name}"`);
+  for (const { name, re } of localMarkers ? (LOCAL?.FORBIDDEN_CONTENT ?? []) : [])
+    if (re.test(body)) problems.push(`${relPath} contains "${name}"`);
   const named = closed.exec(body);
   if (named) problems.push(`${relPath} names the closed package ${named[0]}`);
   const leak = findLeak(body);
@@ -122,7 +133,11 @@ export function scanDirectory(dir, { label = path.basename(dir), rootDir = root 
   const problems = [];
   for (const file of allFiles(dir)) {
     if (file.endsWith('.wasm')) continue;
-    problems.push(...scanText(readFileSync(file, 'utf8'), `${label}/${path.relative(dir, file).split(path.sep).join('/')}`, { closed }));
+    problems.push(
+      ...scanText(readFileSync(file, 'utf8'), `${label}/${path.relative(dir, file).split(path.sep).join('/')}`, {
+        closed,
+      }),
+    );
   }
   return problems;
 }
@@ -180,9 +195,11 @@ export function checkDependencyGraph({ rootDir = root, packages = SHIPPED_PACKAG
   return problems;
 }
 
-const isShippedDir = (rootDir, dir) => [...APACHE_DIRS, ...FSL_DIRS].some((d) => path.join(rootDir, 'packages', d) === dir);
+const isShippedDir = (rootDir, dir) =>
+  [...APACHE_DIRS, ...FSL_DIRS].some((d) => path.join(rootDir, 'packages', d) === dir);
 
-const namesOf = (rootDir, dirs) => new Set(dirs.map((p) => readJson(path.join(rootDir, 'packages', p, 'package.json')).name));
+const namesOf = (rootDir, dirs) =>
+  new Set(dirs.map((p) => readJson(path.join(rootDir, 'packages', p, 'package.json')).name));
 
 /**
  * Apache packages depend only on Apache packages, except the CLI, which also embeds the FSL ones. FSL packages may
@@ -197,7 +214,11 @@ export function checkPublicOnlyWorkspaceDeps({ rootDir = root, packages = PUBLIC
     const fslAllowed = fslNames.has(name) || name === '@initfinity/cli';
     for (const dep of allDeps(index.get(name)?.pkg ?? {})) {
       if (!index.has(dep) || apacheNames.has(dep) || (fslAllowed && fslNames.has(dep))) continue;
-      problems.push(fslNames.has(dep) ? `${name} depends on the FSL package ${dep}` : `${name} depends on the non-public workspace package ${dep}`);
+      problems.push(
+        fslNames.has(dep)
+          ? `${name} depends on the FSL package ${dep}`
+          : `${name} depends on the non-public workspace package ${dep}`,
+      );
     }
   }
   return problems;
@@ -210,9 +231,17 @@ export function checkWorkspacePrivacy({ rootDir = root, packages = SHIPPED_PACKA
   const problems = [];
   for (const [name, { dir, pkg }] of index) {
     if (publicNames.has(name)) continue;
-    if (pkg.private !== true) problems.push(`${name} (${path.relative(rootDir, dir)}) is not "private": true, so it could be published by accident`);
+    if (pkg.private !== true)
+      problems.push(
+        `${name} (${path.relative(rootDir, dir)}) is not "private": true, so it could be published by accident`,
+      );
   }
-  if (rootPackage && existsSync(path.join(rootDir, 'package.json')) && readJson(path.join(rootDir, 'package.json')).private !== true) problems.push('the workspace root is not "private": true');
+  if (
+    rootPackage &&
+    existsSync(path.join(rootDir, 'package.json')) &&
+    readJson(path.join(rootDir, 'package.json')).private !== true
+  )
+    problems.push('the workspace root is not "private": true');
   return problems;
 }
 
@@ -220,17 +249,23 @@ export function checkWorkspacePrivacy({ rootDir = root, packages = SHIPPED_PACKA
  * Libraries published to npm must be publishable and point at their folder in the public repository (provenance
  * requires it). The CLI and the editor extension ship in other forms, so their workspace packages stay private.
  */
-export function checkPublishMetadata({ rootDir = root, packages = SHIPPED_PACKAGES, privateShipped = PRIVATE_SHIPPED } = {}) {
+export function checkPublishMetadata({
+  rootDir = root,
+  packages = SHIPPED_PACKAGES,
+  privateShipped = PRIVATE_SHIPPED,
+} = {}) {
   const problems = [];
   for (const folder of packages) {
     const pkg = readJson(path.join(rootDir, 'packages', folder, 'package.json'));
     if (privateShipped.includes(folder)) {
-      if (pkg.private !== true) problems.push(`${pkg.name}: must stay "private": true; it is not published from its workspace folder`);
+      if (pkg.private !== true)
+        problems.push(`${pkg.name}: must stay "private": true; it is not published from its workspace folder`);
       continue;
     }
     if (pkg.private) problems.push(`${pkg.name}: is "private", so it cannot be published`);
     if (pkg.publishConfig?.access !== 'public') problems.push(`${pkg.name}: publishConfig.access is not "public"`);
-    if (pkg.repository?.url !== PUBLIC_REPOSITORY || pkg.repository?.directory !== `packages/${folder}`) problems.push(`${pkg.name}: repository does not point at packages/${folder} in the public repository`);
+    if (pkg.repository?.url !== PUBLIC_REPOSITORY || pkg.repository?.directory !== `packages/${folder}`)
+      problems.push(`${pkg.name}: repository does not point at packages/${folder} in the public repository`);
   }
   return problems;
 }
@@ -252,15 +287,18 @@ export function checkLicensing({ rootDir = root, packages = PUBLIC_PACKAGES, fsl
     if (pkg.license !== want.id) problems.push(`${pkg.name}: license is "${pkg.license}", expected ${want.id}`);
     for (const f of ['LICENSE', 'NOTICE']) {
       if (!existsSync(path.join(dir, f))) problems.push(`${pkg.name}: missing ${f}`);
-      else if (!(pkg.files ?? []).includes(f)) problems.push(`${pkg.name}: ${f} is not in "files", so it would not ship`);
+      else if (!(pkg.files ?? []).includes(f))
+        problems.push(`${pkg.name}: ${f} is not in "files", so it would not ship`);
     }
     // The catalog's generated data has its own license, which must ship with it.
     if (name === 'catalog') {
       if (!existsSync(path.join(dir, 'DATA-LICENSE'))) problems.push(`${pkg.name}: missing DATA-LICENSE`);
-      else if (!(pkg.files ?? []).includes('DATA-LICENSE')) problems.push(`${pkg.name}: DATA-LICENSE is not in "files", so it would not ship`);
+      else if (!(pkg.files ?? []).includes('DATA-LICENSE'))
+        problems.push(`${pkg.name}: DATA-LICENSE is not in "files", so it would not ship`);
     }
     const lic = path.join(dir, 'LICENSE');
-    if (existsSync(lic) && !want.text.test(readFileSync(lic, 'utf8'))) problems.push(`${pkg.name}: LICENSE is not ${want.id}`);
+    if (existsSync(lic) && !want.text.test(readFileSync(lic, 'utf8')))
+      problems.push(`${pkg.name}: LICENSE is not ${want.id}`);
   }
   return problems;
 }
@@ -297,7 +335,8 @@ export function checkSources({ rootDir = root, packages = SHIPPED_PACKAGES } = {
           problems.push(`${rel} imports ${spec}`);
         } else if (spec.startsWith('.')) {
           const target = path.resolve(path.dirname(file), spec);
-          if (path.relative(pkgDir, target).startsWith('..')) problems.push(`${rel} imports ${spec}, which leaves the package`);
+          if (path.relative(pkgDir, target).startsWith('..'))
+            problems.push(`${rel} imports ${spec}, which leaves the package`);
         }
       }
       if (!path.relative(pkgDir, file).startsWith(`src${path.sep}`)) continue;
@@ -313,7 +352,12 @@ export function checkSources({ rootDir = root, packages = SHIPPED_PACKAGES } = {
 /** Builds the packages and everything they depend on, in dependency order. */
 function buildPackages(rootDir, packages) {
   const filters = [...namesOf(rootDir, packages)].flatMap((n) => ['--filter', `${n}...`]);
-  execFileSync('pnpm', [...filters, 'run', 'build'], { cwd: rootDir, shell: SHELL, stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 64 * 1024 * 1024 });
+  execFileSync('pnpm', [...filters, 'run', 'build'], {
+    cwd: rootDir,
+    shell: SHELL,
+    stdio: ['ignore', 'pipe', 'inherit'],
+    maxBuffer: 64 * 1024 * 1024,
+  });
 }
 
 /** Packs each shipped package (after building) and inspects the file list and the file contents. */
@@ -323,22 +367,38 @@ export function checkTarballs({ build = true, rootDir = root, packages = SHIPPED
   if (build) buildPackages(rootDir, packages);
   // Vendored third-party license texts ship with the binaries, so they are scanned like any published file.
   const thirdParty = path.join(rootDir, 'scripts/release/third-party');
-  if (existsSync(thirdParty)) problems.push(...scanDirectory(thirdParty, { label: 'scripts/release/third-party', rootDir }));
+  if (existsSync(thirdParty))
+    problems.push(...scanDirectory(thirdParty, { label: 'scripts/release/third-party', rootDir }));
   for (const name of packages) {
     const pkgDir = path.join(rootDir, 'packages', name);
     const pkg = readJson(path.join(pkgDir, 'package.json'));
-    const raw = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: pkgDir, shell: SHELL, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }).toString();
+    const raw = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+      cwd: pkgDir,
+      shell: SHELL,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      maxBuffer: 64 * 1024 * 1024,
+    }).toString();
     const [report] = JSON.parse(raw);
     for (const f of report.files) {
       if (/(^|\/)(src|node_modules)\//.test(f.path) || /\.test\./.test(f.path) || /\.map$/.test(f.path)) {
         problems.push(`${pkg.name}: unexpected file in tarball: ${f.path}`);
       }
-      if (/(^|\/)(testing|fixtures?|__mocks__)(\.|\/)/.test(f.path) || /(^|\/)\.env/.test(f.path) || /\.(pem|key|p12|pfx)$/.test(f.path)) {
+      if (
+        /(^|\/)(testing|fixtures?|__mocks__)(\.|\/)/.test(f.path) ||
+        /(^|\/)\.env/.test(f.path) ||
+        /\.(pem|key|p12|pfx)$/.test(f.path)
+      ) {
         problems.push(`${pkg.name}: test helper or secret-looking file in tarball: ${f.path}`);
       }
       // `tsc` never cleans dist, so the output of a deleted or moved source file would still be packed.
       const built = /^dist\/(?!bundle\/)(.+?)(?:\.d\.ts|\.js)$/.exec(f.path);
-      if (built && existsSync(path.join(pkgDir, 'src')) && !['.ts', '.tsx', '.mts', '.d.ts', '.js', '.mjs'].some((ext) => existsSync(path.join(pkgDir, 'src', built[1] + ext)))) {
+      if (
+        built &&
+        existsSync(path.join(pkgDir, 'src')) &&
+        !['.ts', '.tsx', '.mts', '.d.ts', '.js', '.mjs'].some((ext) =>
+          existsSync(path.join(pkgDir, 'src', built[1] + ext)),
+        )
+      ) {
         problems.push(`${pkg.name}: ${f.path} has no source file (stale build output)`);
       }
       const full = path.join(pkgDir, f.path);
@@ -354,7 +414,14 @@ export function checkTarballs({ build = true, rootDir = root, packages = SHIPPED
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const tarball = process.argv.includes('--tarball');
   const bin = process.argv.indexOf('--binaries');
-  const problems = [...checkLicensing(), ...checkDependencyGraph(), ...checkPublicOnlyWorkspaceDeps(), ...checkWorkspacePrivacy(), ...checkPublishMetadata(), ...checkSources()];
+  const problems = [
+    ...checkLicensing(),
+    ...checkDependencyGraph(),
+    ...checkPublicOnlyWorkspaceDeps(),
+    ...checkWorkspacePrivacy(),
+    ...checkPublishMetadata(),
+    ...checkSources(),
+  ];
   // A stale exception is only knowable after the tarballs were scanned.
   if (tarball) problems.push(...checkTarballs(), ...unusedAllowances());
   if (bin > -1) problems.push(...checkBinaries(path.resolve(process.argv[bin + 1] ?? '')));

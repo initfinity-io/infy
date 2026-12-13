@@ -44,11 +44,15 @@ ${ATTR_END}
 `;
 
 /** Finds the hooks directory, following `.git` files used by worktrees and submodules. */
-export async function findHooksDir(fs: FileSystem, cwd: string): Promise<{ root: string; hooks: string; config: string } | undefined> {
+export async function findHooksDir(
+  fs: FileSystem,
+  cwd: string,
+): Promise<{ root: string; hooks: string; config: string } | undefined> {
   let dir = path.resolve(cwd);
   for (;;) {
     const dotgit = path.join(dir, '.git');
-    if (await fs.isDirectory(dotgit)) return { root: dir, hooks: path.join(dotgit, 'hooks'), config: path.join(dotgit, 'config') };
+    if (await fs.isDirectory(dotgit))
+      return { root: dir, hooks: path.join(dotgit, 'hooks'), config: path.join(dotgit, 'config') };
     if (await fs.exists(dotgit)) {
       const m = /^gitdir:\s*(.+)$/m.exec(await fs.readText(dotgit));
       if (m) {
@@ -95,18 +99,26 @@ export default defineCommand({
 
     const hookExisting = (await ctx.fs.exists(hookFile)) ? await ctx.fs.readText(hookFile) : undefined;
     if (hookExisting !== undefined && !hookExisting.includes(MARK)) {
-      throw new CliError('CONFLICT', `${path.relative(loc.root, hookFile)} already exists and was not installed by initfinity`, {
-        pointer: hookFile,
-        hint: 'Add `initfinity format --check` and `initfinity check` to your existing hook (or hook manager) yourself.',
-      });
+      throw new CliError(
+        'CONFLICT',
+        `${path.relative(loc.root, hookFile)} already exists and was not installed by initfinity`,
+        {
+          pointer: hookFile,
+          hint: 'Add `initfinity format --check` and `initfinity check` to your existing hook (or hook manager) yourself.',
+        },
+      );
     }
     const configExisting = (await ctx.fs.exists(configFile)) ? await ctx.fs.readText(configFile) : undefined;
     const configBlock = new RegExp(`${ATTR_BEGIN}[\\s\\S]*?${ATTR_END}\\n?`);
     if (configExisting !== undefined && /\[merge\s+"initfinity"\]/.test(configExisting.replace(configBlock, ''))) {
-      throw new CliError('CONFLICT', `${path.relative(loc.root, configFile)} already defines a merge driver named "initfinity" that this command did not write`, {
-        pointer: configFile,
-        hint: 'Remove that section, or point it at `initfinity git merge-driver %O %A %B --path %P --marker-size %L`.',
-      });
+      throw new CliError(
+        'CONFLICT',
+        `${path.relative(loc.root, configFile)} already defines a merge driver named "initfinity" that this command did not write`,
+        {
+          pointer: configFile,
+          hint: 'Remove that section, or point it at `initfinity git merge-driver %O %A %B --path %P --marker-size %L`.',
+        },
+      );
     }
     const attrExisting = (await ctx.fs.exists(attrFile)) ? await ctx.fs.readText(attrFile) : undefined;
     const block = new RegExp(`${ATTR_BEGIN}[\\s\\S]*?${ATTR_END}\\n?`);
@@ -127,15 +139,38 @@ export default defineCommand({
     } else {
       hookStatus = hookExisting === undefined ? 'installed' : hookExisting === HOOK ? 'unchanged' : 'updated';
       if (hookStatus !== 'unchanged' && !dry) await ctx.fs.writeFile(hookFile, HOOK, { mode: 0o755 });
-      const next = attrExisting === undefined ? ATTRIBUTES : block.test(attrExisting) ? attrExisting.replace(block, ATTRIBUTES) : attrExisting.replace(/\n*$/, '\n') + ATTRIBUTES;
+      const next =
+        attrExisting === undefined
+          ? ATTRIBUTES
+          : block.test(attrExisting)
+            ? attrExisting.replace(block, ATTRIBUTES)
+            : attrExisting.replace(/\n*$/, '\n') + ATTRIBUTES;
       attributesStatus = attrExisting === undefined ? 'installed' : next === attrExisting ? 'unchanged' : 'updated';
       if (attributesStatus !== 'unchanged' && !dry) await ctx.fs.writeFile(attrFile, next);
       const nextConfig =
-        configExisting === undefined ? CONFIG_BLOCK : configBlock.test(configExisting) ? configExisting.replace(configBlock, CONFIG_BLOCK) : configExisting.replace(/\n*$/, '\n') + CONFIG_BLOCK;
-      configStatus = configExisting === undefined ? 'installed' : nextConfig === configExisting ? 'unchanged' : configBlock.test(configExisting) ? 'updated' : 'installed';
+        configExisting === undefined
+          ? CONFIG_BLOCK
+          : configBlock.test(configExisting)
+            ? configExisting.replace(configBlock, CONFIG_BLOCK)
+            : configExisting.replace(/\n*$/, '\n') + CONFIG_BLOCK;
+      configStatus =
+        configExisting === undefined
+          ? 'installed'
+          : nextConfig === configExisting
+            ? 'unchanged'
+            : configBlock.test(configExisting)
+              ? 'updated'
+              : 'installed';
       if (configStatus !== 'unchanged' && !dry) await ctx.fs.writeFile(configFile, nextConfig);
     }
-    return { hook: path.relative(ctx.cwd, hookFile) || hookFile, hookStatus, attributesStatus, configStatus, dryRun: dry };
+    return {
+      hook: path.relative(ctx.cwd, hookFile) || hookFile,
+      hookStatus,
+      attributesStatus,
+      configStatus,
+      dryRun: dry,
+    };
   },
-  render: (d) => `pre-commit hook: ${d.hookStatus} (${d.hook})\n.gitattributes: ${d.attributesStatus}\n.git/config (merge driver, diff filter): ${d.configStatus}${d.dryRun ? '\n(dry run; nothing written)' : ''}`,
+  render: (d) =>
+    `pre-commit hook: ${d.hookStatus} (${d.hook})\n.gitattributes: ${d.attributesStatus}\n.git/config (merge driver, diff filter): ${d.configStatus}${d.dryRun ? '\n(dry run; nothing written)' : ''}`,
 });

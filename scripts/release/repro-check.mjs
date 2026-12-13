@@ -6,13 +6,26 @@
 //   node scripts/release/repro-check.mjs [package-dir ...]
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const ENGINE = ['flow-schema', 'node-api', 'runtime', 'nodes-std', 'host-node', 'toolchain', 'fdl', 'sdk', 'client', 'catalog', 'plugin-sdk', 'cli'];
+const ENGINE = [
+  'flow-schema',
+  'node-api',
+  'runtime',
+  'nodes-std',
+  'host-node',
+  'toolchain',
+  'fdl',
+  'sdk',
+  'client',
+  'catalog',
+  'plugin-sdk',
+  'cli',
+];
 const dirs = process.argv.slice(2).length ? process.argv.slice(2) : ENGINE.map((n) => path.join('packages', n));
 
 const packOnce = (dir) => {
@@ -23,7 +36,9 @@ const packOnce = (dir) => {
   try {
     execFileSync('pnpm', ['--dir', abs, 'pack', '--pack-destination', out], { stdio: 'ignore' });
     const file = readdirSync(out).find((f) => f.endsWith('.tgz'));
-    return createHash('sha256').update(readFileSync(path.join(out, file))).digest('hex');
+    return createHash('sha256')
+      .update(readFileSync(path.join(out, file)))
+      .digest('hex');
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
@@ -37,4 +52,7 @@ for (const dir of dirs) {
   if (!same) bad++;
   console.log(`${same ? 'same  ' : 'DIFFER'} ${dir} ${a.slice(0, 12)} ${b.slice(0, 12)}`);
 }
-if (bad) { console.error(`${bad} package(s) are not reproducible`); process.exit(1); }
+if (bad) {
+  console.error(`${bad} package(s) are not reproducible`);
+  process.exit(1);
+}

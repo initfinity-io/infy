@@ -6,7 +6,8 @@ import { z } from 'zod/v4';
 export const CATALOG_SCHEMA_VERSION = 1;
 
 /** The license of the catalog data (not of this code). Written into every generated catalog file. */
-export const CATALOG_DATA_LICENSE = 'Initfinity Catalog Data License 1.0, see DATA-LICENSE or https://initfinity.io/terms';
+export const CATALOG_DATA_LICENSE =
+  'Initfinity Catalog Data License 1.0, see DATA-LICENSE or https://initfinity.io/terms';
 
 const optionSchema = z.strictObject({ value: z.string(), label: z.string() });
 

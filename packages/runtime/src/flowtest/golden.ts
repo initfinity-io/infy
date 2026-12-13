@@ -9,7 +9,12 @@ const IGNORED_FIELDS: readonly string[] = ['at', 'by', 'runId', 'seq', 'usage', 
 const strip = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(strip);
   if (v && typeof v === 'object') {
-    return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([k]) => !IGNORED_FIELDS.includes(k)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, strip(x)]));
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>)
+        .filter(([k]) => !IGNORED_FIELDS.includes(k))
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([k, x]) => [k, strip(x)]),
+    );
   }
   return v;
 };
@@ -24,7 +29,11 @@ export function bless(events: readonly Logged[]): string {
   return `${normalizeLog(events).join('\n')}\n`;
 }
 
-export interface GoldenDiff { index: number; expected?: string; actual?: string }
+export interface GoldenDiff {
+  index: number;
+  expected?: string;
+  actual?: string;
+}
 
 /** First line where a run's log differs from a blessed one, or undefined when they match. */
 export function diffGolden(golden: string, events: readonly Logged[]): GoldenDiff | undefined {

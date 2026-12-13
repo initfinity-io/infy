@@ -40,7 +40,12 @@ export const flowJsonSchema = {
           config: obj,
           needs: obj,
           retry,
-          cache: { oneOf: [{ type: 'boolean' }, { type: 'object', properties: { ttlSec: { type: 'integer', minimum: 1 } }, additionalProperties: false }] },
+          cache: {
+            oneOf: [
+              { type: 'boolean' },
+              { type: 'object', properties: { ttlSec: { type: 'integer', minimum: 1 } }, additionalProperties: false },
+            ],
+          },
           timeoutMs: { type: 'integer', minimum: 1 },
           sanitize: { type: 'boolean' },
           executor: { type: 'string' },
@@ -73,8 +78,21 @@ export const flowJsonSchema = {
           kind: { enum: ['manual', 'cron', 'webhook', 'event'] },
           config: obj,
           input: obj,
-          concurrency: { type: 'object', properties: { max: { type: 'integer', minimum: 1 }, overflow: { enum: ['queue', 'drop', 'cancel-oldest'] }, queueDepth: { type: 'integer', minimum: 0 } }, additionalProperties: false },
-          idempotency: { type: 'object', required: ['key'], properties: { key: { type: 'string' }, ttlSec: { type: 'integer', minimum: 1 } }, additionalProperties: false },
+          concurrency: {
+            type: 'object',
+            properties: {
+              max: { type: 'integer', minimum: 1 },
+              overflow: { enum: ['queue', 'drop', 'cancel-oldest'] },
+              queueDepth: { type: 'integer', minimum: 0 },
+            },
+            additionalProperties: false,
+          },
+          idempotency: {
+            type: 'object',
+            required: ['key'],
+            properties: { key: { type: 'string' }, ttlSec: { type: 'integer', minimum: 1 } },
+            additionalProperties: false,
+          },
         },
         additionalProperties: false,
       },
@@ -85,7 +103,12 @@ export const flowJsonSchema = {
     modules: {
       type: 'object',
       propertyNames: { pattern: '^custom\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$' },
-      additionalProperties: { type: 'object', required: ['manifest', 'code'], properties: { manifest: obj, code: { type: 'string', maxLength: 65536 } }, additionalProperties: false },
+      additionalProperties: {
+        type: 'object',
+        required: ['manifest', 'code'],
+        properties: { manifest: obj, code: { type: 'string', maxLength: 65536 } },
+        additionalProperties: false,
+      },
       maxProperties: 32,
     },
     layout: obj,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import { createHash, sign } from 'node:crypto';
-import { mkdtemp, readFile, readdir, rm, writeFile, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -19,15 +19,22 @@ const signer = await vi.hoisted(async () => {
 });
 vi.mock('./release-keys.js', () => ({ RELEASE_PUBLIC_KEYS: [signer.main.pub] }));
 
-import upgrade from './commands/self-update.js';
 import doctor from './commands/doctor.js';
+import upgrade from './commands/self-update.js';
 import { assetName, detectChannel, type InstallInfo } from './install.js';
 import { parsePublicKey, verifyMinisign } from './minisign.js';
-import { DEFAULT_RELEASE_BASE, checkRemoteUrl, downloadVerified, fetchLatestVersion, parseChecksums, replaceBinary } from './release.js';
+import { Registry } from './registry.js';
+import {
+  checkRemoteUrl,
+  DEFAULT_RELEASE_BASE,
+  downloadVerified,
+  fetchLatestVersion,
+  parseChecksums,
+  replaceBinary,
+} from './release.js';
 import { compareVersions } from './semver.js';
 import { testContext } from './testing.js';
 import { CLI_VERSION } from './version.js';
-import { Registry } from './registry.js';
 
 type Key = typeof signer.main;
 
@@ -42,7 +49,8 @@ function minisign(data: Uint8Array, key: Key, comment: string, prehashed = true)
 
 const ASSET = 'initfinity-9.9.9-linux-x64';
 const BINARY = new TextEncoder().encode('#!new-binary');
-const checksumsFor = (bytes: Uint8Array, name = ASSET) => new TextEncoder().encode(`${createHash('sha256').update(bytes).digest('hex')}  ${name}\n`);
+const checksumsFor = (bytes: Uint8Array, name = ASSET) =>
+  new TextEncoder().encode(`${createHash('sha256').update(bytes).digest('hex')}  ${name}\n`);
 
 interface FakeOptions {
   registry?: Record<string, unknown> | 'down' | '404' | '500';
@@ -88,7 +96,14 @@ function release(version = '9.9.9', opts: { bytes?: Uint8Array; key?: Key; comme
   };
 }
 
-const LINUX: InstallInfo = { execPath: '/usr/local/bin/initfinity', moduleUrl: 'file:///$bunfs/root/initfinity', platform: 'linux', arch: 'x64', musl: false, sea: false };
+const LINUX: InstallInfo = {
+  execPath: '/usr/local/bin/initfinity',
+  moduleUrl: 'file:///$bunfs/root/initfinity',
+  platform: 'linux',
+  arch: 'x64',
+  musl: false,
+  sea: false,
+};
 
 describe('release location', () => {
   it('downloads from the public repository', () => {
@@ -113,12 +128,31 @@ describe('compareVersions', () => {
 });
 
 describe('detectChannel and assetName', () => {
-  const info = (over: Partial<InstallInfo>): InstallInfo => ({ ...LINUX, execPath: '/usr/bin/node', moduleUrl: '', ...over });
+  const info = (over: Partial<InstallInfo>): InstallInfo => ({
+    ...LINUX,
+    execPath: '/usr/bin/node',
+    moduleUrl: '',
+    ...over,
+  });
   it('tells the install channels apart', () => {
     expect(detectChannel(info({ moduleUrl: 'file:///usr/lib/node_modules/initfinity/dist/main.js' }), {})).toBe('npm');
-    expect(detectChannel(info({ moduleUrl: 'file:///opt/homebrew/Cellar/initfinity/1.0.0/libexec/lib/node_modules/initfinity/dist/main.js' }), {})).toBe('homebrew');
-    expect(detectChannel(info({ moduleUrl: 'file:///home/me/code/initfinity/packages/cli/dist/main.js' }), {})).toBe('dev');
-    expect(detectChannel(info({ moduleUrl: 'file:///$bunfs/root/initfinity', execPath: '/home/me/.initfinity/bin/initfinity' }), {})).toBe('binary');
+    expect(
+      detectChannel(
+        info({
+          moduleUrl: 'file:///opt/homebrew/Cellar/initfinity/1.0.0/libexec/lib/node_modules/initfinity/dist/main.js',
+        }),
+        {},
+      ),
+    ).toBe('homebrew');
+    expect(detectChannel(info({ moduleUrl: 'file:///home/me/code/initfinity/packages/cli/dist/main.js' }), {})).toBe(
+      'dev',
+    );
+    expect(
+      detectChannel(
+        info({ moduleUrl: 'file:///$bunfs/root/initfinity', execPath: '/home/me/.initfinity/bin/initfinity' }),
+        {},
+      ),
+    ).toBe('binary');
     expect(detectChannel(info({ sea: true, moduleUrl: 'file:///x' }), {})).toBe('binary');
     expect(detectChannel(info({ moduleUrl: '' }), {})).toBe('unknown');
   });
@@ -128,9 +162,15 @@ describe('detectChannel and assetName', () => {
   });
   it('names release assets per platform', () => {
     expect(assetName('1.0.0', { platform: 'linux', arch: 'x64', musl: false })).toBe('initfinity-1.0.0-linux-x64');
-    expect(assetName('1.0.0', { platform: 'linux', arch: 'arm64', musl: true })).toBe('initfinity-1.0.0-linux-arm64-musl');
-    expect(assetName('1.0.0', { platform: 'darwin', arch: 'arm64', musl: false })).toBe('initfinity-1.0.0-darwin-arm64');
-    expect(assetName('1.0.0', { platform: 'win32', arch: 'x64', musl: false })).toBe('initfinity-1.0.0-windows-x64.exe');
+    expect(assetName('1.0.0', { platform: 'linux', arch: 'arm64', musl: true })).toBe(
+      'initfinity-1.0.0-linux-arm64-musl',
+    );
+    expect(assetName('1.0.0', { platform: 'darwin', arch: 'arm64', musl: false })).toBe(
+      'initfinity-1.0.0-darwin-arm64',
+    );
+    expect(assetName('1.0.0', { platform: 'win32', arch: 'x64', musl: false })).toBe(
+      'initfinity-1.0.0-windows-x64.exe',
+    );
     expect(assetName('1.0.0', { platform: 'win32', arch: 'arm64', musl: false })).toBeNull();
     expect(assetName('1.0.0', { platform: 'freebsd', arch: 'x64', musl: false })).toBeNull();
   });
@@ -141,23 +181,38 @@ describe('minisign verification', () => {
   const keys = [parsePublicKey(`untrusted comment: minisign public key\n${signer.main.pub}\n`)];
 
   it('accepts a good signature, prehashed or legacy, and returns the trusted comment', () => {
-    expect(verifyMinisign(data, minisign(data, signer.main, 'initfinity 1.0.0'), keys)).toMatchObject({ ok: true, trustedComment: 'initfinity 1.0.0' });
+    expect(verifyMinisign(data, minisign(data, signer.main, 'initfinity 1.0.0'), keys)).toMatchObject({
+      ok: true,
+      trustedComment: 'initfinity 1.0.0',
+    });
     expect(verifyMinisign(data, minisign(data, signer.main, 'x', false), keys)).toMatchObject({ ok: true });
   });
   it('rejects changed data, a different key, an edited comment and junk', () => {
     const sig = minisign(data, signer.main, 'initfinity 1.0.0');
     expect(verifyMinisign(new TextEncoder().encode('checksumz'), sig, keys)).toMatchObject({ ok: false });
-    expect(verifyMinisign(data, minisign(data, signer.other, 'initfinity 1.0.0'), keys)).toMatchObject({ ok: false, reason: expect.stringContaining('does not trust') });
-    expect(verifyMinisign(data, sig.replace('initfinity 1.0.0', 'initfinity 9.9.9'), keys)).toMatchObject({ ok: false, reason: expect.stringContaining('comment') });
+    expect(verifyMinisign(data, minisign(data, signer.other, 'initfinity 1.0.0'), keys)).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining('does not trust'),
+    });
+    expect(verifyMinisign(data, sig.replace('initfinity 1.0.0', 'initfinity 9.9.9'), keys)).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining('comment'),
+    });
     expect(verifyMinisign(data, 'not a signature', keys)).toMatchObject({ ok: false });
   });
   it('rejects a key id collision with a forged key', () => {
     const forged = { ...signer.other, keyId: signer.main.keyId };
-    expect(verifyMinisign(data, minisign(data, forged, 'c'), keys)).toMatchObject({ ok: false, reason: expect.stringContaining('does not match') });
+    expect(verifyMinisign(data, minisign(data, forged, 'c'), keys)).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining('does not match'),
+    });
   });
   it('parses sha256sum files', () => {
     const h = 'a'.repeat(64);
-    expect([...parseChecksums(`${h}  one\n${h.toUpperCase()} *two\nbad line\n`)]).toEqual([['one', h], ['two', h]]);
+    expect([...parseChecksums(`${h}  one\n${h.toUpperCase()} *two\nbad line\n`)]).toEqual([
+      ['one', h],
+      ['two', h],
+    ]);
   });
 });
 
@@ -168,14 +223,20 @@ describe('fetchLatestVersion', () => {
     expect(await fetchLatestVersion({ fetch: f, channel: 'next' })).toBe('1.3.0-rc.1');
   });
   it('falls back to the package document, and returns null when the package or tag is missing', async () => {
-    expect(await fetchLatestVersion({ fetch: fakeFetch({ tags: '404', registry: { latest: '2.0.0' } }) })).toBe('2.0.0');
+    expect(await fetchLatestVersion({ fetch: fakeFetch({ tags: '404', registry: { latest: '2.0.0' } }) })).toBe(
+      '2.0.0',
+    );
     expect(await fetchLatestVersion({ fetch: fakeFetch({}) })).toBeNull();
     expect(await fetchLatestVersion({ fetch: fakeFetch({ tags: { latest: '1.0.0' } }), channel: 'next' })).toBeNull();
     expect(await fetchLatestVersion({ fetch: fakeFetch({ tags: { latest: 'not-a-version' } }) })).toBeNull();
   });
   it('turns an unreachable or failing registry into NETWORK', async () => {
-    await expect(fetchLatestVersion({ fetch: fakeFetch({ registry: 'down' }) })).rejects.toMatchObject({ code: 'NETWORK' });
-    await expect(fetchLatestVersion({ fetch: fakeFetch({ tags: '404', registry: '500' }) })).rejects.toMatchObject({ code: 'NETWORK' });
+    await expect(fetchLatestVersion({ fetch: fakeFetch({ registry: 'down' }) })).rejects.toMatchObject({
+      code: 'NETWORK',
+    });
+    await expect(fetchLatestVersion({ fetch: fakeFetch({ tags: '404', registry: '500' }) })).rejects.toMatchObject({
+      code: 'NETWORK',
+    });
   });
   it('allows https and loopback http only', () => {
     expect(checkRemoteUrl('https://mirror.example/npm/', '--registry')).toBe('https://mirror.example/npm');
@@ -187,8 +248,17 @@ describe('fetchLatestVersion', () => {
 });
 
 describe('downloadVerified', () => {
-  const run = (files: Record<string, Uint8Array | string>, over: { keys?: string[]; version?: string; asset?: string } = {}) =>
-    downloadVerified({ fetch: fakeFetch({ files }), version: over.version ?? '9.9.9', asset: over.asset ?? ASSET, keys: over.keys ?? [signer.main.pub], releaseBase: 'https://releases.test' });
+  const run = (
+    files: Record<string, Uint8Array | string>,
+    over: { keys?: string[]; version?: string; asset?: string } = {},
+  ) =>
+    downloadVerified({
+      fetch: fakeFetch({ files }),
+      version: over.version ?? '9.9.9',
+      asset: over.asset ?? ASSET,
+      keys: over.keys ?? [signer.main.pub],
+      releaseBase: 'https://releases.test',
+    });
 
   it('returns the bytes of a correctly signed release', async () => {
     expect(await run(release().files)).toEqual(BINARY);
@@ -197,21 +267,37 @@ describe('downloadVerified', () => {
     await expect(run(release().files, { keys: [] })).rejects.toMatchObject({ code: 'UPGRADE_FAILED' });
   });
   it('refuses checksums signed by another key', async () => {
-    await expect(run(release('9.9.9', { key: signer.other }).files)).rejects.toMatchObject({ code: 'INTEGRITY_FAILED' });
+    await expect(run(release('9.9.9', { key: signer.other }).files)).rejects.toMatchObject({
+      code: 'INTEGRITY_FAILED',
+    });
   });
   it('refuses a validly signed file from another release (replay)', async () => {
-    await expect(run(release('9.9.9', { comment: 'initfinity 1.0.0' }).files)).rejects.toMatchObject({ code: 'INTEGRITY_FAILED', message: expect.stringContaining('not release 9.9.9') });
+    await expect(run(release('9.9.9', { comment: 'initfinity 1.0.0' }).files)).rejects.toMatchObject({
+      code: 'INTEGRITY_FAILED',
+      message: expect.stringContaining('not release 9.9.9'),
+    });
   });
   it('refuses a binary that differs from the signed checksum', async () => {
     const tampered = release('9.9.9', { bytes: new TextEncoder().encode('#!evil') });
-    await expect(run(tampered.files)).rejects.toMatchObject({ code: 'INTEGRITY_FAILED', message: expect.stringContaining('signed checksum') });
+    await expect(run(tampered.files)).rejects.toMatchObject({
+      code: 'INTEGRITY_FAILED',
+      message: expect.stringContaining('signed checksum'),
+    });
   });
   it('reports a missing signature, missing asset and unlisted asset', async () => {
     const r = release();
-    await expect(run({ ...r.files, 'checksums.txt.minisig': undefined as never })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(run({ ...r.files, 'checksums.txt.minisig': undefined as never })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     const { [ASSET]: _gone, ...noAsset } = r.files;
-    await expect(run(noAsset)).rejects.toMatchObject({ code: 'NOT_FOUND', message: expect.stringContaining('not part of release') });
-    await expect(run(release('9.9.9', { listed: 'other-name' }).files)).rejects.toMatchObject({ code: 'NOT_FOUND', message: expect.stringContaining('do not list') });
+    await expect(run(noAsset)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: expect.stringContaining('not part of release'),
+    });
+    await expect(run(release('9.9.9', { listed: 'other-name' }).files)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: expect.stringContaining('do not list'),
+    });
   });
 });
 
@@ -226,7 +312,9 @@ describe('replaceBinary', () => {
       // Windows has no executable bit.
       if (process.platform !== 'win32') expect((await stat(target)).mode & 0o111).not.toBe(0);
       // Windows cannot delete a running program, so the old one is left beside the new one.
-      expect(await readdir(dir)).toEqual(process.platform === 'win32' ? ['initfinity', 'initfinity.old'] : ['initfinity']);
+      expect(await readdir(dir)).toEqual(
+        process.platform === 'win32' ? ['initfinity', 'initfinity.old'] : ['initfinity'],
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -237,7 +325,9 @@ describe('replaceBinary', () => {
       const target = path.join(dir, 'initfinity');
       await writeFile(target, 'old');
       // Windows path with a missing target: the move-aside step fails, and no stray files remain.
-      await expect(replaceBinary(path.join(dir, 'missing'), BINARY, 'win32')).rejects.toMatchObject({ code: 'UPGRADE_FAILED' });
+      await expect(replaceBinary(path.join(dir, 'missing'), BINARY, 'win32')).rejects.toMatchObject({
+        code: 'UPGRADE_FAILED',
+      });
       expect(await readFile(target, 'utf8')).toBe('old');
       expect(await readdir(dir)).toEqual(['initfinity']);
     } finally {
@@ -248,7 +338,8 @@ describe('replaceBinary', () => {
 
 describe('self-update command', () => {
   const registry = new Registry().register(upgrade, doctor);
-  const withNet = (o: FakeOptions, install: Partial<InstallInfo> = {}) => Object.assign(testContext(), { fetch: fakeFetch(o), install: { ...LINUX, ...install } });
+  const withNet = (o: FakeOptions, install: Partial<InstallInfo> = {}) =>
+    Object.assign(testContext(), { fetch: fakeFetch(o), install: { ...LINUX, ...install } });
   const NPM = { moduleUrl: 'file:///usr/lib/node_modules/initfinity/dist/main.js', execPath: '/usr/bin/node' };
   const data = (r: { envelope: unknown }) => (r.envelope as { data: Record<string, unknown> }).data;
 
@@ -258,21 +349,52 @@ describe('self-update command', () => {
   });
   it('prints the command for npm and Homebrew installs and never touches them', async () => {
     const tags = { tags: { latest: '9.9.9', next: '10.0.0-rc.1' } };
-    expect(data(await registry.run(['self-update'], withNet(tags, NPM)))).toMatchObject({ channel: 'npm', updateAvailable: true, action: 'run-command', command: 'npm install -g initfinity@latest' });
-    expect(data(await registry.run(['self-update', '--channel', 'next'], withNet(tags, NPM)))).toMatchObject({ command: 'npm install -g initfinity@next' });
-    const brew = { moduleUrl: 'file:///opt/homebrew/Cellar/initfinity/1/libexec/dist/main.js', execPath: '/usr/bin/node' };
-    expect(data(await registry.run(['self-update'], withNet(tags, brew)))).toMatchObject({ channel: 'homebrew', command: 'brew upgrade initfinity' });
+    expect(data(await registry.run(['self-update'], withNet(tags, NPM)))).toMatchObject({
+      channel: 'npm',
+      updateAvailable: true,
+      action: 'run-command',
+      command: 'npm install -g initfinity@latest',
+    });
+    expect(data(await registry.run(['self-update', '--channel', 'next'], withNet(tags, NPM)))).toMatchObject({
+      command: 'npm install -g initfinity@next',
+    });
+    const brew = {
+      moduleUrl: 'file:///opt/homebrew/Cellar/initfinity/1/libexec/dist/main.js',
+      execPath: '/usr/bin/node',
+    };
+    expect(data(await registry.run(['self-update'], withNet(tags, brew)))).toMatchObject({
+      channel: 'homebrew',
+      command: 'brew upgrade initfinity',
+    });
   });
   it('says so when there is nothing newer, nothing published, or a dev checkout', async () => {
-    expect(data(await registry.run(['self-update'], withNet({ tags: { latest: CLI_VERSION } }, NPM)))).toMatchObject({ updateAvailable: false, action: 'none' });
-    expect(data(await registry.run(['self-update'], withNet({}, NPM)))).toMatchObject({ latest: null, updateAvailable: false });
+    expect(data(await registry.run(['self-update'], withNet({ tags: { latest: CLI_VERSION } }, NPM)))).toMatchObject({
+      updateAvailable: false,
+      action: 'none',
+    });
+    expect(data(await registry.run(['self-update'], withNet({}, NPM)))).toMatchObject({
+      latest: null,
+      updateAvailable: false,
+    });
     const dev = { moduleUrl: 'file:///home/me/code/initfinity/packages/cli/dist/main.js', execPath: '/usr/bin/node' };
-    expect(data(await registry.run(['self-update'], withNet({ tags: { latest: '9.9.9' } }, dev)))).toMatchObject({ channel: 'dev', updateAvailable: true, action: 'none' });
+    expect(data(await registry.run(['self-update'], withNet({ tags: { latest: '9.9.9' } }, dev)))).toMatchObject({
+      channel: 'dev',
+      updateAvailable: true,
+      action: 'none',
+    });
   });
   it('--check reports a binary update without downloading anything', async () => {
     const seen: string[] = [];
-    const r = await registry.run(['self-update', '--check'], withNet({ tags: { latest: '9.9.9' }, files: release().files, seen }));
-    expect(data(r)).toMatchObject({ channel: 'binary', updateAvailable: true, action: 'none', command: 'initfinity self-update' });
+    const r = await registry.run(
+      ['self-update', '--check'],
+      withNet({ tags: { latest: '9.9.9' }, files: release().files, seen }),
+    );
+    expect(data(r)).toMatchObject({
+      channel: 'binary',
+      updateAvailable: true,
+      action: 'none',
+      command: 'initfinity self-update',
+    });
     expect(seen.every((u) => new URL(u).hostname === 'registry.npmjs.org')).toBe(true);
   });
   it('replaces a binary install with a verified download', async () => {
@@ -294,7 +416,10 @@ describe('self-update command', () => {
       const execPath = path.join(dir, 'initfinity');
       await writeFile(execPath, 'old', { mode: 0o755 });
       const bad = release('9.9.9', { key: signer.other });
-      const r = await registry.run(['self-update'], withNet({ tags: { latest: '9.9.9' }, files: bad.files }, { execPath }));
+      const r = await registry.run(
+        ['self-update'],
+        withNet({ tags: { latest: '9.9.9' }, files: bad.files }, { execPath }),
+      );
       expect(r.envelope).toMatchObject({ ok: false, error: { code: 'INTEGRITY_FAILED' } });
       expect(await readFile(execPath, 'utf8')).toBe('old');
     } finally {
@@ -302,7 +427,10 @@ describe('self-update command', () => {
     }
   });
   it('rejects an unsafe --registry', async () => {
-    const r = await registry.run(['self-update', '--registry', 'http://evil.example'], withNet({ tags: { latest: '9.9.9' } }, NPM));
+    const r = await registry.run(
+      ['self-update', '--registry', 'http://evil.example'],
+      withNet({ tags: { latest: '9.9.9' } }, NPM),
+    );
     expect(r.envelope).toMatchObject({ ok: false, error: { code: 'USAGE_INVALID_VALUE' } });
   });
 });
@@ -310,25 +438,43 @@ describe('self-update command', () => {
 describe('doctor update check', () => {
   const registry = new Registry().register(doctor);
   const checks = async (ctx: ReturnType<typeof testContext>, extra: string[] = []) =>
-    ((await registry.run(['doctor', ...extra], ctx)).envelope as { data: { checks: { name: string; status: string; detail: string }[]; ok: boolean } }).data;
-  const net = (o: FakeOptions) => Object.assign(testContext(), { fetch: fakeFetch(o), install: { ...LINUX, moduleUrl: 'file:///usr/lib/node_modules/initfinity/dist/main.js', execPath: '/usr/bin/node' } });
+    (
+      (await registry.run(['doctor', ...extra], ctx)).envelope as {
+        data: { checks: { name: string; status: string; detail: string }[]; ok: boolean };
+      }
+    ).data;
+  const net = (o: FakeOptions) =>
+    Object.assign(testContext(), {
+      fetch: fakeFetch(o),
+      install: {
+        ...LINUX,
+        moduleUrl: 'file:///usr/lib/node_modules/initfinity/dist/main.js',
+        execPath: '/usr/bin/node',
+      },
+    });
 
   it('skips the check without network access (tests, MCP)', async () => {
     expect((await checks(testContext())).checks.some((c) => c.name === 'update')).toBe(false);
   });
   it('warns when a newer version exists, and is quiet when current', async () => {
     const newer = await checks(net({ tags: { latest: '9.9.9' } }));
-    expect(newer.checks.find((c) => c.name === 'update')).toMatchObject({ status: 'warn', detail: expect.stringContaining('9.9.9') });
+    expect(newer.checks.find((c) => c.name === 'update')).toMatchObject({
+      status: 'warn',
+      detail: expect.stringContaining('9.9.9'),
+    });
     expect(newer.checks.find((c) => c.name === 'update')?.detail).toContain('`initfinity self-update`');
     expect(newer.checks.find((c) => c.name === 'install')?.detail).toBe('npm');
     expect(newer.ok).toBe(true);
-    expect((await checks(net({ tags: { latest: CLI_VERSION } }))).checks.find((c) => c.name === 'update')).toMatchObject({ status: 'ok' });
+    expect(
+      (await checks(net({ tags: { latest: CLI_VERSION } }))).checks.find((c) => c.name === 'update'),
+    ).toMatchObject({ status: 'ok' });
   });
   it('treats an unreachable registry as a warning, never a failure, and --offline skips it', async () => {
     const down = await checks(net({ registry: 'down' }));
     expect(down.checks.find((c) => c.name === 'update')?.status).toBe('warn');
     expect(down.ok).toBe(true);
-    expect((await checks(net({ registry: 'down' }), ['--offline'])).checks.some((c) => c.name === 'update')).toBe(false);
+    expect((await checks(net({ registry: 'down' }), ['--offline'])).checks.some((c) => c.name === 'update')).toBe(
+      false,
+    );
   });
 });
-

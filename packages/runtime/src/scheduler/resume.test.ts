@@ -8,8 +8,13 @@ import { fixtureRegistry } from '../testing/plan-fixtures.js';
 import { runSync } from '../testing/run-sync.js';
 import { fold, reinvoke, resume, step } from './index.js';
 
-const HOST: HostInfo = { executors: ['quickjs', 'inline'], permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] } };
-const plan = (path: string) => compile(JSON.parse(readFileSync(join(__dirname, '../../corpus', path, 'flow.json'), 'utf8')), fixtureRegistry(), HOST).plan!;
+const HOST: HostInfo = {
+  executors: ['quickjs', 'inline'],
+  permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] },
+};
+const plan = (path: string) =>
+  compile(JSON.parse(readFileSync(join(__dirname, '../../corpus', path, 'flow.json'), 'utf8')), fixtureRegistry(), HOST)
+    .plan!;
 
 describe('resume', () => {
   it('refuses a changed plan with IF4201', () => {
@@ -20,7 +25,10 @@ describe('resume', () => {
 
   it('refuses an answer for an activation that is not awaiting (IF4302)', () => {
     const p = plan('suspend/ask-then-resume');
-    expect(resume(p, runSync(p).events, { activation: 'seed@0.0', outputs: {} })).toMatchObject({ ok: false, error: { code: 'IF4302' } });
+    expect(resume(p, runSync(p).events, { activation: 'seed@0.0', outputs: {} })).toMatchObject({
+      ok: false,
+      error: { code: 'IF4302' },
+    });
   });
 
   it('folding a finished log rebuilds the same state', () => {

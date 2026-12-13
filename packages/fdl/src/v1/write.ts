@@ -3,7 +3,7 @@
 import type { Flow, FlowEdge, FlowNode, JsonValue } from '@initfinity/flow-schema';
 import { escapeQuoted, looksNumeric } from '../scan.js';
 import type { Diagnostic } from '../types.js';
-import { FDL_FLOW_VERSION, derivedFlowId, edgeKey, type FlowDocMeta } from './parse.js';
+import { derivedFlowId, edgeKey, FDL_FLOW_VERSION, type FlowDocMeta } from './parse.js';
 
 export interface FlowWriteOptions {
   /** Edges sorted by (from, to, kind); the form `format` writes. Without it the flow's own order is kept. */
@@ -24,7 +24,8 @@ const TYPE_OK = /^[A-Za-z0-9_.-]+$/;
 const KEY_OK = /^[A-Za-z0-9_-]+$/;
 const PORT_OK = /^[A-Za-z0-9_.-]+$/;
 
-const str = (s: string): string => (BARE.test(s) && s !== 'true' && s !== 'false' && !looksNumeric(s) ? s : `"${escapeQuoted(s)}"`);
+const str = (s: string): string =>
+  BARE.test(s) && s !== 'true' && s !== 'false' && !looksNumeric(s) ? s : `"${escapeQuoted(s)}"`;
 const tick = (v: unknown): string => `\`${JSON.stringify(v).replace(/`/g, '\\u0060')}\``;
 
 /** One scalar or structured value. */
@@ -64,7 +65,8 @@ const arrow = (e: FlowEdge): string => (e.kind && e.kind !== 'data' ? `-${e.kind
 /** Serializes a flow to FDL text and reports anything FDL cannot represent. */
 export function writeFlowFdl(flow: Flow, o: FlowWriteOptions = {}): FlowWriteResult {
   const diagnostics: Diagnostic[] = [];
-  const warn = (code: string, message: string) => diagnostics.push({ severity: 'warning', code, message, line: 1, column: 1 });
+  const warn = (code: string, message: string) =>
+    diagnostics.push({ severity: 'warning', code, message, line: 1, column: 1 });
   const out: string[] = [`#fdl ${FDL_FLOW_VERSION}`, ...(o.meta?.headerComments ?? [])];
 
   let header = `flow "${escapeQuoted(flow.name)}"`;
@@ -92,7 +94,8 @@ export function writeFlowFdl(flow: Flow, o: FlowWriteOptions = {}): FlowWriteRes
     decls.push(`trigger ${t.id} ${f.join(' ')}`);
   }
   for (const [type, m] of Object.entries(flow.modules ?? {})) {
-    if (!/^\S+$/.test(type) || type === '__proto__') warn('unrepresentable-name', `Module "${type}" cannot be written in FDL; it was left out`);
+    if (!/^\S+$/.test(type) || type === '__proto__')
+      warn('unrepresentable-name', `Module "${type}" cannot be written in FDL; it was left out`);
     else decls.push(`module ${type} manifest=${tick(m.manifest)} code=${str(m.code)}`);
   }
   if (flow.retry) decls.push(`retry ${tick(flow.retry)}`);
@@ -107,9 +110,16 @@ export function writeFlowFdl(flow: Flow, o: FlowWriteOptions = {}): FlowWriteRes
   }
   out.push('');
 
-  const edges = o.canonical ? [...flow.edges].sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.kind ?? 'data', b.kind ?? 'data')) : flow.edges;
+  const edges = o.canonical
+    ? [...flow.edges].sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.kind ?? 'data', b.kind ?? 'data'))
+    : flow.edges;
   for (const e of edges) {
-    const ok = [e.from, e.to].every((r) => ID_OK.test(r.slice(0, Math.max(0, r.indexOf('.')))) && PORT_OK.test(r.slice(r.indexOf('.') + 1)) && r.includes('.'));
+    const ok = [e.from, e.to].every(
+      (r) =>
+        ID_OK.test(r.slice(0, Math.max(0, r.indexOf('.')))) &&
+        PORT_OK.test(r.slice(r.indexOf('.') + 1)) &&
+        r.includes('.'),
+    );
     if (!ok) warn('invalid-edge', `Edge ${e.from} -> ${e.to} has characters FDL cannot read back`);
     out.push(...(o.meta?.edgeComments.get(edgeKey(e)) ?? []), `${e.from} ${arrow(e)} ${e.to}`);
   }

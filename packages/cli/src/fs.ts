@@ -33,12 +33,22 @@ export function nodeFs(): FileSystem {
       await writeFile(f, data, options?.mode !== undefined ? { mode: options.mode } : undefined);
       if (options?.mode !== undefined) await chmod(f, options.mode);
     },
-    exists: async (f) => stat(f).then(() => true, () => false),
-    isDirectory: async (f) => stat(f).then((s) => s.isDirectory(), () => false),
-    readdir: async (d) => (await readdir(d, { withFileTypes: true })).map((e) => ({ name: e.name, isDirectory: e.isDirectory() })),
+    exists: async (f) =>
+      stat(f).then(
+        () => true,
+        () => false,
+      ),
+    isDirectory: async (f) =>
+      stat(f).then(
+        (s) => s.isDirectory(),
+        () => false,
+      ),
+    readdir: async (d) =>
+      (await readdir(d, { withFileTypes: true })).map((e) => ({ name: e.name, isDirectory: e.isDirectory() })),
     realpath: (f) => realpath(f),
     watch: (dir, onChange) => {
-      const listener = (_event: string, name: string | Buffer | null) => onChange(name ? path.join(dir, String(name)) : dir);
+      const listener = (_event: string, name: string | Buffer | null) =>
+        onChange(name ? path.join(dir, String(name)) : dir);
       let w;
       try {
         w = fsWatch(dir, { recursive: true }, listener);
@@ -51,13 +61,16 @@ export function nodeFs(): FileSystem {
 }
 
 /** In-memory file system for tests and for running command examples without touching disk. */
-export function memoryFs(initial: Record<string, string | Uint8Array> = {}): FileSystem & { files: Map<string, Uint8Array>; modes: Map<string, number> } {
+export function memoryFs(
+  initial: Record<string, string | Uint8Array> = {},
+): FileSystem & { files: Map<string, Uint8Array>; modes: Map<string, number> } {
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   const files = new Map<string, Uint8Array>();
   const modes = new Map<string, number>();
   // Keys are POSIX paths. On Windows the commands resolve to `D:\\work\\x`, which is the same file as `/work/x`.
-  const norm = (f: string) => path.posix.normalize(path.sep === '\\' ? f.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '') : f);
+  const norm = (f: string) =>
+    path.posix.normalize(path.sep === '\\' ? f.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '') : f);
   for (const [k, v] of Object.entries(initial)) files.set(norm(k), typeof v === 'string' ? enc.encode(v) : v);
 
   const dirChildren = (dir: string): DirEntry[] => {
@@ -77,7 +90,8 @@ export function memoryFs(initial: Record<string, string | Uint8Array> = {}): Fil
     // Handed out in the platform's own form, as the disk watcher does.
     for (const w of watchers) if (file.startsWith(w.dir.replace(/\/$/, '') + '/')) w.onChange(path.resolve(file));
   };
-  const notFound = (f: string) => Object.assign(new Error(`ENOENT: no such file or directory, open '${f}'`), { code: 'ENOENT' });
+  const notFound = (f: string) =>
+    Object.assign(new Error(`ENOENT: no such file or directory, open '${f}'`), { code: 'ENOENT' });
 
   return {
     files,

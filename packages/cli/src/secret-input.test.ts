@@ -5,7 +5,8 @@ import { Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { readSecret, type SecretInput } from './secret-input.js';
 
-const piped = (text: string): SecretInput['input'] => Readable.from([Buffer.from(text)]) as unknown as SecretInput['input'];
+const piped = (text: string): SecretInput['input'] =>
+  Readable.from([Buffer.from(text)]) as unknown as SecretInput['input'];
 
 /** A terminal stand-in: records raw-mode changes and lets a test type keys. */
 function terminal() {
@@ -19,21 +20,33 @@ function terminal() {
     setEncoding: () => undefined,
   });
   const out: string[] = [];
-  return { input: input as unknown as SecretInput['input'], type: (keys: string) => emitter.emit('data', keys), raw, out, write: (t: string) => void out.push(t) };
+  return {
+    input: input as unknown as SecretInput['input'],
+    type: (keys: string) => emitter.emit('data', keys),
+    raw,
+    out,
+    write: (t: string) => void out.push(t),
+  };
 }
 
 describe('readSecret', () => {
   it('reads piped input to the end and drops one trailing newline', async () => {
     const out: string[] = [];
     expect(await readSecret({ input: piped('s3cret\n'), write: (t) => void out.push(t) }, 'Value: ')).toBe('s3cret');
-    expect(await readSecret({ input: piped('line1\nline2\r\n'), write: () => undefined }, 'Value: ')).toBe('line1\nline2');
+    expect(await readSecret({ input: piped('line1\nline2\r\n'), write: () => undefined }, 'Value: ')).toBe(
+      'line1\nline2',
+    );
     expect(await readSecret({ input: piped('no-newline'), write: () => undefined }, 'Value: ')).toBe('no-newline');
     expect(out).toEqual([]); // no prompt when piped
   });
 
   it('refuses empty piped input', async () => {
-    await expect(readSecret({ input: piped(''), write: () => undefined }, 'x')).rejects.toMatchObject({ code: 'USAGE_MISSING_VALUE' });
-    await expect(readSecret({ input: piped('\n'), write: () => undefined }, 'x')).rejects.toMatchObject({ code: 'USAGE_MISSING_VALUE' });
+    await expect(readSecret({ input: piped(''), write: () => undefined }, 'x')).rejects.toMatchObject({
+      code: 'USAGE_MISSING_VALUE',
+    });
+    await expect(readSecret({ input: piped('\n'), write: () => undefined }, 'x')).rejects.toMatchObject({
+      code: 'USAGE_MISSING_VALUE',
+    });
   });
 
   it('in a terminal shows the prompt, never echoes the keys, and restores the terminal', async () => {

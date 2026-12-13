@@ -22,7 +22,10 @@ export function withModules(rt: Runtime, flow: Flow, own: Registry, nodes: Recor
   const layer = rt.moduleLayer(flow);
   Object.assign(nodes, layer.impls);
   return {
-    registry: { resolve: (t) => own.resolve(t) ?? layer.registry.resolve(t), keys: () => [...(own.keys?.() ?? []), ...(layer.registry.keys?.() ?? [])] },
+    registry: {
+      resolve: (t) => own.resolve(t) ?? layer.registry.resolve(t),
+      keys: () => [...(own.keys?.() ?? []), ...(layer.registry.keys?.() ?? [])],
+    },
     diagnostics: layer.diagnostics.map((d) => ({ code: d.code, severity: 'error' as const, message: d.message })),
   };
 }

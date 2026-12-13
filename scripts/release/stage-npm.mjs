@@ -5,7 +5,7 @@
 // depends on are inlined), the node catalogs, licenses, and a package.json with no dependencies. The workspace
 // package is `@initfinity/cli` and private; this folder is what actually gets published.
 //   node scripts/release/stage-npm.mjs dist/npm
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scanDirectory } from '../guards/public-packages.mjs';
@@ -16,14 +16,17 @@ const out = path.resolve(root, process.argv[2] ?? 'dist/npm');
 const cli = path.join(root, 'packages/cli');
 const src = JSON.parse(readFileSync(path.join(cli, 'package.json'), 'utf8'));
 
-if (!existsSync(path.join(cli, 'dist/bundle/main.js'))) throw new Error('Run `pnpm --filter @initfinity/cli build` first');
+if (!existsSync(path.join(cli, 'dist/bundle/main.js')))
+  throw new Error('Run `pnpm --filter @initfinity/cli build` first');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 cpSync(path.join(cli, 'bin'), path.join(out, 'bin'), { recursive: true });
 cpSync(path.join(cli, 'dist/bundle'), path.join(out, 'dist/bundle'), { recursive: true });
 mkdirSync(path.join(out, 'data'));
-for (const f of readdirSync(path.join(root, 'packages/catalog/data')).filter((n) => /^catalog(\.[a-z]{2})?\.json$/.test(n))) {
+for (const f of readdirSync(path.join(root, 'packages/catalog/data')).filter((n) =>
+  /^catalog(\.[a-z]{2})?\.json$/.test(n),
+)) {
   cpSync(path.join(root, 'packages/catalog/data', f), path.join(out, 'data', f));
 }
 const licenses = licenseFiles();
@@ -32,7 +35,8 @@ for (const [f, text] of Object.entries(licenses)) writeFileSync(path.join(out, f
 const pkg = {
   name: 'initfinity',
   version: src.version,
-  description: 'Command line for Initfinity flows: run, test, check, format, diff and plan FDL files, search the node catalog, and give coding agents the same tools over MCP.',
+  description:
+    'Command line for Initfinity flows: run, test, check, format, diff and plan FDL files, search the node catalog, and give coding agents the same tools over MCP.',
   license: DIST_LICENSE,
   type: 'module',
   bin: { initfinity: './bin/initfinity.js', infy: './bin/initfinity.js' },

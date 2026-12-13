@@ -17,7 +17,14 @@ interface Params {
   textDocument: { uri: string; text: string };
   contentChanges: Array<{ text?: unknown }>;
   position: Position;
-  context?: { includeDeclaration?: boolean; diagnostics?: Array<{ range: { start: { line: number; character: number }; end: { line: number; character: number } }; code?: string; data?: unknown }> };
+  context?: {
+    includeDeclaration?: boolean;
+    diagnostics?: Array<{
+      range: { start: { line: number; character: number }; end: { line: number; character: number } };
+      code?: string;
+      data?: unknown;
+    }>;
+  };
   newName: string;
 }
 
@@ -81,21 +88,38 @@ export function createLspServer(opts: LspOptions) {
   const lang = async () => (v1 ??= await createV1Language());
 
   const reply = (id: Message['id'], result: unknown) => opts.send({ jsonrpc: '2.0', id: id ?? null, result });
-  const fail = (id: Message['id'], code: number, message: string) => opts.send({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
+  const fail = (id: Message['id'], code: number, message: string) =>
+    opts.send({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
   /** The text of an open FDL 1 document; any other text gets one error saying so. */
-  const textOf = (uri: string): string | undefined => { const t = docs.get(uri); return t !== undefined && isFdl1(t) ? t : undefined; };
+  const textOf = (uri: string): string | undefined => {
+    const t = docs.get(uri);
+    return t !== undefined && isFdl1(t) ? t : undefined;
+  };
 
   async function diagnose(uri: string, text: string) {
     if (isFdl1(text)) return lang().then((l) => l.diagnose(text));
     void uri;
-    return [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } }, severity: 1, code: 'flow-format-old', source: 'initfinity', message: 'This is not FDL 1 (it needs a "#fdl 1" first line). If it came from the Initfinity web app, open it there and save it again.' }];
+    return [
+      {
+        range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+        severity: 1,
+        code: 'flow-format-old',
+        source: 'initfinity',
+        message:
+          'This is not FDL 1 (it needs a "#fdl 1" first line). If it came from the Initfinity web app, open it there and save it again.',
+      },
+    ];
   }
 
   async function publish(uri: string) {
     const text = docs.get(uri);
     if (text === undefined) return;
-    opts.send({ jsonrpc: '2.0', method: 'textDocument/publishDiagnostics', params: { uri, diagnostics: await diagnose(uri, text) } });
+    opts.send({
+      jsonrpc: '2.0',
+      method: 'textDocument/publishDiagnostics',
+      params: { uri, diagnostics: await diagnose(uri, text) },
+    });
   }
 
   /** Handles one incoming message. Resolves once any reply or notification has been sent. */
@@ -146,7 +170,11 @@ export function createLspServer(opts: LspOptions) {
           return;
         case 'textDocument/didClose':
           docs.delete(params.textDocument.uri);
-          opts.send({ jsonrpc: '2.0', method: 'textDocument/publishDiagnostics', params: { uri: params.textDocument.uri, diagnostics: [] } });
+          opts.send({
+            jsonrpc: '2.0',
+            method: 'textDocument/publishDiagnostics',
+            params: { uri: params.textDocument.uri, diagnostics: [] },
+          });
           return;
         case 'textDocument/completion': {
           const t = textOf(params.textDocument.uri);
@@ -162,7 +190,10 @@ export function createLspServer(opts: LspOptions) {
         }
         case 'textDocument/definition': {
           const t = textOf(params.textDocument.uri);
-          return reply(id, t === undefined ? null : (await lang()).definition(t, params.position, params.textDocument.uri));
+          return reply(
+            id,
+            t === undefined ? null : (await lang()).definition(t, params.position, params.textDocument.uri),
+          );
         }
         case 'textDocument/codeLens': {
           const t = textOf(params.textDocument.uri);
@@ -174,11 +205,23 @@ export function createLspServer(opts: LspOptions) {
         }
         case 'textDocument/codeAction': {
           const t = textOf(params.textDocument.uri);
-          return reply(id, t === undefined ? [] : (await lang()).codeActions(t, params.textDocument.uri, params.context?.diagnostics ?? []));
+          return reply(
+            id,
+            t === undefined
+              ? []
+              : (await lang()).codeActions(t, params.textDocument.uri, params.context?.diagnostics ?? []),
+          );
         }
         case 'textDocument/references': {
           const t = textOf(params.textDocument.uri);
-          return reply(id, t === undefined ? [] : (await lang()).references(t, params.position, params.context?.includeDeclaration !== false).map((range) => ({ uri: params.textDocument.uri, range })));
+          return reply(
+            id,
+            t === undefined
+              ? []
+              : (await lang())
+                  .references(t, params.position, params.context?.includeDeclaration !== false)
+                  .map((range) => ({ uri: params.textDocument.uri, range })),
+          );
         }
         case 'textDocument/prepareRename': {
           const t = textOf(params.textDocument.uri);
@@ -193,9 +236,13 @@ export function createLspServer(opts: LspOptions) {
           const h = l.idAt(t, params.position);
           if (!h) return reply(id, null);
           const name = String(params.newName ?? '');
-          if (!/^[A-Za-z0-9_-]+$/.test(name)) return fail(id, -32602, 'A node id uses letters, digits, hyphens and underscores');
-          if (name !== h.id && (l.symbols(t) as Array<{ name: string }>).some((x) => x.name === name)) return fail(id, -32602, `A node named "${name}" already exists`);
-          return reply(id, { changes: { [uri]: l.references(t, params.position, true).map((range) => ({ range, newText: name })) } });
+          if (!/^[A-Za-z0-9_-]+$/.test(name))
+            return fail(id, -32602, 'A node id uses letters, digits, hyphens and underscores');
+          if (name !== h.id && (l.symbols(t) as Array<{ name: string }>).some((x) => x.name === name))
+            return fail(id, -32602, `A node named "${name}" already exists`);
+          return reply(id, {
+            changes: { [uri]: l.references(t, params.position, true).map((range) => ({ range, newText: name })) },
+          });
         }
         case 'textDocument/formatting': {
           const t = textOf(params.textDocument.uri);

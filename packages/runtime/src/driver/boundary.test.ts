@@ -12,7 +12,8 @@ describe('node boundary', () => {
     expect(() => normalizeValue({ deep: [v] })).toThrow(/deep\[0\]/);
   });
   it('rejects cycles but allows a shared (non-cyclic) reference', () => {
-    const a: Record<string, unknown> = {}; a.self = a;
+    const a: Record<string, unknown> = {};
+    a.self = a;
     expect(() => normalizeValue(a)).toThrow(/cyclic/);
     const shared = { x: 1 };
     expect(normalizeValue({ a: shared, b: shared })).toEqual({ a: { x: 1 }, b: { x: 1 } });

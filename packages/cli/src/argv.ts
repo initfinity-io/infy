@@ -79,7 +79,11 @@ function distance(a: string, b: string): number {
   for (let i = 1; i <= a.length; i++) {
     const cur = [i];
     for (let j = 1; j <= b.length; j++) {
-      cur[j] = Math.min((prev[j] ?? 0) + 1, (cur[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
+      cur[j] = Math.min(
+        (prev[j] ?? 0) + 1,
+        (cur[j - 1] ?? 0) + 1,
+        (prev[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
     }
     prev = cur;
   }
@@ -131,7 +135,7 @@ export function parseArgv(schema: z.ZodType, tokens: readonly string[]): Record<
 
   const put = (info: PropertyInfo, value: unknown) => {
     if (info.kind === 'array') {
-      (out[info.name] ??= [] as unknown[]);
+      out[info.name] ??= [] as unknown[];
       (out[info.name] as unknown[]).push(value);
     } else {
       out[info.name] = value;
@@ -165,7 +169,8 @@ export function parseArgv(schema: z.ZodType, tokens: readonly string[]): Record<
       if (!info && bare.startsWith('no-')) {
         const target = byName.get(bare.slice(3));
         if (target?.kind === 'boolean') {
-          if (inline !== undefined) throw new CliError('USAGE_INVALID_VALUE', `${name} does not take a value`, { pointer: name });
+          if (inline !== undefined)
+            throw new CliError('USAGE_INVALID_VALUE', `${name} does not take a value`, { pointer: name });
           out[target.name] = false;
           continue;
         }
@@ -215,7 +220,9 @@ export function parseArgv(schema: z.ZodType, tokens: readonly string[]): Record<
     }
   }
   if (p < positionalValues.length) {
-    throw new CliError('USAGE_TOO_MANY_ARGUMENTS', `Unexpected argument "${positionalValues[p]}"`, { pointer: positionalValues[p] });
+    throw new CliError('USAGE_TOO_MANY_ARGUMENTS', `Unexpected argument "${positionalValues[p]}"`, {
+      pointer: positionalValues[p],
+    });
   }
 
   const result = schema.safeParse(out);
@@ -228,7 +235,9 @@ export function parseArgv(schema: z.ZodType, tokens: readonly string[]): Record<
   const missing = issue.code === 'invalid_type' && (issue as { input?: unknown }).input === undefined;
   const flag = positional ? `<${where}>` : `--${where}`;
   if (missing) {
-    throw new CliError('USAGE_MISSING_ARGUMENT', `Missing required ${positional ? 'argument' : 'option'} ${flag}`, { pointer: flag });
+    throw new CliError('USAGE_MISSING_ARGUMENT', `Missing required ${positional ? 'argument' : 'option'} ${flag}`, {
+      pointer: flag,
+    });
   }
   const allowed = byName.get(where)?.enumValues;
   throw new CliError('USAGE_INVALID_VALUE', `${flag}: ${issue.message}`, {

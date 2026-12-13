@@ -8,13 +8,18 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PRIVATE_SHIPPED, SHIPPED_PACKAGES, checkTarballs } from '../guards/public-packages.mjs';
+import { checkTarballs, PRIVATE_SHIPPED, SHIPPED_PACKAGES } from '../guards/public-packages.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
 /** The published library folders, each after every library it needs at install time. */
 export function libraryOrder(rootDir = root, folders = SHIPPED_PACKAGES.filter((p) => !PRIVATE_SHIPPED.includes(p))) {
-  const manifests = new Map(folders.map((folder) => [folder, JSON.parse(readFileSync(path.join(rootDir, 'packages', folder, 'package.json'), 'utf8'))]));
+  const manifests = new Map(
+    folders.map((folder) => [
+      folder,
+      JSON.parse(readFileSync(path.join(rootDir, 'packages', folder, 'package.json'), 'utf8')),
+    ]),
+  );
   const folderOf = new Map([...manifests].map(([folder, pkg]) => [pkg.name, folder]));
   const order = [];
   const visiting = new Set();
@@ -27,7 +32,12 @@ export function libraryOrder(rootDir = root, folders = SHIPPED_PACKAGES.filter((
       if (folderOf.has(dep)) visit(folderOf.get(dep));
     }
     visiting.delete(folder);
-    order.push({ folder, name: pkg.name, version: pkg.version, file: `${pkg.name.replace('@', '').replace('/', '-')}-${pkg.version}.tgz` });
+    order.push({
+      folder,
+      name: pkg.name,
+      version: pkg.version,
+      file: `${pkg.name.replace('@', '').replace('/', '-')}-${pkg.version}.tgz`,
+    });
   };
   for (const folder of folders) visit(folder);
   return order;
@@ -45,7 +55,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   mkdirSync(out, { recursive: true });
   for (const { folder, file } of order) {
     // pnpm replaces `workspace:*` with the real versions; npm would not.
-    execFileSync('pnpm', ['pack', '--pack-destination', out], { cwd: path.join(root, 'packages', folder), stdio: ['ignore', 'ignore', 'inherit'] });
+    execFileSync('pnpm', ['pack', '--pack-destination', out], {
+      cwd: path.join(root, 'packages', folder),
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
     if (!existsSync(path.join(out, file))) throw new Error(`Expected ${file} in ${out}`);
   }
   writeFileSync(path.join(out, 'order.json'), JSON.stringify(order, null, 2) + '\n');

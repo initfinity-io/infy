@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
-import type { ActivationRef, ErrorInfo, Json, RunEvent, RunStatus } from '../events/index.js';
-import type { TraceRecord } from '../trace/index.js';
+
 import type { Approval } from '../caps/index.js';
-import type { BlobRef, BlobStore } from '../state/index.js';
+import type { ActivationRef, ErrorInfo, Json, RunEvent, RunStatus } from '../events/index.js';
 import type { PlanNode } from '../plan/index.js';
 import type { Limits, RunState } from '../scheduler/index.js';
+import type { BlobRef, BlobStore } from '../state/index.js';
+import type { TraceRecord } from '../trace/index.js';
 
 /** Time source. `sleep` resolves true when the time elapsed and false when `signal` aborted first. */
 export interface Clock {
@@ -30,7 +31,11 @@ export interface Invocation {
   signal: AbortSignal;
   effects: Effects;
   /** Run state; reads taint what the node returns. */
-  state: { get(key: string): Json | undefined; set(key: string, value: Json): void; node: { get(key: string): Json | undefined; set(key: string, value: Json): void } };
+  state: {
+    get(key: string): Json | undefined;
+    set(key: string, value: Json): void;
+    node: { get(key: string): Json | undefined; set(key: string, value: Json): void };
+  };
   blob: BlobStore;
   /** Reports progress; coalesced to 10 events per second. */
   progress(info: { fraction?: number; message?: string }): void;
@@ -46,9 +51,20 @@ export interface Invocation {
 export type Outcome =
   | { kind: 'completed'; outputs: { [port: string]: Json | undefined } }
   | { kind: 'failed'; error: Omit<ErrorInfo, 'code'> & { code?: string } }
-  | { kind: 'suspended'; suspend: { kind: string; prompt?: Json; timeout?: { ms: number; outputs?: { [port: string]: Json | undefined } } } };
+  | {
+      kind: 'suspended';
+      suspend: {
+        kind: string;
+        prompt?: Json;
+        timeout?: { ms: number; outputs?: { [port: string]: Json | undefined } };
+      };
+    };
 
-export interface CacheEntry { outputs: { [port: string]: Json | undefined }; hash: string; effects: string[] }
+export interface CacheEntry {
+  outputs: { [port: string]: Json | undefined };
+  hash: string;
+  effects: string[];
+}
 
 export interface CacheStore {
   get(key: string): Promise<CacheEntry | undefined> | CacheEntry | undefined;

@@ -1,14 +1,28 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
-import { describe, expect, it } from 'vitest';
+
 import { createNodeHost, runFlow } from '@initfinity/host-node';
 import { compile, type Permissions } from '@initfinity/runtime';
+import { describe, expect, it } from 'vitest';
 import { stdImpls, stdRegistry } from './index.js';
 
-const perms = (code: boolean): Permissions => ({ net: false, fs: false, env: false, exec: false, code, secrets: false, caps: [] });
+const perms = (code: boolean): Permissions => ({
+  net: false,
+  fs: false,
+  env: false,
+  exec: false,
+  code,
+  secrets: false,
+  caps: [],
+});
 const flow = (source: string) => ({
-  format: 'initfinity.flow/1', id: 'f', name: 'f',
-  nodes: [{ id: 'a', type: 'std.const', version: 1, config: { value: 4 } }, { id: 'c', type: 'std.code', version: 1, config: { source } }],
+  format: 'initfinity.flow/1',
+  id: 'f',
+  name: 'f',
+  nodes: [
+    { id: 'a', type: 'std.const', version: 1, config: { value: 4 } },
+    { id: 'c', type: 'std.code', version: 1, config: { source } },
+  ],
   edges: [{ from: 'a.out', to: 'c.in' }],
 });
 const run = async (source: string, code = true) => {
@@ -22,7 +36,9 @@ const run = async (source: string, code = true) => {
 
 describe('std.code', () => {
   it('runs the source in the sandbox with inputs and ctx, and returns its value on out', async () => {
-    const r = await run('const now = await ctx.now(); return { doubled: inputs.in * 2, hasNow: typeof now === "number" };');
+    const r = await run(
+      'const now = await ctx.now(); return { doubled: inputs.in * 2, hasNow: typeof now === "number" };',
+    );
     expect(r.status).toBe('succeeded');
     expect(r.state.outputs['c.out']).toEqual({ doubled: 8, hasNow: true });
   });
@@ -34,26 +50,42 @@ describe('std.code', () => {
 
 describe('std.code declared ports', () => {
   const build = (config: object, extraNodes: object[] = [], edges: object[] = []) => ({
-    format: 'initfinity.flow/1', id: 'f', name: 'f',
-    nodes: [{ id: 'a', type: 'std.const', version: 1, config: { value: 4 } }, { id: 'b', type: 'std.const', version: 1, config: { value: 3 } }, { id: 'c', type: 'std.code', version: 1, config }, ...extraNodes],
+    format: 'initfinity.flow/1',
+    id: 'f',
+    name: 'f',
+    nodes: [
+      { id: 'a', type: 'std.const', version: 1, config: { value: 4 } },
+      { id: 'b', type: 'std.const', version: 1, config: { value: 3 } },
+      { id: 'c', type: 'std.code', version: 1, config },
+      ...extraNodes,
+    ],
     edges: [{ from: 'a.out', to: 'c.x' }, { from: 'b.out', to: 'c.y' }, ...edges],
   });
   const exec = async (config: object) => {
     const nh = createNodeHost({ nodes: stdImpls(), permissions: perms(true) });
     const c = compile(build(config) as never, stdRegistry(), nh.info);
     const errors = c.diagnostics.filter((d) => d.severity === 'error');
-    if (!c.plan) { nh.dispose(); return { errors }; }
+    if (!c.plan) {
+      nh.dispose();
+      return { errors };
+    }
     const r = await (await runFlow(c.plan, nh)).done;
     nh.dispose();
     return { errors, r };
   };
   it('declared inputs and outputs become ports, and the code sees the names', async () => {
-    const { errors, r } = await exec({ inputs: ['x', 'y'], outputs: ['sum', 'product'], source: 'return { sum: inputs.x + inputs.y, product: inputs.x * inputs.y };' });
+    const { errors, r } = await exec({
+      inputs: ['x', 'y'],
+      outputs: ['sum', 'product'],
+      source: 'return { sum: inputs.x + inputs.y, product: inputs.x * inputs.y };',
+    });
     expect(errors).toEqual([]);
     expect(r!.state.outputs).toMatchObject({ 'c.sum': 7, 'c.product': 12 });
   });
   it('a declared output the code leaves out is null; an undeclared key or a non-object fails the node', async () => {
-    expect((await exec({ inputs: ['x', 'y'], outputs: ['a1', 'a2'], source: 'return { a1: 1 };' })).r!.state.outputs).toMatchObject({ 'c.a1': 1, 'c.a2': null });
+    expect(
+      (await exec({ inputs: ['x', 'y'], outputs: ['a1', 'a2'], source: 'return { a1: 1 };' })).r!.state.outputs,
+    ).toMatchObject({ 'c.a1': 1, 'c.a2': null });
     const extra = await exec({ inputs: ['x', 'y'], outputs: ['a1'], source: 'return { a1: 1, zz: 2 };' });
     expect(extra.r!.status).toBe('failed');
     expect(extra.r!.error?.message).toContain('"zz"');
@@ -62,7 +94,10 @@ describe('std.code declared ports', () => {
   it('bad name lists keep the default ports, so wiring to them is a compile error', async () => {
     for (const bad of [['in'], ['out'], ['a', 'a'], ['1x'], ['waytoolongnamethatexceedssixteen'], [3]]) {
       const { errors } = await exec({ inputs: bad, source: 'return 1;' });
-      expect(errors.map((d) => d.code), JSON.stringify(bad)).toContain('IF1002');
+      expect(
+        errors.map((d) => d.code),
+        JSON.stringify(bad),
+      ).toContain('IF1002');
     }
   });
   it('the compile-time and run-time name rules agree', async () => {
@@ -76,7 +111,11 @@ describe('std.code declared ports', () => {
     }
   });
   it('typed entries (name:type) give typed ports; a wrong type fails at run time, an unknown type keeps defaults', async () => {
-    const ok = await exec({ inputs: ['x:number', 'y:number'], outputs: ['sum:number', 'label:string'], source: 'return { sum: inputs.x + inputs.y, label: "s" };' });
+    const ok = await exec({
+      inputs: ['x:number', 'y:number'],
+      outputs: ['sum:number', 'label:string'],
+      source: 'return { sum: inputs.x + inputs.y, label: "s" };',
+    });
     expect(ok.errors).toEqual([]);
     expect(ok.r!.state.outputs).toMatchObject({ 'c.sum': 7, 'c.label': 's' });
     const wrong = await exec({ inputs: ['x', 'y'], outputs: ['sum:number'], source: 'return { sum: "seven" };' });
@@ -99,7 +138,17 @@ describe('std.code declared ports', () => {
     ];
     const check = (kind: string) => {
       const nh = createNodeHost({ nodes: stdImpls(), permissions: perms(true) });
-      const c = compile({ format: 'initfinity.flow/1', id: 'f', name: 'f', nodes: nodes(kind), edges: [{ from: 'p.s', to: 'q.n' }] } as never, stdRegistry(), nh.info);
+      const c = compile(
+        {
+          format: 'initfinity.flow/1',
+          id: 'f',
+          name: 'f',
+          nodes: nodes(kind),
+          edges: [{ from: 'p.s', to: 'q.n' }],
+        } as never,
+        stdRegistry(),
+        nh.info,
+      );
       nh.dispose();
       return c.diagnostics.filter((d) => d.severity === 'error').map((d) => d.code);
     };
@@ -120,14 +169,20 @@ describe('std.code declared ports', () => {
 
 describe('std.code network access', () => {
   const withNet = (hosts: string[] | undefined, source: string) => ({
-    format: 'initfinity.flow/1', id: 'f', name: 'f',
-    nodes: [{ id: 'c', type: 'std.code', version: 1, config: { source }, ...(hosts ? { needs: { net: hosts } } : {}) }], edges: [],
+    format: 'initfinity.flow/1',
+    id: 'f',
+    name: 'f',
+    nodes: [{ id: 'c', type: 'std.code', version: 1, config: { source }, ...(hosts ? { needs: { net: hosts } } : {}) }],
+    edges: [],
   });
   const go = async (flowDef: object, net: boolean) => {
     const nh = createNodeHost({ nodes: stdImpls(), permissions: { ...perms(true), net: net ? {} : false } });
     const c = compile(flowDef as never, stdRegistry(), nh.info);
     const errors = c.diagnostics.filter((d) => d.severity === 'error').map((d) => d.code);
-    if (!c.plan) { nh.dispose(); return { errors }; }
+    if (!c.plan) {
+      nh.dispose();
+      return { errors };
+    }
     const r = await (await runFlow(c.plan, nh)).done;
     nh.dispose();
     return { errors, r };
@@ -142,7 +197,12 @@ describe('std.code network access', () => {
   it('a listed host makes ctx.fetch exist, and an unlisted host is refused', async () => {
     const r = (await go(withNet(['example.test'], 'return typeof ctx.fetch;'), true)).r!;
     expect(r.state.outputs['c.out']).toBe('function');
-    const blocked = (await go(withNet(['example.test'], 'const x = await ctx.fetch("https://other.test/"); return await x.text();'), true)).r!;
+    const blocked = (
+      await go(
+        withNet(['example.test'], 'const x = await ctx.fetch("https://other.test/"); return await x.text();'),
+        true,
+      )
+    ).r!;
     expect(blocked.status).toBe('failed');
   });
 });
@@ -150,7 +210,13 @@ describe('std.code network access', () => {
 describe('compile robustness', () => {
   it('a top-level edge to $output does not crash the compiler', () => {
     const nh = createNodeHost({ nodes: stdImpls(), permissions: perms(true) });
-    const f = { format: 'initfinity.flow/1', id: 'f', name: 'f', nodes: [{ id: 'a', type: 'std.const', version: 1, config: { value: 1 } }], edges: [{ from: 'a.out', to: '$output.r' }] };
+    const f = {
+      format: 'initfinity.flow/1',
+      id: 'f',
+      name: 'f',
+      nodes: [{ id: 'a', type: 'std.const', version: 1, config: { value: 1 } }],
+      edges: [{ from: 'a.out', to: '$output.r' }],
+    };
     const c = compile(f as never, stdRegistry(), nh.info);
     expect(c.diagnostics.map((d) => [d.code, d.severity])).toEqual([['IF1314', 'warning']]);
     nh.dispose();

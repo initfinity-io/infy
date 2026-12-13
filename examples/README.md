@@ -4,23 +4,23 @@ Small flows to try the `initfinity` CLI on. Each flow in `flows/` comes in three
 
 Run these from the repository root (the regenerate step at the end is the one exception: it runs inside `packages/cli`). Build first (`pnpm install && pnpm build`) and use `node packages/cli/bin/initfinity.js` where the commands below say `infy`.
 
-| Flow | What it shows | `run` result |
-|---|---|---|
-| `hello` | one constant | exit 0, `greeting.out` is `"hello"` |
-| `sum` | two constants into `std.math` | exit 0, `total.out` is 5 |
-| `greeting` | `std.text.template` over an object | exit 0, `say.out` is `"Hello, Ada!"` |
-| `branch` | `std.if` sends the value down one branch; the other branch is skipped | exit 0, only `high.out` is set |
-| `double` | a `std.code` node with typed ports, run in the sandbox | exit 0, `twice.result` is 42 |
-| `approval` | `std.approve` pauses the run for a person | exit 11, waiting on `gate@0.0` |
-| `fetch` | an HTTP call that needs a host the run was not granted | exit 13, `permission-needed` |
+| Flow       | What it shows                                                         | `run` result                         |
+| ---------- | --------------------------------------------------------------------- | ------------------------------------ |
+| `hello`    | one constant                                                          | exit 0, `greeting.out` is `"hello"`  |
+| `sum`      | two constants into `std.math`                                         | exit 0, `total.out` is 5             |
+| `greeting` | `std.text.template` over an object                                    | exit 0, `say.out` is `"Hello, Ada!"` |
+| `branch`   | `std.if` sends the value down one branch; the other branch is skipped | exit 0, only `high.out` is set       |
+| `double`   | a `std.code` node with typed ports, run in the sandbox                | exit 0, `twice.result` is 42         |
+| `approval` | `std.approve` pauses the run for a person                             | exit 11, waiting on `gate@0.0`       |
+| `fetch`    | an HTTP call that needs a host the run was not granted                | exit 13, `permission-needed`         |
 
 `invalid/` holds files that should fail, so you can see the findings.
 
-| File | Finding |
-|---|---|
-| `type-mismatch.fdl` | `IF1006`, a string wired into a number port |
-| `unknown-node.fdl` | `IF1001`, a node type no pack provides |
-| `syntax.fdl` | `unterminated-string`, a syntax error with a line and column |
+| File                | Finding                                                      |
+| ------------------- | ------------------------------------------------------------ |
+| `type-mismatch.fdl` | `IF1006`, a string wired into a number port                  |
+| `unknown-node.fdl`  | `IF1001`, a node type no pack provides                       |
+| `syntax.fdl`        | `unterminated-string`, a syntax error with a line and column |
 
 ## Things to try
 

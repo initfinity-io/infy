@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Command, Json, RunEvent } from '../events/index.js';
 import { INPUT_NODE, OUTPUT_NODE } from '../plan/index.js';
-import { errorOf, settle, type Ctx } from './settle.js';
-import { initState, type Act, type RunState } from './state.js';
+import { type Ctx, errorOf, settle } from './settle.js';
+import { type Act, initState, type RunState } from './state.js';
 import { step } from './step.js';
 
 const internal = (id: string): boolean => id.startsWith(`${INPUT_NODE}@`) || id.startsWith(`${OUTPUT_NODE}@`);
@@ -18,9 +18,18 @@ export function findAct(state: RunState, id: string): Act | undefined {
 }
 
 /** Starts the child run of a subflow activation that just became ready. */
-export function startChild(cx: Ctx, act: Act, inputs: { [port: string]: Json | Json[] | undefined }, commands: Command[]): void {
+export function startChild(
+  cx: Ctx,
+  act: Act,
+  inputs: { [port: string]: Json | Json[] | undefined },
+  commands: Command[],
+): void {
   const plan = cx.topo.nodes.get(act.node)!.plan.child!.plan;
-  act.child = { state: initState(plan, cx.state.limits), prefix: act.id, inputs: inputs as { [port: string]: Json | undefined } };
+  act.child = {
+    state: initState(plan, cx.state.limits),
+    prefix: act.id,
+    inputs: inputs as { [port: string]: Json | undefined },
+  };
   pump(cx, act, { type: 'RunStarted' }, commands);
 }
 
@@ -51,12 +60,17 @@ export function pump(cx: Ctx, act: Act, first: RunEvent, commands: Command[]): v
     c.state = r.state;
     for (const e of r.events) {
       if (e.type === 'RunFinished' || ('activation' in e && internal(e.activation))) continue;
-      cx.events.push('activation' in e ? { ...e, activation: lift(c.prefix, e.activation), parent: act.id } : { ...e, parent: act.id });
+      cx.events.push(
+        'activation' in e
+          ? { ...e, activation: lift(c.prefix, e.activation), parent: act.id }
+          : { ...e, parent: act.id },
+      );
     }
     for (const cmd of r.commands) {
       if (cmd.type === 'Finish') finishChild(cx, act, cmd);
       else if (cmd.type === 'Invoke' && internal(cmd.activation.id)) {
-        if (cmd.activation.node === INPUT_NODE) queue.push({ type: 'NodeCompleted', activation: cmd.activation.id, outputs: c.inputs });
+        if (cmd.activation.node === INPUT_NODE)
+          queue.push({ type: 'NodeCompleted', activation: cmd.activation.id, outputs: c.inputs });
         else {
           c.result = cmd.inputs as { [port: string]: Json | undefined };
           queue.push({ type: 'NodeCompleted', activation: cmd.activation.id, outputs: {} });
@@ -69,9 +83,21 @@ export function pump(cx: Ctx, act: Act, first: RunEvent, commands: Command[]): v
 /** Ids take the parent activation as prefix; `node` takes the node path (`s/inner`). */
 function liftCommand(prefix: string, nodePath: string, cmd: Command): Command {
   switch (cmd.type) {
-    case 'Invoke': return { ...cmd, activation: { ...cmd.activation, id: lift(prefix, cmd.activation.id), node: lift(nodePath, cmd.activation.node) } };
-    case 'Admit': case 'Cancel': case 'Sleep': return { ...cmd, activation: lift(prefix, cmd.activation) };
-    default: return cmd;
+    case 'Invoke':
+      return {
+        ...cmd,
+        activation: {
+          ...cmd.activation,
+          id: lift(prefix, cmd.activation.id),
+          node: lift(nodePath, cmd.activation.node),
+        },
+      };
+    case 'Admit':
+    case 'Cancel':
+    case 'Sleep':
+      return { ...cmd, activation: lift(prefix, cmd.activation) };
+    default:
+      return cmd;
   }
 }
 
@@ -91,7 +117,11 @@ function finishChild(cx: Ctx, act: Act, fin: Extract<Command, { type: 'Finish' }
     settle(cx, act, 'completed', c.result ?? {});
   } else if (fin.status === 'failed') {
     const e = fin.error;
-    const error = errorOf('subflow-failed', `Subflow ${act.node} failed at ${e?.node ?? 'unknown'}: ${e?.message ?? ''}`, { node: e?.node ?? '', code: e?.slug ?? '', message: e?.message ?? '' });
+    const error = errorOf(
+      'subflow-failed',
+      `Subflow ${act.node} failed at ${e?.node ?? 'unknown'}: ${e?.message ?? ''}`,
+      { node: e?.node ?? '', code: e?.slug ?? '', message: e?.message ?? '' },
+    );
     cx.events.push({ type: 'NodeFailed', activation: act.id, error });
     settle(cx, act, 'failed', undefined, error);
   } else if (fin.status === 'suspended') {

@@ -5,7 +5,7 @@ import { createHost, type HostCoreOptions, type NodeHost } from './core.js';
 import { Sandbox, type SandboxOptions } from './sandbox.js';
 import { nodeTransport } from './transport.js';
 
-export { runFlow, type NodeHost, type NodeImpl, type RunFlowOptions } from './core.js';
+export { type NodeHost, type NodeImpl, type RunFlowOptions, runFlow } from './core.js';
 
 export interface NodeHostOptions extends Omit<HostCoreOptions, 'transport' | 'sandbox' | 'fs'> {
   transport?: HostCoreOptions['transport'];
@@ -19,7 +19,12 @@ export function createNodeHost({ isolation, sandbox, transport, ...o }: NodeHost
   return createHost({
     ...o,
     transport: transport ?? nodeTransport,
-    fs: { readText: (p) => readFile(p, 'utf8'), writeText: (p, d) => writeFile(p, d), list: (p) => readdir(p), remove: (p) => unlink(p) },
+    fs: {
+      readText: (p) => readFile(p, 'utf8'),
+      writeText: (p, d) => writeFile(p, d),
+      list: (p) => readdir(p),
+      remove: (p) => unlink(p),
+    },
     ...(isolation === 'none' ? {} : { sandbox: () => new Sandbox(sandbox) }),
   });
 }

@@ -9,7 +9,10 @@ export type FireDecision =
   | { decision: 'dropped'; trigger: string; reason: 'overflow' | 'queue-full' };
 
 /** A started run: `cancel` stops it, `done` settles when it has finished for any reason. */
-export interface StartedRun { cancel(): void; done: Promise<unknown> }
+export interface StartedRun {
+  cancel(): void;
+  done: Promise<unknown>;
+}
 
 export interface DispatcherOptions {
   triggers: readonly FlowTrigger[];
@@ -27,7 +30,11 @@ const DEFAULT_TTL_SEC = 86_400;
 /** `$.a.b` into a payload; undefined when the path is not there. */
 const read = (payload: Json, path: string): Json | undefined => {
   let v: Json | undefined = payload;
-  for (const k of path.replace(/^\$\.?/, '').split('.').filter(Boolean)) v = v !== null && typeof v === 'object' ? (v as Record<string, Json>)[k] : undefined;
+  for (const k of path
+    .replace(/^\$\.?/, '')
+    .split('.')
+    .filter(Boolean))
+    v = v !== null && typeof v === 'object' ? (v as Record<string, Json>)[k] : undefined;
   return v;
 };
 
@@ -41,8 +48,14 @@ export function mapTriggerInput(t: Pick<FlowTrigger, 'input'>, payload: Json): {
   return out;
 }
 
-interface Slot { run: StartedRun }
-interface Lane { active: Slot[]; queue: Json[]; seen: Map<string, number> }
+interface Slot {
+  run: StartedRun;
+}
+interface Lane {
+  active: Slot[];
+  queue: Json[];
+  seen: Map<string, number>;
+}
 
 export interface Dispatcher {
   fire(triggerId: string, payload: Json): FireDecision;
@@ -57,10 +70,17 @@ export function createDispatcher(o: DispatcherOptions): Dispatcher {
   const byId = new Map(o.triggers.map((t) => [t.id, t]));
   const lanes = new Map<string, Lane>(o.triggers.map((t) => [t.id, { active: [], queue: [], seen: new Map() }]));
   const max = (t: FlowTrigger): number => Math.min(t.concurrency?.max ?? cap, cap);
-  const diagnostics: Diagnostic[] = o.triggers.filter((t) => (t.concurrency?.max ?? 0) > cap).map((t) => ({
-    code: 'IF1312', slug: 'concurrency-above-host-cap', severity: 'warning', node: t.id,
-    message: `Trigger ${t.id} asks for ${t.concurrency!.max} concurrent runs; this host allows ${cap}.`, expected: { max: cap }, found: { max: t.concurrency!.max },
-  }));
+  const diagnostics: Diagnostic[] = o.triggers
+    .filter((t) => (t.concurrency?.max ?? 0) > cap)
+    .map((t) => ({
+      code: 'IF1312',
+      slug: 'concurrency-above-host-cap',
+      severity: 'warning',
+      node: t.id,
+      message: `Trigger ${t.id} asks for ${t.concurrency!.max} concurrent runs; this host allows ${cap}.`,
+      expected: { max: cap },
+      found: { max: t.concurrency!.max },
+    }));
 
   const launch = (t: FlowTrigger, lane: Lane, payload: Json): void => {
     const slot: Slot = { run: o.start(t, payload) };
@@ -90,8 +110,14 @@ export function createDispatcher(o: DispatcherOptions): Dispatcher {
           if (until !== undefined && until > o.now()) return { decision: 'deduped', trigger: id };
         }
       }
-      const remember = () => { if (key !== undefined) lane.seen.set(key, o.now() + (t.idempotency!.ttlSec ?? DEFAULT_TTL_SEC) * 1000); };
-      if (lane.active.length < max(t)) { remember(); launch(t, lane, payload); return { decision: 'started', trigger: id }; }
+      const remember = () => {
+        if (key !== undefined) lane.seen.set(key, o.now() + (t.idempotency!.ttlSec ?? DEFAULT_TTL_SEC) * 1000);
+      };
+      if (lane.active.length < max(t)) {
+        remember();
+        launch(t, lane, payload);
+        return { decision: 'started', trigger: id };
+      }
       const overflow = t.concurrency?.overflow ?? 'queue';
       if (overflow === 'drop') return { decision: 'dropped', trigger: id, reason: 'overflow' };
       if (overflow === 'cancel-oldest') {
@@ -101,7 +127,8 @@ export function createDispatcher(o: DispatcherOptions): Dispatcher {
         launch(t, lane, payload);
         return { decision: 'canceledOldest', trigger: id };
       }
-      if (lane.queue.length >= (t.concurrency?.queueDepth ?? DEFAULT_QUEUE_DEPTH)) return { decision: 'dropped', trigger: id, reason: 'queue-full' };
+      if (lane.queue.length >= (t.concurrency?.queueDepth ?? DEFAULT_QUEUE_DEPTH))
+        return { decision: 'dropped', trigger: id, reason: 'queue-full' };
       remember();
       lane.queue.push(payload);
       return { decision: 'queued', trigger: id };

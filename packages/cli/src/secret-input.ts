@@ -9,7 +9,10 @@ export interface SecretInput {
   write: (text: string) => void;
 }
 
-const noValue = () => new CliError('USAGE_MISSING_VALUE', 'No value was given', { hint: 'Pipe the value on stdin (for example `pass show x | initfinity credentials create --name X`) or run it in a terminal to type it.' });
+const noValue = () =>
+  new CliError('USAGE_MISSING_VALUE', 'No value was given', {
+    hint: 'Pipe the value on stdin (for example `pass show x | initfinity credentials create --name X`) or run it in a terminal to type it.',
+  });
 
 /**
  * Reads a secret without it touching a command line, the screen or the shell history.
@@ -23,7 +26,8 @@ export async function readSecret(io: SecretInput, prompt: string): Promise<strin
   if (!input.isTTY || !input.setRawMode) {
     const chunks: string[] = [];
     input.setEncoding?.('utf8');
-    for await (const chunk of input as AsyncIterable<string | Uint8Array>) chunks.push(typeof chunk === 'string' ? chunk : new TextDecoder().decode(chunk));
+    for await (const chunk of input as AsyncIterable<string | Uint8Array>)
+      chunks.push(typeof chunk === 'string' ? chunk : new TextDecoder().decode(chunk));
     const value = chunks.join('').replace(/\r?\n$/, '');
     if (value.length === 0) throw noValue();
     return value;
@@ -39,7 +43,10 @@ export async function readSecret(io: SecretInput, prompt: string): Promise<strin
       const onData = (data: string | Uint8Array) => {
         for (const ch of typeof data === 'string' ? data : new TextDecoder().decode(data)) {
           if (ch === '\r' || ch === '\n' || ch === '\u0004') return done(resolve);
-          if (ch === '\u0003') return done(() => reject(new CliError('USAGE_MISSING_VALUE', 'Cancelled', { hint: 'Nothing was stored.' })));
+          if (ch === '\u0003')
+            return done(() =>
+              reject(new CliError('USAGE_MISSING_VALUE', 'Cancelled', { hint: 'Nothing was stored.' })),
+            );
           if (ch === '\u007f' || ch === '\b') value = value.slice(0, -1);
           else if (ch >= ' ') value += ch;
         }

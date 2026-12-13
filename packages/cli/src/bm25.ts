@@ -7,7 +7,36 @@ export interface IndexedDoc<T> {
   fields: Array<{ text: string; weight: number }>;
 }
 
-const STOP = new Set(['which', 'what', 'are', 'am', 'does', 'this', 'that', 'can', 'there', 'any', 'a', 'an', 'the', 'to', 'of', 'and', 'or', 'in', 'on', 'for', 'my', 'how', 'do', 'i', 'is', 'it', 'with', 'from']);
+const STOP = new Set([
+  'which',
+  'what',
+  'are',
+  'am',
+  'does',
+  'this',
+  'that',
+  'can',
+  'there',
+  'any',
+  'a',
+  'an',
+  'the',
+  'to',
+  'of',
+  'and',
+  'or',
+  'in',
+  'on',
+  'for',
+  'my',
+  'how',
+  'do',
+  'i',
+  'is',
+  'it',
+  'with',
+  'from',
+]);
 
 export function tokens(text: string): string[] {
   return text
@@ -88,7 +117,8 @@ export const SYNONYMS: Record<string, string[]> = {
 /** Query terms with weights: the words typed count fully, their synonyms about half. */
 export function expandQuery(query: string): Array<{ term: string; weight: number }> {
   const out = tokens(query).map((term) => ({ term, weight: 1 }));
-  for (const t of query.toLowerCase().split(/[^a-z0-9]+/)) for (const s of SYNONYMS[t] ?? []) out.push({ term: stem(s), weight: 0.5 });
+  for (const t of query.toLowerCase().split(/[^a-z0-9]+/))
+    for (const s of SYNONYMS[t] ?? []) out.push({ term: stem(s), weight: 0.5 });
   return out;
 }
 

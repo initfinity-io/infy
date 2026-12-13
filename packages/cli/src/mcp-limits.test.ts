@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { pathToFileURL } from 'node:url';
+
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod/v4';
-import { createRegistry } from './index.js';
 import { defineCommand } from './define.js';
-import { Registry } from './registry.js';
+import { createRegistry } from './index.js';
 import { createMcpHandler } from './mcp.js';
 import { capResult, MAX_RESULT_BYTES } from './mcp-cap.js';
 import { clientRootPaths } from './mcp-roots.js';
+import { Registry } from './registry.js';
 import { FAKE_FLOW_ID, FAKE_TOKEN, fakeApi, testContext } from './testing.js';
 
 const reg = createRegistry();
@@ -44,15 +45,35 @@ async function converse(extra: string[], script: (out: Msg[], step: number) => M
 
 /** A `file:` URI for a path, with the drive letter Windows needs. */
 const uri = (p: string) => pathToFileURL(path.resolve(p)).href;
-const pull = (id: number, to: string) => ({ id, method: 'tools/call', params: { name: 'flows_pull', arguments: { id: FAKE_FLOW_ID, out: to } } });
-const roots = (...uris: string[]) => (out: Msg[]) => ({ id: out.find((m) => m.method === 'roots/list')!.id, result: { roots: uris.map((u) => ({ uri: u })) } });
+const pull = (id: number, to: string) => ({
+  id,
+  method: 'tools/call',
+  params: { name: 'flows_pull', arguments: { id: FAKE_FLOW_ID, out: to } },
+});
+const roots =
+  (...uris: string[]) =>
+  (out: Msg[]) => ({
+    id: out.find((m) => m.method === 'roots/list')!.id,
+    result: { roots: uris.map((u) => ({ uri: u })) },
+  });
 
 /** initialize, initialized, (answer roots/list), then one pull to `to`. Returns the pull's reply. */
-async function pullAfterRoots(extra: string[], declared: string[] | null, to: string, capabilities: Msg = { roots: {} }) {
+async function pullAfterRoots(
+  extra: string[],
+  declared: string[] | null,
+  to: string,
+  capabilities: Msg = { roots: {} },
+) {
   const { out } = await converse(extra, (o, step) => {
-    if (step === 0) return { id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities, clientInfo: { name: 't', version: '1' } } };
+    if (step === 0)
+      return {
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '2025-11-25', capabilities, clientInfo: { name: 't', version: '1' } },
+      };
     if (step === 1) return { method: 'notifications/initialized' };
-    if (step === 2) return declared && o.some((m) => m.method === 'roots/list') ? roots(...declared)(o) : { id: 90, method: 'ping' };
+    if (step === 2)
+      return declared && o.some((m) => m.method === 'roots/list') ? roots(...declared)(o) : { id: 90, method: 'ping' };
     if (step === 3) return pull(2, to);
     return undefined;
   });
@@ -81,7 +102,14 @@ describe('client-declared roots', () => {
   });
 
   it('never include /, the home directory, or a folder above it', async () => {
-    for (const bad of [uri('/'), uri(HOME), uri('/home'), 'http://example.com/proj', 'file://otherhost/proj', 'not a uri']) {
+    for (const bad of [
+      uri('/'),
+      uri(HOME),
+      uri('/home'),
+      'http://example.com/proj',
+      'file://otherhost/proj',
+      'not a uri',
+    ]) {
       const r = await pullAfterRoots(['--roots-from-client'], [bad], '/home/me/.ssh/x.fdl');
       expect(r.reply.result.isError, bad).toBe(true);
     }
@@ -91,12 +119,18 @@ describe('client-declared roots', () => {
 
   it('are replaced when the client says they changed', async () => {
     const { out } = await converse(['--roots-from-client'], (o, step) => {
-      if (step === 0) return { id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: { roots: { listChanged: true } } } };
+      if (step === 0)
+        return {
+          id: 1,
+          method: 'initialize',
+          params: { protocolVersion: '2025-11-25', capabilities: { roots: { listChanged: true } } },
+        };
       if (step === 1) return { method: 'notifications/initialized' };
       if (step === 2) return roots(uri('/one'))(o);
       if (step === 3) return pull(2, '/one/a.fdl');
       if (step === 4) return { method: 'notifications/roots/list_changed' };
-      if (step === 5) return { id: o.filter((m) => m.method === 'roots/list').at(-1)!.id, result: { roots: [{ uri: uri('/two') }] } };
+      if (step === 5)
+        return { id: o.filter((m) => m.method === 'roots/list').at(-1)!.id, result: { roots: [{ uri: uri('/two') }] } };
       if (step === 6) return pull(3, '/one/b.fdl');
       if (step === 7) return pull(4, '/two/b.fdl');
       return undefined;
@@ -109,9 +143,11 @@ describe('client-declared roots', () => {
 
   it('survive a client that answers with an error or junk', async () => {
     const { out } = await converse(['--roots-from-client'], (o, step) => {
-      if (step === 0) return { id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: { roots: {} } } };
+      if (step === 0)
+        return { id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: { roots: {} } } };
       if (step === 1) return { method: 'notifications/initialized' };
-      if (step === 2) return { id: o.find((m) => m.method === 'roots/list')!.id, error: { code: -32601, message: 'no' } };
+      if (step === 2)
+        return { id: o.find((m) => m.method === 'roots/list')!.id, error: { code: -32601, message: 'no' } };
       if (step === 3) return { id: 'unrelated', result: { roots: [{ uri: uri('/x') }] } };
       if (step === 4) return pull(2, '/x/a.fdl');
       return undefined;
@@ -122,7 +158,18 @@ describe('client-declared roots', () => {
 
 describe('clientRootPaths', () => {
   it('keeps local project folders and drops the rest', () => {
-    expect(clientRootPaths([{ uri: uri('/a/b') }, { uri: uri('/a/b') }, { uri: uri('/c').replace('file://', 'file://localhost') }, { uri: 5 }, null], HOME)).toEqual([path.resolve('/a/b'), path.resolve('/c')]);
+    expect(
+      clientRootPaths(
+        [
+          { uri: uri('/a/b') },
+          { uri: uri('/a/b') },
+          { uri: uri('/c').replace('file://', 'file://localhost') },
+          { uri: 5 },
+          null,
+        ],
+        HOME,
+      ),
+    ).toEqual([path.resolve('/a/b'), path.resolve('/c')]);
     expect(clientRootPaths('nope')).toEqual([]);
     expect(clientRootPaths(Array.from({ length: 200 }, (_, i) => ({ uri: uri(`/p${i}`) }))).length).toBe(64);
   });
@@ -159,7 +206,10 @@ describe('result size cap', () => {
   });
 
   it('drops list items from the end when there is no long text', () => {
-    const r = capResult({ runs: Array.from({ length: 5000 }, (_, i) => ({ id: `run-${i}`, status: 'completed' })) }, 20);
+    const r = capResult(
+      { runs: Array.from({ length: 5000 }, (_, i) => ({ id: `run-${i}`, status: 'completed' })) },
+      20,
+    );
     expect(r.data.runs.length).toBeLessThan(5000);
     expect(r.data.runs[0]).toEqual({ id: 'run-0', status: 'completed' });
     expect(r.truncated).toBeDefined();
@@ -169,13 +219,26 @@ describe('result size cap', () => {
   it('is applied to every tool result an MCP client receives, without turning it into an error', async () => {
     const r = new Registry().register(
       defineCommand({
-        path: ['huge'], summary: 's', examples: [], input: z.object({}), output: z.object({ text: z.string(), n: z.number() }),
-        errors: [], scopes: [], effect: 'read', idempotent: true, untrusted: ['text'],
+        path: ['huge'],
+        summary: 's',
+        examples: [],
+        input: z.object({}),
+        output: z.object({ text: z.string(), n: z.number() }),
+        errors: [],
+        scopes: [],
+        effect: 'read',
+        idempotent: true,
+        untrusted: ['text'],
         handler: () => ({ text: big(400_000), n: 7 }),
       }),
     );
     const handle = createMcpHandler(r, testContext(), {});
-    const reply: any = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'huge', arguments: {} } });
+    const reply: any = await handle({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'huge', arguments: {} },
+    });
     const res = reply.result;
     expect(res.isError).toBe(false);
     expect(res.structuredContent.n).toBe(7);
@@ -192,9 +255,24 @@ describe('result size cap', () => {
 
   it('adds nothing to a result that fits', async () => {
     const r = new Registry().register(
-      defineCommand({ path: ['small'], summary: 's', examples: [], input: z.object({}), output: z.object({ n: z.number() }), errors: [], scopes: [], effect: 'read', idempotent: true, handler: () => ({ n: 1 }) }),
+      defineCommand({
+        path: ['small'],
+        summary: 's',
+        examples: [],
+        input: z.object({}),
+        output: z.object({ n: z.number() }),
+        errors: [],
+        scopes: [],
+        effect: 'read',
+        idempotent: true,
+        handler: () => ({ n: 1 }),
+      }),
     );
-    const reply: any = await createMcpHandler(r, testContext(), {})({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'small', arguments: {} } });
+    const reply: any = await createMcpHandler(
+      r,
+      testContext(),
+      {},
+    )({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'small', arguments: {} } });
     expect(reply.result._meta).toBeUndefined();
     expect(JSON.parse(reply.result.content[0].text).truncated).toBeUndefined();
   });

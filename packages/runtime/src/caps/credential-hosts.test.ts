@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import { describe, expect, it } from 'vitest';
-import { assertCredentialHost, hostMatches, type CredentialStore } from './credentials.js';
+import { assertCredentialHost, type CredentialStore, hostMatches } from './credentials.js';
 
 const store = (over: Partial<CredentialStore> = {}): CredentialStore => ({ resolve: () => 'secret', ...over });
 
@@ -23,24 +23,44 @@ describe('credential hosts', () => {
 
   it('refuses every host for a credential with no saved list and no way to ask (hosted runs)', async () => {
     await expect(assertCredentialHost(store(), 'c', 'evil.test')).rejects.toMatchObject({ slug: 'permission-denied' });
-    await expect(assertCredentialHost(undefined, 'c', 'evil.test')).rejects.toMatchObject({ slug: 'permission-denied' });
+    await expect(assertCredentialHost(undefined, 'c', 'evil.test')).rejects.toMatchObject({
+      slug: 'permission-denied',
+    });
   });
 
   it('lets a credential reach known providers without being listed', async () => {
-    for (const h of ['api.openai.com', 'openrouter.ai', 'localhost']) await expect(assertCredentialHost(store(), 'c', h)).resolves.toBeUndefined();
+    for (const h of ['api.openai.com', 'openrouter.ai', 'localhost'])
+      await expect(assertCredentialHost(store(), 'c', h)).resolves.toBeUndefined();
   });
 
   it('asks the owner for any other host, and a no refuses it', async () => {
     const asked: string[] = [];
-    const yes = store({ approveHost: (n, h) => { asked.push(`${n}@${h}`); return true; } });
+    const yes = store({
+      approveHost: (n, h) => {
+        asked.push(`${n}@${h}`);
+        return true;
+      },
+    });
     await expect(assertCredentialHost(yes, 'c', 'Hook.Example.test')).resolves.toBeUndefined();
     expect(asked).toEqual(['c@hook.example.test']);
-    await expect(assertCredentialHost(store({ approveHost: () => false }), 'c', 'evil.test')).rejects.toMatchObject({ slug: 'permission-denied' });
+    await expect(assertCredentialHost(store({ approveHost: () => false }), 'c', 'evil.test')).rejects.toMatchObject({
+      slug: 'permission-denied',
+    });
   });
 
   it('does not ask about a host that is already saved', async () => {
     let asked = 0;
-    await assertCredentialHost(store({ hosts: () => ['a.test'], approveHost: () => { asked++; return true; } }), 'c', 'a.test');
+    await assertCredentialHost(
+      store({
+        hosts: () => ['a.test'],
+        approveHost: () => {
+          asked++;
+          return true;
+        },
+      }),
+      'c',
+      'a.test',
+    );
     expect(asked).toBe(0);
   });
 });

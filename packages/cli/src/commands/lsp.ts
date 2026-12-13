@@ -11,7 +11,15 @@ export default defineCommand({
   description:
     'Speaks the Language Server Protocol: diagnostics, completion for node types, fields, options and ports, hover documentation, go to node, outline and formatting. Editors start it for you; the VS Code extension in packages/vscode does. Other editors: configure a language server with the command `initfinity lsp` for .fdl files.',
   examples: [],
-  input: z.object({ stdio: z.boolean().default(false).meta({ hidden: true, description: 'Accepted for editors that always pass --stdio; stdio is the only transport' }) }),
+  input: z.object({
+    stdio: z
+      .boolean()
+      .default(false)
+      .meta({
+        hidden: true,
+        description: 'Accepted for editors that always pass --stdio; stdio is the only transport',
+      }),
+  }),
   output: z.object({ messages: z.number(), clean: z.boolean() }),
   errors: ['INTERNAL'],
   scopes: [],

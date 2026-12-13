@@ -11,9 +11,21 @@ export interface CachePolicy {
 }
 
 /** Key = SHA-256 over canonical JSON of node, config, input hashes and credential names. */
-export function cacheKey(node: { typeHash: string; config: unknown; cache?: CachePolicy }, inputs: { [port: string]: unknown }): string {
-  const inputHashes = Object.fromEntries(Object.entries(inputs).filter(([, v]) => v !== undefined).map(([k, v]) => [k, hashJson(v)]));
-  return hashJson({ nodeHash: node.typeHash, configHash: hashJson(node.config), inputHashes, credentials: node.cache?.credentials ?? [] });
+export function cacheKey(
+  node: { typeHash: string; config: unknown; cache?: CachePolicy },
+  inputs: { [port: string]: unknown },
+): string {
+  const inputHashes = Object.fromEntries(
+    Object.entries(inputs)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [k, hashJson(v)]),
+  );
+  return hashJson({
+    nodeHash: node.typeHash,
+    configHash: hashJson(node.config),
+    inputHashes,
+    credentials: node.cache?.credentials ?? [],
+  });
 }
 
 /** The node's cache policy, or undefined when the flow did not opt in. Assumes `checkCache` passed. */
@@ -38,7 +50,8 @@ export function checkCache(flow: Flow, resolved: Map<string, Resolved>): Diagnos
     const base = { code: 'IF1310', slug: 'invalid-cache', severity: 'error' as const, node: node.id, path };
     const c = r.type.manifest.cacheable;
     if (!c) out.push({ ...base, message: `Node ${node.id} (${node.type}) is not cacheable; remove cache.` });
-    else if (c.effects === 'fetch' && cachePolicy(node, r)?.ttlSec === undefined) out.push({ ...base, message: `Node ${node.id} performs fetches, so cache needs a ttlSec.` });
+    else if (c.effects === 'fetch' && cachePolicy(node, r)?.ttlSec === undefined)
+      out.push({ ...base, message: `Node ${node.id} performs fetches, so cache needs a ttlSec.` });
   });
   return out;
 }

@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
 import { compile, type Permissions, type Registry } from '@initfinity/runtime';
+import { describe, expect, it } from 'vitest';
 import { createNodeHost, runFlow } from './index.js';
 
 const DIR = join(__dirname, '../../runtime/corpus/determinism');
@@ -29,12 +29,43 @@ const SOURCES: { [type: string]: string } = {
     case 'function': return { out: () => 1 }; } } };`,
 };
 const registry: Registry = {
-  resolve: (t) => SOURCES[t] ? { manifest: { type: t, version: 1, inputs: { in: any }, outputs: { out: any }, config: { ms: opt, method: opt, kind: opt } } as never, hash: `sha256:${t}`, executor: 'quickjs' } : t === 't.const' ? { manifest: { type: t, version: 1, inputs: {}, outputs: { out: any }, config: { value: opt } } as never, hash: 'sha256:const', executor: 'inline' } : undefined,
+  resolve: (t) =>
+    SOURCES[t]
+      ? {
+          manifest: {
+            type: t,
+            version: 1,
+            inputs: { in: any },
+            outputs: { out: any },
+            config: { ms: opt, method: opt, kind: opt },
+          } as never,
+          hash: `sha256:${t}`,
+          executor: 'quickjs',
+        }
+      : t === 't.const'
+        ? {
+            manifest: { type: t, version: 1, inputs: {}, outputs: { out: any }, config: { value: opt } } as never,
+            hash: 'sha256:const',
+            executor: 'inline',
+          }
+        : undefined,
 };
 const perms: Permissions = { net: {}, fs: false, env: false, exec: false, code: true, secrets: false, caps: [] };
 const nodes = Object.fromEntries([
   ...Object.entries(SOURCES).map(([t, code]) => [t, { executor: 'quickjs' as const, code }]),
-  ['t.const', { executor: 'inline' as const, def: { type: 't.const', version: 1, inputs: {}, outputs: { out: any }, run: (_i: unknown, ctx: { config: { value?: unknown } }) => ({ out: ctx.config.value ?? null }) } as never }],
+  [
+    't.const',
+    {
+      executor: 'inline' as const,
+      def: {
+        type: 't.const',
+        version: 1,
+        inputs: {},
+        outputs: { out: any },
+        run: (_i: unknown, ctx: { config: { value?: unknown } }) => ({ out: ctx.config.value ?? null }),
+      } as never,
+    },
+  ],
 ]);
 
 const run = async (name: string) => {
@@ -46,7 +77,16 @@ const run = async (name: string) => {
 };
 
 describe('determinism corpus on the QuickJS executor', () => {
-  for (const name of ['date-from-ms-allowed', 'date-now-absent', 'math-random-absent', 'network-globals-absent', 'no-arg-date-absent', 'timers-absent', 'prototype-escape-contained', 'negative-zero-normalized']) {
+  for (const name of [
+    'date-from-ms-allowed',
+    'date-now-absent',
+    'math-random-absent',
+    'network-globals-absent',
+    'no-arg-date-absent',
+    'timers-absent',
+    'prototype-escape-contained',
+    'negative-zero-normalized',
+  ]) {
     it(name, async () => {
       const { c, r } = await run(name);
       expect(r.status).toBe(c.expect.status);
@@ -69,6 +109,9 @@ describe('determinism corpus on the QuickJS executor', () => {
         out.push((await run('timezone-and-locale-fixed')).r.state.outputs['d.out']);
       }
       expect(out).toEqual([0, 0, 0]);
-    } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+    } finally {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    }
   });
 });

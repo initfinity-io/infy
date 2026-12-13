@@ -32,7 +32,11 @@ export function lintTaint(flow: Flow, resolved: Map<string, Resolved>): Diagnost
   const report = (path: string[]): void => {
     const sink = path[path.length - 1]!;
     out.push({
-      code: 'IF1403', slug: 'tainted-sink', severity: 'warning', node: sink, path: `/nodes/${index.get(sink)}`,
+      code: 'IF1403',
+      slug: 'tainted-sink',
+      severity: 'warning',
+      node: sink,
+      path: `/nodes/${index.get(sink)}`,
       message: `Node ${sink} runs a gated sink on data that can come from ${path[0]} (${path.join(' to ')}). Add a std.approve or a sanitize node on the path.`,
       found: path,
     });

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
-import { getQuickJS, Scope, type QuickJSContext, type QuickJSHandle } from 'quickjs-emscripten';
+
 import type { Invocation, Outcome } from '@initfinity/runtime';
+import { getQuickJS, type QuickJSContext, type QuickJSHandle, Scope } from 'quickjs-emscripten';
 import { base64ToBytes, bytesToBase64 } from './bytes.js';
 
 export interface QuickJsOptions {
@@ -88,30 +89,47 @@ const PRELUDE = `
 const fail = (slug: string, message: string): Error => Object.assign(new Error(message), { slug });
 
 /** What a run of guest code needs, as plain data so it can cross a thread boundary. */
-export interface QuickJsJob { code: string; config: unknown; inputs: unknown; nodeId: string; attempt: number; fetch: boolean }
+export interface QuickJsJob {
+  code: string;
+  config: unknown;
+  inputs: unknown;
+  nodeId: string;
+  attempt: number;
+  fetch: boolean;
+}
 /** Host operations the guest reaches through `ctx`: `now`, `random`, `log`, `progress`, `state.*`, `fetch`, `sleep`, `emit`, `blob.put`, `blob.read`, `preview` and `cap('llm')`. */
 export type HostCall = (name: string, args: unknown[]) => unknown;
 
 /** `ctx` operations answered from an invocation (the in-process path and the worker's main side). */
 export function hostCallFor(inv: Invocation, o: Pick<QuickJsOptions, 'fetch' | 'sleep' | 'llm'> = {}): HostCall {
   const ops: { [name: string]: (args: unknown[]) => unknown } = {
-    'now': () => inv.effects.now(),
-    'random': () => inv.effects.random(),
-    'log': ([l, m]) => inv.log(String(l), String(m)),
-    'progress': ([i]) => inv.progress(i as { fraction?: number; message?: string }),
+    now: () => inv.effects.now(),
+    random: () => inv.effects.random(),
+    log: ([l, m]) => inv.log(String(l), String(m)),
+    progress: ([i]) => inv.progress(i as { fraction?: number; message?: string }),
     'state.get': ([k]) => inv.state.get(String(k)),
     'state.set': ([k, v]) => inv.state.set(String(k), v as never),
     'state.node.get': ([k]) => inv.state.node.get(String(k)),
     'state.node.set': ([k, v]) => inv.state.node.set(String(k), v as never),
-    'sleep': ([ms]) => { if (!o.sleep) throw fail('permission-denied', 'ctx.sleep is not available.'); return o.sleep(Number(ms)).then(() => null); },
+    sleep: ([ms]) => {
+      if (!o.sleep) throw fail('permission-denied', 'ctx.sleep is not available.');
+      return o.sleep(Number(ms)).then(() => null);
+    },
     'blob.put': ([b64, mime]) => inv.blob.put(base64ToBytes(String(b64)), String(mime)),
     'blob.read': async ([ref]) => bytesToBase64(await inv.blob.read(ref as never)),
-    'preview': ([ref]) => inv.preview(ref as never),
-    'emit': ([outputs]) => inv.emit(outputs as never).then(() => null),
-    'llm.complete': ([req]) => { if (!o.llm) throw fail('permission-denied', 'The llm capability is not available.'); return o.llm(req); },
-    'fetch': ([url, init]) => inv.effects.call('fetch', async () => (await o.fetch!(String(url), init)) as never),
+    preview: ([ref]) => inv.preview(ref as never),
+    emit: ([outputs]) => inv.emit(outputs as never).then(() => null),
+    'llm.complete': ([req]) => {
+      if (!o.llm) throw fail('permission-denied', 'The llm capability is not available.');
+      return o.llm(req);
+    },
+    fetch: ([url, init]) => inv.effects.call('fetch', async () => (await o.fetch!(String(url), init)) as never),
   };
-  return (name, args) => { const f = ops[name]; if (!f) throw new Error(`Unknown host call ${name}.`); return f(args); };
+  return (name, args) => {
+    const f = ops[name];
+    if (!f) throw new Error(`Unknown host call ${name}.`);
+    return f(args);
+  };
 }
 
 /**
@@ -120,40 +138,94 @@ export function hostCallFor(inv: Invocation, o: Pick<QuickJsOptions, 'fetch' | '
  * resolved by the host, so the plain (non-asyncify) build is enough.
  */
 export async function runQuickJs(inv: Invocation, code: string, o: QuickJsOptions = {}): Promise<Outcome> {
-  return runQuickJsCore({ code, config: inv.node.config, inputs: inv.inputs, nodeId: inv.activation.node, attempt: inv.attempt, fetch: o.fetch !== undefined }, hostCallFor(inv, o), inv.signal, o);
+  return runQuickJsCore(
+    {
+      code,
+      config: inv.node.config,
+      inputs: inv.inputs,
+      nodeId: inv.activation.node,
+      attempt: inv.attempt,
+      fetch: o.fetch !== undefined,
+    },
+    hostCallFor(inv, o),
+    inv.signal,
+    o,
+  );
 }
 
 /** The runtime itself: knows nothing about invocations, so it runs the same in a worker thread. */
-export async function runQuickJsCore(job: QuickJsJob, hostCallIn: HostCall, signal: AbortSignal, o: QuickJsOptions = {}): Promise<Outcome> {
+export async function runQuickJsCore(
+  job: QuickJsJob,
+  hostCallIn: HostCall,
+  signal: AbortSignal,
+  o: QuickJsOptions = {},
+): Promise<Outcome> {
   const qjs = await getQuickJS();
   // `ctx.suspend` never resolves in the guest; the request ends the attempt as suspended.
   let asked: { kind: string; data?: unknown; timeout?: { ms: number; outputs?: { [p: string]: never } } } | undefined;
   let wake!: () => void;
   const woke = new Promise<'suspend'>((r) => (wake = () => r('suspend')));
-  const hostCall: HostCall = (name, args) => { if (name === 'suspend') { asked = args[0] as typeof asked; wake(); return undefined; } return hostCallIn(name, args); };
+  const hostCall: HostCall = (name, args) => {
+    if (name === 'suspend') {
+      asked = args[0] as typeof asked;
+      wake();
+      return undefined;
+    }
+    return hostCallIn(name, args);
+  };
   const rt = qjs.newRuntime();
   rt.setMemoryLimit(o.memoryBytes ?? 64 * 1024 * 1024);
   rt.setMaxStackSize(o.stackBytes ?? 512 * 1024);
   const deadline = o.deadlineMs === undefined ? Infinity : Date.now() + o.deadlineMs;
   let reason: 'timeout' | 'abort' | undefined;
   rt.setInterruptHandler(() => {
-    if (signal.aborted) { reason = 'abort'; return true; }
-    if (Date.now() > deadline) { reason = 'timeout'; return true; }
+    if (signal.aborted) {
+      reason = 'abort';
+      return true;
+    }
+    if (Date.now() > deadline) {
+      reason = 'timeout';
+      return true;
+    }
     return false;
   });
   const vm = rt.newContext();
   const open = new Set<{ dispose(): void; alive: boolean }>();
-  const pump = (): void => { try { rt.executePendingJobs(); } catch { /* surfaced through the main promise */ } };
+  const pump = (): void => {
+    try {
+      rt.executePendingJobs();
+    } catch {
+      /* surfaced through the main promise */
+    }
+  };
   try {
     const call = vm.newFunction('__call', (nameH, argsH) => {
       const name = vm.getString(nameH);
       const args = JSON.parse(vm.getString(argsH)) as unknown[];
       const d = vm.newPromise();
       open.add(d);
-      const p: Promise<void> = (async () => hostCall(name, args))().then(
-        (v) => { if (!vm.alive) return; if (v === undefined) d.resolve(); else { const h = vm.newString(JSON.stringify(v)); d.resolve(h); h.dispose(); } },
-        (e: unknown) => { if (!vm.alive) return; const h = vm.newError({ name: 'Error', message: e instanceof Error ? e.message : String(e) }); d.reject(h); h.dispose(); },
-      ).finally(() => { if (open.delete(d)) d.dispose(); if (vm.alive) pump(); });
+      const p: Promise<void> = (async () => hostCall(name, args))()
+        .then(
+          (v) => {
+            if (!vm.alive) return;
+            if (v === undefined) d.resolve();
+            else {
+              const h = vm.newString(JSON.stringify(v));
+              d.resolve(h);
+              h.dispose();
+            }
+          },
+          (e: unknown) => {
+            if (!vm.alive) return;
+            const h = vm.newError({ name: 'Error', message: e instanceof Error ? e.message : String(e) });
+            d.reject(h);
+            h.dispose();
+          },
+        )
+        .finally(() => {
+          if (open.delete(d)) d.dispose();
+          if (vm.alive) pump();
+        });
       void p;
       return d.handle;
     });
@@ -161,7 +233,11 @@ export async function runQuickJsCore(job: QuickJsJob, hostCallIn: HostCall, sign
     call.dispose();
     unwrap(vm, vm.evalCode(PRELUDE, 'prelude.js')).dispose();
 
-    const cfg = { config: job.config, fetch: job.fetch, run: { runId: '', nodeId: job.nodeId, wave: 0, iteration: [], attempt: job.attempt } };
+    const cfg = {
+      config: job.config,
+      fetch: job.fetch,
+      run: { runId: '', nodeId: job.nodeId, wave: 0, iteration: [], attempt: job.attempt },
+    };
     const json = await Scope.withScopeAsync(async (sc) => {
       const boot = sc.manage(vm.getProp(vm.global, '__boot'));
       unwrap(vm, vm.evalCode('delete globalThis.__boot')).dispose();
@@ -175,7 +251,14 @@ export async function runQuickJsCore(job: QuickJsJob, hostCallIn: HostCall, sign
       const result = sc.manage(unwrap(vm, vm.callFunction(runFn, def, inputsH, ctxH)));
       const settled = vm.resolvePromise(result);
       pump();
-      const stop = new Promise<never>((_, rej) => { const f = () => { reason = 'abort'; rej(fail('canceled', 'The node was stopped.')); }; if (signal.aborted) f(); else signal.addEventListener('abort', f, { once: true }); });
+      const stop = new Promise<never>((_, rej) => {
+        const f = () => {
+          reason = 'abort';
+          rej(fail('canceled', 'The node was stopped.'));
+        };
+        if (signal.aborted) f();
+        else signal.addEventListener('abort', f, { once: true });
+      });
       stop.catch(() => undefined);
       const first = await Promise.race([settled, stop, woke]);
       if (first === 'suspend') return undefined;
@@ -184,7 +267,15 @@ export async function runQuickJsCore(job: QuickJsJob, hostCallIn: HostCall, sign
       const str = sc.manage(unwrap(vm, vm.callFunction(stringify, vm.undefined, val)));
       return vm.typeof(str) === 'string' ? vm.getString(str) : undefined;
     });
-    if (asked) return { kind: 'suspended', suspend: { kind: asked.kind, ...(asked.data === undefined ? {} : { prompt: asked.data as never }), ...(asked.timeout ? { timeout: asked.timeout } : {}) } };
+    if (asked)
+      return {
+        kind: 'suspended',
+        suspend: {
+          kind: asked.kind,
+          ...(asked.data === undefined ? {} : { prompt: asked.data as never }),
+          ...(asked.timeout ? { timeout: asked.timeout } : {}),
+        },
+      };
     if (json === undefined) throw fail('schema-error', 'The node returned a value that is not JSON.');
     return { kind: 'completed', outputs: JSON.parse(json) as { [port: string]: never } };
   } catch (e) {

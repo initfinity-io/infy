@@ -1,24 +1,44 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-import { describe, expect, it } from 'vitest';
+
 import { encodeFlowFlob, serializeFlow } from '@initfinity/fdl';
-import { createRegistry } from './index.js';
+import { describe, expect, it } from 'vitest';
 import { testContext } from '../testing.js';
+import { createRegistry } from './index.js';
 
 const reg = createRegistry();
 const flow = {
-  format: 'initfinity.flow/1', id: 't', name: 't',
-  modules: { 'custom.triple': { manifest: { type: 'custom.triple', version: 1, inputs: { in: { kind: 'number' } }, outputs: { out: { kind: 'number' } } }, code: 'export default defineNode({ run(i) { return { out: i.in * 3 }; } });' } },
-  nodes: [{ id: 'a', type: 'std.const', version: 1, config: { value: 7 } }, { id: 't', type: 'custom.triple', version: 1, config: {} }],
+  format: 'initfinity.flow/1',
+  id: 't',
+  name: 't',
+  modules: {
+    'custom.triple': {
+      manifest: {
+        type: 'custom.triple',
+        version: 1,
+        inputs: { in: { kind: 'number' } },
+        outputs: { out: { kind: 'number' } },
+      },
+      code: 'export default defineNode({ run(i) { return { out: i.in * 3 }; } });',
+    },
+  },
+  nodes: [
+    { id: 'a', type: 'std.const', version: 1, config: { value: 7 } },
+    { id: 't', type: 'custom.triple', version: 1, config: {} },
+  ],
   edges: [{ from: 'a.out', to: 't.in' }],
 };
 const bundle = async (file: string, files: Record<string, string | Uint8Array>) => {
   const ctx = testContext(files as never);
   const r = await reg.run(['bundle', file, '--out', 'out.json'], ctx);
-  return { ...r, ctx, data: (r.envelope as { data: { ok: boolean; hash?: string; diagnostics: { severity: string }[] } }).data };
+  return {
+    ...r,
+    ctx,
+    data: (r.envelope as { data: { ok: boolean; hash?: string; diagnostics: { severity: string }[] } }).data,
+  };
 };
 
-describe('bundle with a flow\'s own node types', () => {
+describe("bundle with a flow's own node types", () => {
   it('packs a JSON flow that carries a module', async () => {
     const r = await bundle('t.json', { '/work/t.json': JSON.stringify(flow) });
     expect(r.exit).toBe(0);

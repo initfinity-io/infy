@@ -7,7 +7,8 @@ export const PREVIEW_CAP = 2048;
 export const REDACTED = '[redacted]';
 
 const encoder = new TextEncoder();
-export const byteLength = (v: Json | undefined): number => (v === undefined ? 0 : encoder.encode(JSON.stringify(v)).length);
+export const byteLength = (v: Json | undefined): number =>
+  v === undefined ? 0 : encoder.encode(JSON.stringify(v)).length;
 
 /** Replaces every occurrence of a secret value in strings, keys included. */
 export function redact(value: Json, secrets: readonly string[]): Json {

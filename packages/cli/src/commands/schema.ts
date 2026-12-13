@@ -8,10 +8,25 @@ import { CliError } from '../errors.js';
 export default defineCommand({
   path: ['schema'],
   summary: 'Print the JSON Schema of a command',
-  description: 'Input and output schemas are generated from the same definitions that parse arguments and validate results.',
+  description:
+    'Input and output schemas are generated from the same definitions that parse arguments and validate results.',
   examples: [{ cmd: 'initfinity schema check', why: 'See every option of check and the shape of its result' }],
-  input: z.object({ command: z.array(z.string()).min(1).meta({ positional: true, description: 'Command words, for example: nodes describe' }) }),
-  output: z.object({ command: z.string(), effect: z.string(), scopes: z.array(z.string()), untrusted: z.array(z.string()), untrustedDynamic: z.boolean(), errors: z.array(z.string()), input: z.unknown(), output: z.unknown() }),
+  input: z.object({
+    command: z
+      .array(z.string())
+      .min(1)
+      .meta({ positional: true, description: 'Command words, for example: nodes describe' }),
+  }),
+  output: z.object({
+    command: z.string(),
+    effect: z.string(),
+    scopes: z.array(z.string()),
+    untrusted: z.array(z.string()),
+    untrustedDynamic: z.boolean(),
+    errors: z.array(z.string()),
+    input: z.unknown(),
+    output: z.unknown(),
+  }),
   errors: ['NOT_FOUND'],
   scopes: [],
   effect: 'read',
@@ -21,8 +36,14 @@ export default defineCommand({
     const key = input.command.join(' ');
     const c = cmds.find((x) => x.path.join(' ') === key);
     if (!c) {
-      const guess = suggest(key, cmds.map((x) => x.path.join(' ')));
-      throw new CliError('NOT_FOUND', `No command "${key}"`, { pointer: key, ...(guess ? { hint: `Did you mean "${guess}"?` } : {}) });
+      const guess = suggest(
+        key,
+        cmds.map((x) => x.path.join(' ')),
+      );
+      throw new CliError('NOT_FOUND', `No command "${key}"`, {
+        pointer: key,
+        ...(guess ? { hint: `Did you mean "${guess}"?` } : {}),
+      });
     }
     return {
       command: key,

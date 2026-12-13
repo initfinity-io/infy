@@ -4,15 +4,27 @@ import { isBlockedAddress, isIpLiteral } from './address.js';
 import { CapError } from './errors.js';
 
 /** What the node asked for besides the URL. Sent only to the host first requested. */
-export interface EgressRequest { method?: string; body?: string }
+export interface EgressRequest {
+  method?: string;
+  body?: string;
+}
 
-export interface EgressResponse { status: number; headers?: { [name: string]: string }; body?: unknown }
+export interface EgressResponse {
+  status: number;
+  headers?: { [name: string]: string };
+  body?: unknown;
+}
 
 /** What the host supplies: DNS and a connection to an address it already checked. */
 export interface EgressTransport {
   resolve(host: string): Promise<string[]>;
   /** Connects to `address` (not to the name) and returns the response without following redirects. */
-  connect(url: URL, address: string, headers?: { [name: string]: string }, req?: EgressRequest): Promise<EgressResponse>;
+  connect(
+    url: URL,
+    address: string,
+    headers?: { [name: string]: string },
+    req?: EgressRequest,
+  ): Promise<EgressResponse>;
 }
 
 export interface EgressOptions {
@@ -30,7 +42,10 @@ const matches = (pattern: string, host: string): boolean =>
   pattern.startsWith('*.') ? host.endsWith(pattern.slice(1)) && host.length > pattern.length - 1 : pattern === host;
 
 /** Egress guard for one node: declared hosts, blocked ranges after DNS, every redirect hop, connect to the checked address. */
-export function createEgress(t: EgressTransport, o: EgressOptions): (url: string, req?: EgressRequest) => Promise<EgressResponse> {
+export function createEgress(
+  t: EgressTransport,
+  o: EgressOptions,
+): (url: string, req?: EgressRequest) => Promise<EgressResponse> {
   const allowPrivate = o.allowPrivate === true && o.hostKind !== 'hosted';
   const limit = o.maxRedirects ?? 5;
   return async function fetchGuarded(start, first) {
@@ -43,8 +58,10 @@ export function createEgress(t: EgressTransport, o: EgressOptions): (url: string
       // Every address that passed the check is a candidate; a name with an IPv6 and an IPv4 record may listen on only one.
       const usable = allowPrivate ? addresses : addresses.filter((a) => !isBlockedAddress(a));
       const address = usable[0];
-      if (address === undefined) throw new CapError('egress-blocked', `${host} resolves to a private or reserved address.`);
-      if (!o.hosts.some((p) => matches(p.toLowerCase(), host))) throw new CapError('permission-denied', `The flow does not declare network access to ${host}.`);
+      if (address === undefined)
+        throw new CapError('egress-blocked', `${host} resolves to a private or reserved address.`);
+      if (!o.hosts.some((p) => matches(p.toLowerCase(), host)))
+        throw new CapError('permission-denied', `The flow does not declare network access to ${host}.`);
       const sameHost = url.hostname === origin;
       let res: EgressResponse | undefined;
       let failure: unknown;

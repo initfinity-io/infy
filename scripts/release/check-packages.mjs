@@ -15,7 +15,10 @@ const bin = (name) => path.join(root, 'node_modules', '.bin', process.platform =
 /** Runs one checker on one tarball; true when it passed. */
 function run(tool, args, file) {
   console.log(`\n${tool}: ${path.basename(file)}`);
-  const { status, error } = spawnSync(bin(tool), [...args, file], { stdio: 'inherit', shell: process.platform === 'win32' });
+  const { status, error } = spawnSync(bin(tool), [...args, file], {
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  });
   if (error) throw error;
   return status === 0;
 }
@@ -23,7 +26,10 @@ function run(tool, args, file) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (!process.argv[2]) throw new Error('usage: check-packages.mjs <folder>');
   const dir = path.resolve(process.argv[2]);
-  const files = readdirSync(dir).filter((f) => f.endsWith('.tgz')).sort().map((f) => path.join(dir, f));
+  const files = readdirSync(dir)
+    .filter((f) => f.endsWith('.tgz'))
+    .sort()
+    .map((f) => path.join(dir, f));
   if (!files.length) throw new Error(`No .tgz files in ${dir}`);
   const failed = [];
   for (const file of files) {

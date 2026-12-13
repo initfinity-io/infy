@@ -34,7 +34,8 @@ const TARGETS = {
 const wanted = flag('targets', 'all');
 const nativeKey = `${process.platform === 'win32' ? 'windows' : process.platform}-${process.arch}`;
 const keys = wanted === 'all' ? Object.keys(TARGETS) : wanted === 'native' ? [nativeKey] : wanted.split(',');
-for (const k of keys) if (!TARGETS[k]) throw new Error(`Unknown target "${k}". Known: ${Object.keys(TARGETS).join(', ')}`);
+for (const k of keys)
+  if (!TARGETS[k]) throw new Error(`Unknown target "${k}". Known: ${Object.keys(TARGETS).join(', ')}`);
 
 const { assetName } = await import(pathToFileURL(path.join(root, 'packages/cli/dist/install.js')).href);
 mkdirSync(out, { recursive: true });
@@ -45,15 +46,22 @@ for (const key of keys) {
   const result = spawnSync(
     'bun',
     [
-      'build', '--compile', '--minify',
+      'build',
+      '--compile',
+      '--minify',
       `--target=${t.bun}`,
       // A binary run inside someone's project must not pick up that project's .env or bunfig.toml.
-      '--no-compile-autoload-dotenv', '--no-compile-autoload-bunfig',
+      '--no-compile-autoload-dotenv',
+      '--no-compile-autoload-bunfig',
       // Bun fills these in with the build machine's folders, which would ship inside the binary. Nothing can be
       // loaded from there on a user's machine anyway.
-      '--define', '__dirname="/"', '--define', '__filename=undefined',
+      '--define',
+      '__dirname="/"',
+      '--define',
+      '__filename=undefined',
       path.join(root, 'scripts/release/binary-entry.mjs'),
-      '--outfile', path.join(out, name),
+      '--outfile',
+      path.join(out, name),
     ],
     { stdio: 'inherit', cwd: root },
   );

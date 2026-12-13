@@ -37,7 +37,9 @@ const find = (from, name) => {
 };
 
 // CycloneDX takes a single SPDX id and a compound expression in different shapes.
-const licensesOf = (spdx) => [/\s/.test(spdx) ? { expression: spdx.replace(/^\((.*)\)$/, '$1') } : { license: { id: spdx } }];
+const licensesOf = (spdx) => [
+  /\s/.test(spdx) ? { expression: spdx.replace(/^\((.*)\)$/, '$1') } : { license: { id: spdx } },
+];
 
 const components = new Map();
 const edges = new Map();
@@ -67,7 +69,15 @@ const direct = only
   : Object.keys(cli.dependencies ?? {}).map((d) => walk(find(cliDir, d)));
 if (bun) {
   const ref = `pkg:generic/bun@${bun}`;
-  components.set(ref, { type: 'framework', 'bom-ref': ref, name: 'bun', version: bun, purl: ref, description: 'JavaScript runtime embedded in the standalone binaries (not in the npm package)', licenses: [{ license: { id: 'MIT' } }] });
+  components.set(ref, {
+    type: 'framework',
+    'bom-ref': ref,
+    name: 'bun',
+    version: bun,
+    purl: ref,
+    description: 'JavaScript runtime embedded in the standalone binaries (not in the npm package)',
+    licenses: [{ license: { id: 'MIT' } }],
+  });
   edges.set(ref, []);
 }
 
@@ -78,7 +88,14 @@ const bom = {
   version: 1,
   metadata: {
     timestamp: new Date().toISOString(),
-    component: { type: 'application', 'bom-ref': rootRef, name, version, purl: rootRef, licenses: licensesOf(DIST_LICENSE) },
+    component: {
+      type: 'application',
+      'bom-ref': rootRef,
+      name,
+      version,
+      purl: rootRef,
+      licenses: licensesOf(DIST_LICENSE),
+    },
   },
   components: [...components.values()].sort((a, b) => a.name.localeCompare(b.name)),
   dependencies: [

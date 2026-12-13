@@ -5,12 +5,23 @@ import type { Plan } from '../plan/index.js';
 import { DEFAULT_LIMITS, type Limits } from './limits.js';
 
 /** Source labels a value carries and the node path that carried them. */
-export interface Taint { labels: string[]; path: string[] }
+export interface Taint {
+  labels: string[];
+  path: string[];
+}
 
 /** What an edge holds once its source settles. */
 export type Delivery = { skip: true } | { skip?: false; value: Json; taint?: Taint };
 
-export type ActStatus = 'pending' | 'running' | 'sleeping' | 'suspended' | 'canceled' | 'completed' | 'failed' | 'skipped';
+export type ActStatus =
+  | 'pending'
+  | 'running'
+  | 'sleeping'
+  | 'suspended'
+  | 'canceled'
+  | 'completed'
+  | 'failed'
+  | 'skipped';
 
 export interface Act {
   id: string;
@@ -33,7 +44,13 @@ export interface Act {
   taintGate?: boolean;
   cleared?: boolean;
   /** The child run of a subflow activation. */
-  child?: { state: RunState; prefix: string; inputs: { [port: string]: Json | undefined }; result?: { [port: string]: Json | undefined }; awaiting?: string[] };
+  child?: {
+    state: RunState;
+    prefix: string;
+    inputs: { [port: string]: Json | undefined };
+    result?: { [port: string]: Json | undefined };
+    awaiting?: string[];
+  };
 }
 
 export interface Failure extends ErrorInfo {
@@ -72,11 +89,24 @@ export interface RunState {
 
 export function initState(plan: Plan, limits: Partial<Limits> = {}): RunState {
   return {
-    planHash: plan.hash, status: 'new', limits: { ...DEFAULT_LIMITS, ...limits },
-    acts: {}, fwd: {}, loopIn: {}, counts: {}, running: 0, waves: {}, emitQueue: {}, outputs: {}, failures: [], pendingBy: {}, dirty: {},
+    planHash: plan.hash,
+    status: 'new',
+    limits: { ...DEFAULT_LIMITS, ...limits },
+    acts: {},
+    fwd: {},
+    loopIn: {},
+    counts: {},
+    running: 0,
+    waves: {},
+    emitQueue: {},
+    outputs: {},
+    failures: [],
+    pendingBy: {},
+    dirty: {},
   };
 }
 
 export const vecKey = (v: number[]): string => v.join('.');
-export const actId = (node: string, wave: number, v: number[]): string => `${node}@${wave}.${v.length === 0 ? '0' : vecKey(v)}`;
+export const actId = (node: string, wave: number, v: number[]): string =>
+  `${node}@${wave}.${v.length === 0 ? '0' : vecKey(v)}`;
 export const edgeKey = (edge: number, wave: number, v: number[]): string => `${edge}|${wave}|${vecKey(v)}`;

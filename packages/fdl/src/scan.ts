@@ -110,8 +110,6 @@ export function splitStatements(text: string): Seg[] {
   return out;
 }
 
-
-
 /** Single-pass unescape for double-quoted strings. Unknown escapes are kept literally. */
 export function unescapeQuoted(value: string): string {
   if (!value.includes('\\')) return value;
@@ -124,11 +122,26 @@ export function unescapeQuoted(value: string): string {
     }
     const next = value[i + 1];
     switch (next) {
-      case 'n': out += '\n'; i++; break;
-      case 'r': out += '\r'; i++; break;
-      case 't': out += '\t'; i++; break;
-      case '"': out += '"'; i++; break;
-      case '\\': out += '\\'; i++; break;
+      case 'n':
+        out += '\n';
+        i++;
+        break;
+      case 'r':
+        out += '\r';
+        i++;
+        break;
+      case 't':
+        out += '\t';
+        i++;
+        break;
+      case '"':
+        out += '"';
+        i++;
+        break;
+      case '\\':
+        out += '\\';
+        i++;
+        break;
       case 'u': {
         const hex = value.slice(i + 2, i + 6);
         if (/^[0-9a-fA-F]{4}$/.test(hex)) {
@@ -150,7 +163,12 @@ const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 /** Escapes a string for use between double quotes. */
 export function escapeQuoted(value: string): string {
-  let out = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
+  let out = value
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')
+    .replace(/\t/g, '\\t');
   if (CONTROL.test(out)) {
     out = out.replace(new RegExp(CONTROL.source, 'g'), (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
   }
@@ -220,7 +238,12 @@ export function scanFields(text: string, base: number, reporter: Reporter): Scan
       } catch {
         // Raw backtick text is valid (multi-line code). Only warn when it looks like broken JSON.
         if (/^\s*[{[]/.test(raw)) {
-          reporter.warn('invalid-json', `Backtick value for "${key}" looks like JSON but is not valid; kept as text`, base + i, raw.length + 2);
+          reporter.warn(
+            'invalid-json',
+            `Backtick value for "${key}" looks like JSON but is not valid; kept as text`,
+            base + i,
+            raw.length + 2,
+          );
         }
         value = raw;
       }

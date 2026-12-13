@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-import { Decoder } from 'cbor-x';
+
 import { FLOW_FORMAT, type Flow } from '@initfinity/flow-schema';
-import { DEFAULT_FLOB_LIMITS, FLOB_MAGIC, FlobError, deflate, inflate, type FlobLimits } from '../flob.js';
+import { Decoder } from 'cbor-x';
+import { DEFAULT_FLOB_LIMITS, deflate, FLOB_MAGIC, FlobError, type FlobLimits, inflate } from '../flob.js';
 
 /**
  * FLOB 1: the binary form of an `initfinity.flow/1` flow.
@@ -49,13 +50,26 @@ function head(major: number, n: number): number[] {
   if (n < 0x100000000) return [m | 26, (n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff];
   const hi = Math.floor(n / 0x100000000);
   const lo = n >>> 0;
-  return [m | 27, (hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff, (lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff];
+  return [
+    m | 27,
+    (hi >>> 24) & 0xff,
+    (hi >>> 16) & 0xff,
+    (hi >>> 8) & 0xff,
+    hi & 0xff,
+    (lo >>> 24) & 0xff,
+    (lo >>> 16) & 0xff,
+    (lo >>> 8) & 0xff,
+    lo & 0xff,
+  ];
 }
 
 function concat(parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
-  for (const p of parts) { out.set(p, at); at += p.length; }
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
   return out;
 }
 
@@ -66,13 +80,24 @@ function encodeValue(v: unknown): Uint8Array {
   if (typeof v === 'number') {
     if (Number.isSafeInteger(v)) return Uint8Array.from(v >= 0 ? head(0, v) : head(1, -1 - v));
     const f = new DataView(new ArrayBuffer(9));
-    if (Math.fround(v) === v) { f.setUint8(0, 0xfa); f.setFloat32(1, v); return new Uint8Array(f.buffer, 0, 5); }
-    f.setUint8(0, 0xfb); f.setFloat64(1, v);
+    if (Math.fround(v) === v) {
+      f.setUint8(0, 0xfa);
+      f.setFloat32(1, v);
+      return new Uint8Array(f.buffer, 0, 5);
+    }
+    f.setUint8(0, 0xfb);
+    f.setFloat64(1, v);
     return new Uint8Array(f.buffer);
   }
-  if (typeof v === 'string') { const b = utf8.encode(v); return concat([Uint8Array.from(head(3, b.length)), b]); }
+  if (typeof v === 'string') {
+    const b = utf8.encode(v);
+    return concat([Uint8Array.from(head(3, b.length)), b]);
+  }
   if (Array.isArray(v)) return concat([Uint8Array.from(head(4, v.length)), ...v.map(encodeValue)]);
-  const entries = Object.entries(v as Record<string, unknown>).map(([k, x]) => ({ key: encodeValue(k), value: encodeValue(x) }));
+  const entries = Object.entries(v as Record<string, unknown>).map(([k, x]) => ({
+    key: encodeValue(k),
+    value: encodeValue(x),
+  }));
   entries.sort((a, b) => compareBytes(a.key, b.key));
   return concat([Uint8Array.from(head(5, entries.length)), ...entries.flatMap((e) => [e.key, e.value])]);
 }
@@ -113,14 +138,27 @@ export interface FlowFlobInfo {
 }
 
 function header(buf: Uint8Array): FlowFlobInfo {
-  if (buf.byteLength < 5 || FLOB_MAGIC.some((b, i) => buf[i] !== b)) throw new FlobError('bad-magic', 'Not a .flob file (bad magic bytes)');
+  if (buf.byteLength < 5 || FLOB_MAGIC.some((b, i) => buf[i] !== b))
+    throw new FlobError('bad-magic', 'Not a .flob file (bad magic bytes)');
   const version = buf[4]!;
-  if (version === 0 || version === 2) throw new FlobError('legacy-version', 'Unsupported FLOB version. If it came from the Initfinity web app, open it there and save it again.');
-  if (version !== FLOB_FLOW_VERSION) throw new FlobError('unsupported-version', `Unsupported .flob version: ${version}; this reader supports version ${FLOB_FLOW_VERSION}`);
+  if (version === 0 || version === 2)
+    throw new FlobError(
+      'legacy-version',
+      'Unsupported FLOB version. If it came from the Initfinity web app, open it there and save it again.',
+    );
+  if (version !== FLOB_FLOW_VERSION)
+    throw new FlobError(
+      'unsupported-version',
+      `Unsupported .flob version: ${version}; this reader supports version ${FLOB_FLOW_VERSION}`,
+    );
   if (buf.byteLength < FLOB_FLOW_HEADER_LENGTH) throw new FlobError('bad-header', 'The .flob header is truncated');
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const flags = buf[5]!;
-  if (flags !== 0) throw new FlobError('bad-header', `The .flob header sets flags this reader does not know (0x${flags.toString(16)})`);
+  if (flags !== 0)
+    throw new FlobError(
+      'bad-header',
+      `The .flob header sets flags this reader does not know (0x${flags.toString(16)})`,
+    );
   return { version, flags, payloadBytes: dv.getUint32(6), crc32: dv.getUint32(10), totalBytes: buf.byteLength };
 }
 
@@ -135,12 +173,19 @@ const decoder = new Decoder({ useRecords: false, mapsAsObjects: true });
 export async function decodeFlowFlob(buf: Uint8Array, limits: Partial<FlobLimits> = {}): Promise<Flow> {
   const lim = { ...DEFAULT_FLOB_LIMITS, ...limits };
   const info = header(buf);
-  if (buf.byteLength > lim.maxCompressedBytes) throw new FlobError('too-large', `The .flob file is larger than ${lim.maxCompressedBytes} bytes`);
-  if (info.payloadBytes > lim.maxDecompressedBytes) throw new FlobError('too-large', `The .flob payload declares ${info.payloadBytes} bytes, more than the ${lim.maxDecompressedBytes} allowed`);
+  if (buf.byteLength > lim.maxCompressedBytes)
+    throw new FlobError('too-large', `The .flob file is larger than ${lim.maxCompressedBytes} bytes`);
+  if (info.payloadBytes > lim.maxDecompressedBytes)
+    throw new FlobError(
+      'too-large',
+      `The .flob payload declares ${info.payloadBytes} bytes, more than the ${lim.maxDecompressedBytes} allowed`,
+    );
   // The header's length is the cap, so a payload that inflates past it is refused as soon as it does.
   const raw = await inflate(buf.subarray(FLOB_FLOW_HEADER_LENGTH), info.payloadBytes);
-  if (raw.length !== info.payloadBytes) throw new FlobError('corrupt', 'The .flob payload is shorter than its header says');
-  if (crc32(raw) !== info.crc32) throw new FlobError('checksum', 'The .flob checksum does not match; the file is corrupt');
+  if (raw.length !== info.payloadBytes)
+    throw new FlobError('corrupt', 'The .flob payload is shorter than its header says');
+  if (crc32(raw) !== info.crc32)
+    throw new FlobError('checksum', 'The .flob checksum does not match; the file is corrupt');
   let value: unknown;
   try {
     value = JSON.parse(JSON.stringify(decoder.decode(raw)));
@@ -151,6 +196,7 @@ export async function decodeFlowFlob(buf: Uint8Array, limits: Partial<FlobLimits
   if (!v || typeof v !== 'object' || v.format !== FLOW_FORMAT || !Array.isArray(v.nodes) || !Array.isArray(v.edges)) {
     throw new FlobError('invalid-flow', 'The .flob file does not contain an initfinity.flow/1 flow');
   }
-  if (compareBytes(encodeValue(v), raw) !== 0) throw new FlobError('corrupt', 'The .flob payload is not canonical CBOR');
+  if (compareBytes(encodeValue(v), raw) !== 0)
+    throw new FlobError('corrupt', 'The .flob payload is not canonical CBOR');
   return v as Flow;
 }

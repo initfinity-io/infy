@@ -11,6 +11,6 @@ export function definePlugin<T extends PluginModule>(plugin: T): T {
 
 /** The loader reads named exports, so spread a definition into them: `export const { manifest, register, dispose } = plugin`. */
 export const PLUGIN_API_VERSION = '0.1.0';
-export * from './package.js';
 export * from './data-package.js';
+export * from './package.js';
 export * from './revocation.js';

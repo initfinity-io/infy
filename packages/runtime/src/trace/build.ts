@@ -5,7 +5,12 @@ import { nodeAt, type Plan } from '../plan/index.js';
 import { byteLength, preview } from './preview.js';
 import type { LogLine, TraceRecord, TraceStatus } from './types.js';
 
-interface LoggedEvent { type: string; at?: number; activation?: string; [k: string]: unknown }
+interface LoggedEvent {
+  type: string;
+  at?: number;
+  activation?: string;
+  [k: string]: unknown;
+}
 
 export interface TraceOptions {
   /** Literal secret values to scrub from previews. */
@@ -39,22 +44,37 @@ export function buildTrace(plan: Plan, events: readonly LoggedEvent[], opts: Tra
     let r = records.get(id);
     if (!r) {
       const p = parseActivation(id);
-      const path = id.split('/').map((s) => s.split('@')[0]!).join('/');
+      const path = id
+        .split('/')
+        .map((s) => s.split('@')[0]!)
+        .join('/');
       const found = nodeAt(plan, path);
       const node = found?.node;
       const inputs = opts.inputs?.[id];
       r = {
-        activation: id, nodeId: p.node, type: node?.type ?? '', version: node?.version ?? 0, hash: node?.typeHash ?? '',
-        wave: p.wave, iteration: p.iteration, ...(p.parent ? { parent: p.parent } : {}),
-        status: 'succeeded', inputs: preview(inputs as Json | undefined, secrets), outputs: { bytes: 0 },
-        logs: opts.logs?.[id] ?? [], startedAt: at, durationMs: 0,
+        activation: id,
+        nodeId: p.node,
+        type: node?.type ?? '',
+        version: node?.version ?? 0,
+        hash: node?.typeHash ?? '',
+        wave: p.wave,
+        iteration: p.iteration,
+        ...(p.parent ? { parent: p.parent } : {}),
+        status: 'succeeded',
+        inputs: preview(inputs as Json | undefined, secrets),
+        outputs: { bytes: 0 },
+        logs: opts.logs?.[id] ?? [],
+        startedAt: at,
+        durationMs: 0,
         executor: found?.plan.host.executors[node?.id ?? ''] ?? '',
       };
       records.set(id, r);
     }
     return r;
   };
-  const end = (r: TraceRecord, at: number): void => { r.durationMs = Math.max(0, at - r.startedAt); };
+  const end = (r: TraceRecord, at: number): void => {
+    r.durationMs = Math.max(0, at - r.startedAt);
+  };
   const attempts = new Map<string, number>();
 
   for (const e of events) {
@@ -76,23 +96,52 @@ export function buildTrace(plan: Plan, events: readonly LoggedEvent[], opts: Tra
         const labels = e.effects as string[] | undefined;
         if (labels?.length) r.taint = { sources: labels, path: [r.nodeId] };
         r.outputs = preview(out, secrets);
-        if (e.type !== 'NodeEmitted') { r.status = 'succeeded'; end(r, at); }
+        if (e.type !== 'NodeEmitted') {
+          r.status = 'succeeded';
+          end(r, at);
+        }
         break;
       }
       case 'NodeFailed': {
         const err = e.error as { code: string; message: string };
-        r.status = 'failed'; r.error = { code: err.code, message: err.message }; end(r, at);
+        r.status = 'failed';
+        r.error = { code: err.code, message: err.message };
+        end(r, at);
         break;
       }
-      case 'NodeRetried': r.status = 'failed'; break;
-      case 'NodeSkipped': r.status = 'skipped'; break;
-      case 'NodeSuspended': r.status = 'suspended'; end(r, at); break;
-      case 'NodeCanceled': r.status = 'canceled'; end(r, at); break;
-      case 'CacheHit': r.cached = true; break;
-      case 'TaintCleared': r.taint = { sources: r.taint?.sources ?? [], path: r.taint?.path ?? [], cleared: { by: String(e.by ?? 'unknown'), at: String(at) } }; break;
-      case 'NodePreview': r.previewCount = (r.previewCount ?? 0) + 1; r.lastPreview = { $blob: String(e.blob), mime: String(e.mime), size: Number(e.size) }; break;
-      case 'LogWritten': r.logs.push({ at, level: String(e.level), message: String(e.message) }); break;
-      default: break;
+      case 'NodeRetried':
+        r.status = 'failed';
+        break;
+      case 'NodeSkipped':
+        r.status = 'skipped';
+        break;
+      case 'NodeSuspended':
+        r.status = 'suspended';
+        end(r, at);
+        break;
+      case 'NodeCanceled':
+        r.status = 'canceled';
+        end(r, at);
+        break;
+      case 'CacheHit':
+        r.cached = true;
+        break;
+      case 'TaintCleared':
+        r.taint = {
+          sources: r.taint?.sources ?? [],
+          path: r.taint?.path ?? [],
+          cleared: { by: String(e.by ?? 'unknown'), at: String(at) },
+        };
+        break;
+      case 'NodePreview':
+        r.previewCount = (r.previewCount ?? 0) + 1;
+        r.lastPreview = { $blob: String(e.blob), mime: String(e.mime), size: Number(e.size) };
+        break;
+      case 'LogWritten':
+        r.logs.push({ at, level: String(e.level), message: String(e.message) });
+        break;
+      default:
+        break;
     }
   }
 
@@ -100,7 +149,9 @@ export function buildTrace(plan: Plan, events: readonly LoggedEvent[], opts: Tra
   for (const r of list) {
     if (opts.replayed?.has(r.activation) && r.status !== 'skipped') r.status = 'replayed';
     const inp = opts.inputs?.[r.activation];
-    const fetches = events.filter((e) => e.type === 'EffectRecorded' && e.activation === r.activation && e.kind === 'fetch').length;
+    const fetches = events.filter(
+      (e) => e.type === 'EffectRecorded' && e.activation === r.activation && e.kind === 'fetch',
+    ).length;
     r.usage = { bytesIn: inp ? byteLength(inp as Json) : 0, bytesOut: byteLength(outputs.get(r.activation)), fetches };
   }
   return list;

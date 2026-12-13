@@ -3,7 +3,7 @@
 // Two doc comments in a row mean one has drifted from its declaration: editors show only the second.
 // A file header is fine as long as a blank line follows it.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,8 @@ test('no doc comment is stacked on another', () => {
   const found = [];
   for (const file of [...sources(path.join(root, 'packages')), ...sources(path.join(root, 'scripts'))]) {
     const text = readFileSync(file, 'utf8');
-    for (const match of text.matchAll(STACKED)) found.push(`${path.relative(root, file)}:${text.slice(0, match.index).split('\n').length}`);
+    for (const match of text.matchAll(STACKED))
+      found.push(`${path.relative(root, file)}:${text.slice(0, match.index).split('\n').length}`);
   }
   assert.deepEqual(found, []);
 });

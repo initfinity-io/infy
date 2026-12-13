@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
-import { defineNode, field, port, NodeError, type Json } from '@initfinity/node-api';
+import { defineNode, field, type Json, NodeError, port } from '@initfinity/node-api';
 
 const j = (v: unknown): Json => (v === undefined ? null : (v as Json));
 const present = (v: unknown): boolean => v !== undefined && v !== null;
@@ -8,7 +8,8 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify
 
 /** Writes the input to the run log at the chosen level and passes it on. The prefix leads the message. */
 export const log = defineNode({
-  type: 'log', version: 1,
+  type: 'log',
+  version: 1,
   inputs: { in: port.any({ optional: true }) },
   outputs: { out: port.any() },
   config: { level: field.select(['info', 'warn', 'error'], 'info'), prefix: field.string({ default: 'LOG:' }) },
@@ -22,10 +23,15 @@ export const log = defineNode({
 
 /** A random number from `min` up to but not including `max`. Drawn through the host and recorded, so a replay gives the same value. */
 export const random = defineNode({
-  type: 'random', version: 1,
+  type: 'random',
+  version: 1,
   inputs: {},
   outputs: { out: port.number() },
-  config: { min: field.number({ default: 0 }), max: field.number({ default: 100 }), integer: field.boolean({ default: true }) },
+  config: {
+    min: field.number({ default: 0 }),
+    max: field.number({ default: 100 }),
+    integer: field.boolean({ default: true }),
+  },
   run: async (_i, ctx) => {
     const min = Number(ctx.config.min ?? 0);
     const max = Number(ctx.config.max ?? 100);
@@ -38,8 +44,13 @@ const FORMATS = ['locale', 'iso', 'date', 'time', 'relative'] as const;
 
 /** Formats a time. The input is milliseconds, seconds (below 1e12) or a date string; without one it formats the run clock. An empty locale means en-US, so the text is the same on every host. */
 export const dateFormat = defineNode({
-  type: 'date.format', version: 1,
-  inputs: { in: port.any({ optional: true }), format: port.string({ optional: true }), locale: port.string({ optional: true }) },
+  type: 'date.format',
+  version: 1,
+  inputs: {
+    in: port.any({ optional: true }),
+    format: port.string({ optional: true }),
+    locale: port.string({ optional: true }),
+  },
   outputs: { out: port.string() },
   config: { format: field.select(FORMATS, 'locale'), locale: field.string({ default: '' }) },
   run: async ({ in: v, format, locale: loc }, ctx) => {
@@ -68,7 +79,8 @@ export const dateFormat = defineNode({
 
 /** Adds `step` to a named count each time it runs and gives the new count. A truthy `reset` starts again from zero first. The count belongs to the run, so it starts at zero in every run. */
 export const counter = defineNode({
-  type: 'counter', version: 1,
+  type: 'counter',
+  version: 1,
   inputs: { in: port.any({ optional: true }), reset: port.any({ optional: true }) },
   outputs: { count: port.number() },
   config: { name: field.string({ default: 'counter1' }), step: field.number({ default: 1 }) },
@@ -83,10 +95,15 @@ export const counter = defineNode({
 
 /** A named value shared by the nodes of one run. In `set` mode a wired value is stored; the output is the stored value, else `defaultValue`. */
 export const variable = defineNode({
-  type: 'variable', version: 1,
+  type: 'variable',
+  version: 1,
   inputs: { value: port.any({ optional: true }) },
   outputs: { out: port.any() },
-  config: { name: field.string({ default: 'myVar' }), mode: field.select(['get', 'set'], 'get'), defaultValue: field.string({ default: '' }) },
+  config: {
+    name: field.string({ default: 'myVar' }),
+    mode: field.select(['get', 'set'], 'get'),
+    defaultValue: field.string({ default: '' }),
+  },
   run: async ({ value }, ctx) => {
     const key = `var:${String(ctx.config.name || 'var1')}`;
     if (ctx.config.mode === 'set' && present(value)) await ctx.state.set(key, j(value));

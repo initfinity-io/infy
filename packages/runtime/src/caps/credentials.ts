@@ -22,7 +22,14 @@ export async function resolveCredential(store: CredentialStore | undefined, name
 }
 
 /** Model and webhook providers every credential may reach without being listed: the places such keys belong. */
-export const KNOWN_CREDENTIAL_HOSTS: readonly string[] = ['api.openai.com', 'openrouter.ai', 'api.anthropic.com', 'localhost', '127.0.0.1', '[::1]'];
+export const KNOWN_CREDENTIAL_HOSTS: readonly string[] = [
+  'api.openai.com',
+  'openrouter.ai',
+  'api.anthropic.com',
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+];
 
 /** True when `host` is `pattern` or, for `*.example.com`, a subdomain of it. Both are compared in lower case. */
 export function hostMatches(pattern: string, host: string): boolean {
@@ -36,11 +43,18 @@ export function hostMatches(pattern: string, host: string): boolean {
  * approves it now. A shared flow can name any `url` or `baseUrl`, so without this a credential with the same name in
  * the receiver's vault would be sent wherever the flow says. Throws `permission-denied` before anything is sent.
  */
-export async function assertCredentialHost(store: CredentialStore | undefined, name: string, host: string): Promise<void> {
+export async function assertCredentialHost(
+  store: CredentialStore | undefined,
+  name: string,
+  host: string,
+): Promise<void> {
   const h = host.toLowerCase();
   const saved = await store?.hosts?.(name);
   if (saved?.some((p) => hostMatches(p, h))) return;
   if (KNOWN_CREDENTIAL_HOSTS.some((p) => hostMatches(p, h))) return;
   if (await store?.approveHost?.(name, h)) return;
-  throw new CapError('permission-denied', `The credential ${name} is not allowed to be sent to ${h}. Add the host to the credential's allowed hosts to permit it.`);
+  throw new CapError(
+    'permission-denied',
+    `The credential ${name} is not allowed to be sent to ${h}. Add the host to the credential's allowed hosts to permit it.`,
+  );
 }

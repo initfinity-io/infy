@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
+import { appendFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import http from 'node:http';
-import { mkdtempSync, readdirSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
 import { BlobLimit, createEgress, type Logged } from '@initfinity/runtime';
+import { describe, expect, it, vi } from 'vitest';
 import { envCredentials, fileBlobs, fileRunStore, nodeTransport, systemClock } from './index.js';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'infy-host-'));
@@ -37,7 +38,10 @@ describe('host-node', () => {
 
   it('concurrent puts cannot overshoot the byte budget', async () => {
     const b = fileBlobs(tmp(), 1000);
-    const results = await Promise.allSettled([b.put(new Uint8Array(600).fill(1), 'x/y'), b.put(new Uint8Array(600).fill(2), 'x/y')]);
+    const results = await Promise.allSettled([
+      b.put(new Uint8Array(600).fill(1), 'x/y'),
+      b.put(new Uint8Array(600).fill(2), 'x/y'),
+    ]);
     expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
     expect(b.count()).toBe(1);
   });
@@ -61,14 +65,17 @@ describe('host-node', () => {
     expect(await c.resolve('HOME')).toBeUndefined();
   });
 
-  it('a credential\'s hosts come from INFY_CRED_<NAME>_HOSTS, and are none without it', async () => {
+  it("a credential's hosts come from INFY_CRED_<NAME>_HOSTS, and are none without it", async () => {
     const c = envCredentials({ INFY_CRED_API_KEY: 'k', INFY_CRED_API_KEY_HOSTS: 'API.example.com, *.corp.test ,' });
     expect(await c.hosts!('api-key')).toEqual(['api.example.com', '*.corp.test']);
     expect(await envCredentials({ INFY_CRED_API_KEY: 'k' }).hosts!('api-key')).toBeUndefined();
   });
 
   it('fetches through the egress guard against a real server, pinned to the checked address', async () => {
-    const server = http.createServer((req, res) => { res.setHeader('x-host', String(req.headers.host)); res.end('hi'); });
+    const server = http.createServer((req, res) => {
+      res.setHeader('x-host', String(req.headers.host));
+      res.end('hi');
+    });
     await new Promise<void>((r) => server.listen(0, r));
     const port = (server.address() as { port: number }).port;
     try {
@@ -77,6 +84,8 @@ describe('host-node', () => {
       expect(res).toMatchObject({ status: 200, body: 'hi' });
       const blocked = createEgress(nodeTransport, { hosts: ['localhost'] });
       await expect(blocked(`http://localhost:${port}/`)).rejects.toMatchObject({ slug: 'egress-blocked' });
-    } finally { server.close(); }
+    } finally {
+      server.close();
+    }
   });
 });

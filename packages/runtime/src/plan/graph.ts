@@ -66,14 +66,25 @@ export function analyze(ids: string[], edges: GraphEdge[]): GraphAnalysis {
     if (!e.loop) continue;
     // The loop edge runs source -> target; the body is forward-reachable from target and reaches source.
     const down = reach(e.to, fwd);
-    if (!down.has(e.from)) { danglingLoops.push(e.index); continue; }
+    if (!down.has(e.from)) {
+      danglingLoops.push(e.index);
+      continue;
+    }
     const up = reach(e.from, rev);
-    loops.push({ edge: e.index, source: e.from, target: e.to, body: [...down].filter((n) => up.has(n)).sort(byteOrder) });
+    loops.push({
+      edge: e.index,
+      source: e.from,
+      target: e.to,
+      body: [...down].filter((n) => up.has(n)).sort(byteOrder),
+    });
   }
   const badNesting: Array<[number, number]> = [];
   for (let i = 0; i < loops.length; i++) {
     for (let j = i + 1; j < loops.length; j++) {
-      if (loops[i]!.target === loops[j]!.target) { badNesting.push([loops[i]!.edge, loops[j]!.edge]); continue; }
+      if (loops[i]!.target === loops[j]!.target) {
+        badNesting.push([loops[i]!.edge, loops[j]!.edge]);
+        continue;
+      }
       const a = new Set(loops[i]!.body);
       const b = new Set(loops[j]!.body);
       const common = [...a].filter((n) => b.has(n)).length;
@@ -89,7 +100,11 @@ function reach(start: string, adj: Map<string, string[]>): Set<string> {
   const seen = new Set([start]);
   const stack = [start];
   while (stack.length > 0) {
-    for (const n of adj.get(stack.pop()!)!) if (!seen.has(n)) { seen.add(n); stack.push(n); }
+    for (const n of adj.get(stack.pop()!)!)
+      if (!seen.has(n)) {
+        seen.add(n);
+        stack.push(n);
+      }
   }
   return seen;
 }
@@ -105,14 +120,20 @@ function stronglyConnected(ids: string[], adj: Map<string, string[]>): string[][
   for (const root of ids) {
     if (index.has(root)) continue;
     const work: Array<{ id: string; next: number }> = [{ id: root, next: 0 }];
-    index.set(root, counter); low.set(root, counter++); stack.push(root); onStack.add(root);
+    index.set(root, counter);
+    low.set(root, counter++);
+    stack.push(root);
+    onStack.add(root);
     while (work.length > 0) {
       const frame = work[work.length - 1]!;
       const tos = adj.get(frame.id)!;
       if (frame.next < tos.length) {
         const t = tos[frame.next++]!;
         if (!index.has(t)) {
-          index.set(t, counter); low.set(t, counter++); stack.push(t); onStack.add(t);
+          index.set(t, counter);
+          low.set(t, counter++);
+          stack.push(t);
+          onStack.add(t);
           work.push({ id: t, next: 0 });
         } else if (onStack.has(t)) low.set(frame.id, Math.min(low.get(frame.id)!, index.get(t)!));
       } else {
@@ -120,7 +141,11 @@ function stronglyConnected(ids: string[], adj: Map<string, string[]>): string[][
         if (low.get(frame.id) === index.get(frame.id)) {
           const comp: string[] = [];
           let n: string;
-          do { n = stack.pop()!; onStack.delete(n); comp.push(n); } while (n !== frame.id);
+          do {
+            n = stack.pop()!;
+            onStack.delete(n);
+            comp.push(n);
+          } while (n !== frame.id);
           out.push(comp);
         }
         const parent = work[work.length - 1];

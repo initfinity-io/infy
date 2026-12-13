@@ -4,7 +4,9 @@ import type { Json } from '../events/index.js';
 
 export class NotSerializable extends Error {
   slug = 'non-serializable-output';
-  constructor(path: string, what: string) { super(`The value at ${path} is ${what}, which cannot cross a node boundary.`); }
+  constructor(path: string, what: string) {
+    super(`The value at ${path} is ${what}, which cannot cross a node boundary.`);
+  }
 }
 
 /**
@@ -13,11 +15,20 @@ export class NotSerializable extends Error {
  */
 export function normalizeValue(v: unknown, path = '$', up: object[] = []): Json {
   switch (typeof v) {
-    case 'number': if (!Number.isFinite(v)) throw new NotSerializable(path, String(v)); return v === 0 ? 0 : v;
-    case 'string': case 'boolean': return v;
-    case 'bigint': case 'function': case 'symbol': throw new NotSerializable(path, `a ${typeof v}`);
-    case 'undefined': return null;
-    default: break;
+    case 'number':
+      if (!Number.isFinite(v)) throw new NotSerializable(path, String(v));
+      return v === 0 ? 0 : v;
+    case 'string':
+    case 'boolean':
+      return v;
+    case 'bigint':
+    case 'function':
+    case 'symbol':
+      throw new NotSerializable(path, `a ${typeof v}`);
+    case 'undefined':
+      return null;
+    default:
+      break;
   }
   if (v === null) return null;
   const o = v as object;

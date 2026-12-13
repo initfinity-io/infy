@@ -2,7 +2,11 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 
 /** How the editor draws each `std.*` node: an emoji of its own and its colors. Keep every icon distinct (tests check). The node's name and description live in src/i18n/locales/<lang>/nodes.json. */
-export interface NodeLook { icon: string; backgroundColor: string; borderColor: string }
+export interface NodeLook {
+  icon: string;
+  backgroundColor: string;
+  borderColor: string;
+}
 
 export const stdLooks: { [type: string]: NodeLook } = {
   'std.approve': { icon: '✅', backgroundColor: '#1a2e1a', borderColor: '#22c55e' },

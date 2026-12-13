@@ -8,9 +8,19 @@ import { fixtureRegistry } from '../testing/plan-fixtures.js';
 import { runSync } from '../testing/run-sync.js';
 
 const CORPUS = join(__dirname, '../../corpus/cache');
-const HOST: HostInfo = { executors: ['quickjs', 'inline'], permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] } };
+const HOST: HostInfo = {
+  executors: ['quickjs', 'inline'],
+  permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] },
+};
 
-interface Case { host: { secondRunPatch?: Array<{ op: string; path: string; value: unknown }>; corruptCacheBetweenRuns?: boolean }; expect: { executions: Record<string, number>; outputs?: Record<string, unknown>; secondRun: { cached: string[]; outputs?: Record<string, unknown> } } }
+interface Case {
+  host: { secondRunPatch?: Array<{ op: string; path: string; value: unknown }>; corruptCacheBetweenRuns?: boolean };
+  expect: {
+    executions: Record<string, number>;
+    outputs?: Record<string, unknown>;
+    secondRun: { cached: string[]; outputs?: Record<string, unknown> };
+  };
+}
 
 /** Applies `replace` ops of a JSON Patch, the only op the cache cases use. */
 function patch(flow: object, ops: NonNullable<Case['host']['secondRunPatch']>): object {
@@ -37,7 +47,8 @@ describe('reducer: cache', () => {
       const second = runSync(compiled(c.host.secondRunPatch ? patch(flow, c.host.secondRunPatch) : flow), { cache });
       expect(second.finish?.status).toBe('succeeded');
       expect(second.cached).toEqual(c.expect.secondRun.cached);
-      for (const [k, v] of Object.entries(c.expect.secondRun.outputs ?? c.expect.outputs ?? {})) expect(second.state.outputs[k], k).toEqual(v);
+      for (const [k, v] of Object.entries(c.expect.secondRun.outputs ?? c.expect.outputs ?? {}))
+        expect(second.state.outputs[k], k).toEqual(v);
       const total = (id: string) => (first.executions[id] ?? 0) + (second.executions[id] ?? 0);
       for (const [k, v] of Object.entries(c.expect.executions)) expect(total(k), k).toBe(v);
     });
@@ -47,7 +58,8 @@ describe('reducer: cache', () => {
     const flow = JSON.parse(readFileSync(join(CORPUS, 'second-run-hits', 'flow.json'), 'utf8'));
     const plan = compile(flow, fixtureRegistry(), HOST).plan!;
     const cache = new Map();
-    const kinds = (r: ReturnType<typeof runSync>) => r.events.filter((e) => 'activation' in e && e.activation === 'c@0.0').map((e) => e.type);
+    const kinds = (r: ReturnType<typeof runSync>) =>
+      r.events.filter((e) => 'activation' in e && e.activation === 'c@0.0').map((e) => e.type);
     expect(kinds(runSync(plan, { cache }))).toEqual(['CacheMiss', 'NodeStarted', 'NodeCompleted']);
     expect(kinds(runSync(plan, { cache }))).toEqual(['CacheHit', 'NodeCompleted']);
   });

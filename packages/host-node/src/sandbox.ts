@@ -13,7 +13,15 @@ export interface SandboxOptions {
   cancelGraceMs?: number;
 }
 
-interface Job { inv: Invocation; hostCall: ReturnType<typeof hostCallFor>; resolve(o: Outcome): void; reject(e: Error): void; flag: Int32Array; timers: NodeJS.Timeout[]; off(): void }
+interface Job {
+  inv: Invocation;
+  hostCall: ReturnType<typeof hostCallFor>;
+  resolve(o: Outcome): void;
+  reject(e: Error): void;
+  flag: Int32Array;
+  timers: NodeJS.Timeout[];
+  off(): void;
+}
 
 const fail = (slug: string, message: string): Error => Object.assign(new Error(message), { slug });
 
@@ -35,21 +43,52 @@ export class Sandbox {
   constructor(private o: SandboxOptions = {}) {}
 
   private spawn(): Worker {
-    const w = new Worker(workerUrl(), { resourceLimits: { maxOldGenerationSizeMb: this.o.memoryMb ?? 256, maxYoungGenerationSizeMb: 32, stackSizeMb: 4 } });
-    w.on('message', (m: { t: string; id: number; rid?: number; name?: string; args?: unknown[]; ok?: boolean; outcome?: Outcome; slug?: string; message?: string }) => {
-      const job = this.jobs.get(m.id);
-      if (!job) return;
-      if (m.t === 'rpc') {
-        Promise.resolve().then(() => job.hostCall(m.name!, m.args!)).then(
-          (value) => w.postMessage({ t: 'reply', rid: m.rid, ok: true, value }),
-          (e: unknown) => w.postMessage({ t: 'reply', rid: m.rid, ok: false, slug: (e as { slug?: string })?.slug, message: e instanceof Error ? e.message : String(e) }),
-        );
-      } else if (m.t === 'done') {
-        this.finish(m.id);
-        if (m.ok) job.resolve(m.outcome!); else job.reject(fail(m.slug ?? 'node-error', m.message ?? ''));
-      }
+    const w = new Worker(workerUrl(), {
+      resourceLimits: { maxOldGenerationSizeMb: this.o.memoryMb ?? 256, maxYoungGenerationSizeMb: 32, stackSizeMb: 4 },
     });
-    w.on('error', (e: Error & { code?: string }) => this.killed(w, e.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'memory-limit' : 'node-error', e.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'The node passed its memory limit.' : e.message));
+    w.on(
+      'message',
+      (m: {
+        t: string;
+        id: number;
+        rid?: number;
+        name?: string;
+        args?: unknown[];
+        ok?: boolean;
+        outcome?: Outcome;
+        slug?: string;
+        message?: string;
+      }) => {
+        const job = this.jobs.get(m.id);
+        if (!job) return;
+        if (m.t === 'rpc') {
+          Promise.resolve()
+            .then(() => job.hostCall(m.name!, m.args!))
+            .then(
+              (value) => w.postMessage({ t: 'reply', rid: m.rid, ok: true, value }),
+              (e: unknown) =>
+                w.postMessage({
+                  t: 'reply',
+                  rid: m.rid,
+                  ok: false,
+                  slug: (e as { slug?: string })?.slug,
+                  message: e instanceof Error ? e.message : String(e),
+                }),
+            );
+        } else if (m.t === 'done') {
+          this.finish(m.id);
+          if (m.ok) job.resolve(m.outcome!);
+          else job.reject(fail(m.slug ?? 'node-error', m.message ?? ''));
+        }
+      },
+    );
+    w.on('error', (e: Error & { code?: string }) =>
+      this.killed(
+        w,
+        e.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'memory-limit' : 'node-error',
+        e.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'The node passed its memory limit.' : e.message,
+      ),
+    );
     w.on('exit', () => this.killed(w, 'node-error', 'The sandbox worker exited.'));
     return w;
   }
@@ -69,7 +108,11 @@ export class Sandbox {
     void w.terminate();
     for (const [id, j] of [...this.jobs]) {
       this.finish(id);
-      j.reject(id === offender || offender === undefined ? fail(slug, message) : fail('node-error', 'The sandbox worker was killed while another node in this run was stopped.'));
+      j.reject(
+        id === offender || offender === undefined
+          ? fail(slug, message)
+          : fail('node-error', 'The sandbox worker was killed while another node in this run was stopped.'),
+      );
     }
   }
 
@@ -82,14 +125,46 @@ export class Sandbox {
       const onAbort = (): void => {
         Atomics.store(flag, 0, 1);
         w.postMessage({ t: 'cancel', id });
-        timers.push(setTimeout(() => this.killed(w, 'canceled', 'The node ignored cancel and its worker was killed.', id), this.o.cancelGraceMs ?? 5000));
+        timers.push(
+          setTimeout(
+            () => this.killed(w, 'canceled', 'The node ignored cancel and its worker was killed.', id),
+            this.o.cancelGraceMs ?? 5000,
+          ),
+        );
       };
-      const job: Job = { inv, hostCall: hostCallFor(inv, o), resolve, reject, flag, timers, off: () => inv.signal.removeEventListener('abort', onAbort) };
+      const job: Job = {
+        inv,
+        hostCall: hostCallFor(inv, o),
+        resolve,
+        reject,
+        flag,
+        timers,
+        off: () => inv.signal.removeEventListener('abort', onAbort),
+      };
       this.jobs.set(id, job);
-      timers.push(setTimeout(() => this.killed(w, 'timeout', 'The node ran past its hard time cap and its worker was killed.', id), this.o.watchdogMs ?? (o.deadlineMs === undefined ? 60_000 : o.deadlineMs + 2000)));
-      if (inv.signal.aborted) onAbort(); else inv.signal.addEventListener('abort', onAbort, { once: true });
+      timers.push(
+        setTimeout(
+          () => this.killed(w, 'timeout', 'The node ran past its hard time cap and its worker was killed.', id),
+          this.o.watchdogMs ?? (o.deadlineMs === undefined ? 60_000 : o.deadlineMs + 2000),
+        ),
+      );
+      if (inv.signal.aborted) onAbort();
+      else inv.signal.addEventListener('abort', onAbort, { once: true });
       const { fetch, sleep: _s, llm: _l, ...opts } = o;
-      w.postMessage({ t: 'run', id, flag, opts, job: { code, config: inv.node.config, inputs: inv.inputs, nodeId: inv.activation.node, attempt: inv.attempt, fetch: fetch !== undefined } });
+      w.postMessage({
+        t: 'run',
+        id,
+        flag,
+        opts,
+        job: {
+          code,
+          config: inv.node.config,
+          inputs: inv.inputs,
+          nodeId: inv.activation.node,
+          attempt: inv.attempt,
+          fetch: fetch !== undefined,
+        },
+      });
     });
   }
 

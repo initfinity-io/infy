@@ -17,7 +17,12 @@ export type Fetch = typeof fetch;
 export const DIST_TAG: Record<ReleaseChannel, string> = { stable: 'latest', next: 'next' };
 
 function networkError(what: string, err: unknown): CliError {
-  const reason = err instanceof Error ? (err.name === 'TimeoutError' || err.name === 'AbortError' ? 'timed out' : err.message) : String(err);
+  const reason =
+    err instanceof Error
+      ? err.name === 'TimeoutError' || err.name === 'AbortError'
+        ? 'timed out'
+        : err.message
+      : String(err);
   return new CliError('NETWORK', `${what}: ${reason}`, { cause: err });
 }
 
@@ -31,7 +36,9 @@ export function checkRemoteUrl(text: string, flag: string): string {
   }
   const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]';
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
-    throw new CliError('USAGE_INVALID_VALUE', `${flag} must be an https URL (http is allowed only for localhost)`, { pointer: flag });
+    throw new CliError('USAGE_INVALID_VALUE', `${flag} must be an https URL (http is allowed only for localhost)`, {
+      pointer: flag,
+    });
   }
   return text.replace(/\/+$/, '');
 }
@@ -113,12 +120,17 @@ export async function downloadVerified(opts: DownloadOptions): Promise<Uint8Arra
   const get = async (name: string, limit: number): Promise<Uint8Array> => {
     let res: Response;
     try {
-      res = await opts.fetch(`${base}/${name}`, { signal: opts.signal, headers: { 'user-agent': `${PACKAGE_NAME}-cli` } });
+      res = await opts.fetch(`${base}/${name}`, {
+        signal: opts.signal,
+        headers: { 'user-agent': `${PACKAGE_NAME}-cli` },
+      });
     } catch (err) {
       throw networkError(`Could not download ${name}`, err);
     }
     if (res.status === 404) {
-      throw new CliError('NOT_FOUND', `${name} is not part of release ${opts.version} yet`, { hint: 'The release may still be uploading; try again in a few minutes.' });
+      throw new CliError('NOT_FOUND', `${name} is not part of release ${opts.version} yet`, {
+        hint: 'The release may still be uploading; try again in a few minutes.',
+      });
     }
     if (!res.ok) throw new CliError('NETWORK', `Downloading ${name} answered ${res.status}`);
     const length = Number(res.headers.get('content-length') ?? 0);
@@ -134,10 +146,16 @@ export async function downloadVerified(opts: DownloadOptions): Promise<Uint8Arra
   if (!verdict.ok) throw new CliError('INTEGRITY_FAILED', `Release checksums are not trusted: ${verdict.reason}`);
   // The signed comment names the release, so an old signed file cannot be replayed under a newer version.
   if (verdict.trustedComment !== `${PACKAGE_NAME} ${opts.version}`) {
-    throw new CliError('INTEGRITY_FAILED', `The signed checksums are for "${verdict.trustedComment}", not release ${opts.version}`);
+    throw new CliError(
+      'INTEGRITY_FAILED',
+      `The signed checksums are for "${verdict.trustedComment}", not release ${opts.version}`,
+    );
   }
   const expected = parseChecksums(new TextDecoder().decode(checksums)).get(opts.asset);
-  if (!expected) throw new CliError('NOT_FOUND', `The signed checksums do not list ${opts.asset}`, { hint: 'No binary was published for this platform.' });
+  if (!expected)
+    throw new CliError('NOT_FOUND', `The signed checksums do not list ${opts.asset}`, {
+      hint: 'No binary was published for this platform.',
+    });
   const bytes = await get(opts.asset, opts.maxBytes ?? 300 * 1024 * 1024);
   const actual = createHash('sha256').update(bytes).digest('hex');
   if (actual !== expected) throw new CliError('INTEGRITY_FAILED', `${opts.asset} does not match its signed checksum`);
@@ -148,7 +166,11 @@ export async function downloadVerified(opts: DownloadOptions): Promise<Uint8Arra
  * Replaces the file at `target` with `bytes`. The new file is written beside it and renamed over it, so a failure
  * leaves the old binary in place. Windows cannot overwrite a running exe, so the old one is moved aside first.
  */
-export async function replaceBinary(target: string, bytes: Uint8Array, platform: NodeJS.Platform = process.platform): Promise<void> {
+export async function replaceBinary(
+  target: string,
+  bytes: Uint8Array,
+  platform: NodeJS.Platform = process.platform,
+): Promise<void> {
   const fresh = `${target}.new-${process.pid}`;
   const aside = `${target}.old`;
   try {
@@ -169,11 +191,16 @@ export async function replaceBinary(target: string, bytes: Uint8Array, platform:
   } catch (err) {
     await rm(fresh, { force: true }).catch(() => undefined);
     const code = (err as { code?: string }).code;
-    throw new CliError('UPGRADE_FAILED', `Could not replace ${path.basename(target)}: ${err instanceof Error ? err.message : String(err)}`, {
-      hint: code === 'EACCES' || code === 'EPERM' ? `Check that you can write to ${path.dirname(target)}, or update with the tool that installed it.` : undefined,
-      cause: err,
-    });
+    throw new CliError(
+      'UPGRADE_FAILED',
+      `Could not replace ${path.basename(target)}: ${err instanceof Error ? err.message : String(err)}`,
+      {
+        hint:
+          code === 'EACCES' || code === 'EPERM'
+            ? `Check that you can write to ${path.dirname(target)}, or update with the tool that installed it.`
+            : undefined,
+        cause: err,
+      },
+    );
   }
 }
-
-

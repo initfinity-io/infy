@@ -3,7 +3,11 @@
 import type { Declaration, Plan } from '../plan/index.js';
 
 /** What a person approved: the plan hash, each node type's hash and the declaration shown. */
-export interface Approval { planHash: string; typeHashes: { [node: string]: string }; declaration: Declaration }
+export interface Approval {
+  planHash: string;
+  typeHashes: { [node: string]: string };
+  declaration: Declaration;
+}
 
 export const approvalFor = (plan: Plan): Approval => ({
   planHash: plan.hash,
@@ -11,7 +15,10 @@ export const approvalFor = (plan: Plan): Approval => ({
   declaration: plan.declaration,
 });
 
-export interface ApprovalCheck { ok: boolean; reasons: string[] }
+export interface ApprovalCheck {
+  ok: boolean;
+  reasons: string[];
+}
 
 /** Any change to the plan, a pinned type hash or the declaration invalidates the approval; it never widens implicitly. */
 export function checkApproval(plan: Plan, approval: Approval | undefined): ApprovalCheck {
@@ -19,8 +26,10 @@ export function checkApproval(plan: Plan, approval: Approval | undefined): Appro
   const reasons: string[] = [];
   if (approval.planHash !== plan.hash) reasons.push('The flow changed since it was approved.');
   for (const n of plan.nodes) {
-    if (approval.typeHashes[n.id] !== n.typeHash) reasons.push(`The code of node ${n.id} changed since it was approved.`);
+    if (approval.typeHashes[n.id] !== n.typeHash)
+      reasons.push(`The code of node ${n.id} changed since it was approved.`);
   }
-  if (JSON.stringify(approval.declaration) !== JSON.stringify(plan.declaration)) reasons.push('The permissions the flow asks for changed.');
+  if (JSON.stringify(approval.declaration) !== JSON.stringify(plan.declaration))
+    reasons.push('The permissions the flow asks for changed.');
   return { ok: reasons.length === 0, reasons };
 }

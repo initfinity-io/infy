@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-import { FLOW_FORMAT, type EdgeKind, type Flow, type FlowEdge, type FlowNode, type FlowTrigger, type JsonValue } from '@initfinity/flow-schema';
+import {
+  type EdgeKind,
+  FLOW_FORMAT,
+  type Flow,
+  type FlowEdge,
+  type FlowNode,
+  type FlowTrigger,
+  type JsonValue,
+} from '@initfinity/flow-schema';
 import { LineIndex, Reporter, scanFields, splitStatements, unescapeQuoted } from '../scan.js';
 import type { Diagnostic } from '../types.js';
 
@@ -53,11 +61,17 @@ const g = (m: RegExpExecArray, i: number): string => m[i] ?? '';
 export function parseFlowFdl(source: string, options: FlowParseOptions = {}): FlowParseResult {
   const text = source.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const reporter = new Reporter(new LineIndex(text));
-  const meta: FlowDocMeta = { headerComments: [], nodeComments: new Map(), edgeComments: new Map(), trailingComments: [] };
+  const meta: FlowDocMeta = {
+    headerComments: [],
+    nodeComments: new Map(),
+    edgeComments: new Map(),
+    trailingComments: [],
+  };
   const flow: Flow = { format: FLOW_FORMAT, id: 'untitled-flow', name: 'Untitled Flow', nodes: [], edges: [] };
   const finish = (version: number): FlowParseResult => {
     let diagnostics = reporter.diagnostics;
-    if (options.strict) diagnostics = diagnostics.map((d) => (d.severity === 'warning' ? { ...d, severity: 'error' as const } : d));
+    if (options.strict)
+      diagnostics = diagnostics.map((d) => (d.severity === 'warning' ? { ...d, severity: 'error' as const } : d));
     return { flow, diagnostics, ok: !diagnostics.some((d) => d.severity === 'error'), version, meta };
   };
 
@@ -73,11 +87,21 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
   if (vm) {
     version = /^\d+$/.test(g(vm, 2)) ? Number(g(vm, 2)) : -1;
     if (version === 0) {
-      reporter.error('legacy-version', 'Unsupported FDL version. If it came from the Initfinity web app, open it there and save it again.', g(vm, 0).length - g(vm, 2).length, 1);
+      reporter.error(
+        'legacy-version',
+        'Unsupported FDL version. If it came from the Initfinity web app, open it there and save it again.',
+        g(vm, 0).length - g(vm, 2).length,
+        1,
+      );
       return finish(0);
     }
     if (version !== FDL_FLOW_VERSION) {
-      reporter.error('unsupported-version', `File uses FDL version ${g(vm, 2)}; this reader supports version ${FDL_FLOW_VERSION}`, g(vm, 0).length - g(vm, 2).length, g(vm, 2).length);
+      reporter.error(
+        'unsupported-version',
+        `File uses FDL version ${g(vm, 2)}; this reader supports version ${FDL_FLOW_VERSION}`,
+        g(vm, 0).length - g(vm, 2).length,
+        g(vm, 2).length,
+      );
       return finish(version);
     }
   } else reporter.warn('missing-version', 'No "#fdl 1" line; reading as version 1', 0);
@@ -86,7 +110,9 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
     try {
       const v = JSON.parse(raw);
       if (isObj(v)) return v;
-    } catch { /* fall through */ }
+    } catch {
+      /* fall through */
+    }
     reporter.warn('invalid-json', `${what} must be a JSON object`, at, len);
     return undefined;
   };
@@ -109,8 +135,14 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
 
     const fm = FLOW_RE.exec(line);
     if (fm || /^flow\s/.test(line)) {
-      if (!fm) { reporter.warn('invalid-header', 'Flow header must be flow "Name"', at, line.length); continue; }
-      if (named) { reporter.warn('duplicate-header', 'More than one flow header; the first one wins', at, line.length); continue; }
+      if (!fm) {
+        reporter.warn('invalid-header', 'Flow header must be flow "Name"', at, line.length);
+        continue;
+      }
+      if (named) {
+        reporter.warn('duplicate-header', 'More than one flow header; the first one wins', at, line.length);
+        continue;
+      }
       named = true;
       flow.name = unescapeQuoted(g(fm, 1));
       flow.id = derivedFlowId(flow.name);
@@ -135,11 +167,26 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
     const dm = DECL_RE.exec(line);
     if (dm) {
       const fields = scanFields(g(dm, 2), at + line.length - g(dm, 2).length, reporter);
-      const target = g(dm, 1) === 'input' ? (flow.inputs ??= {}) : g(dm, 1) === 'output' ? (flow.outputs ??= {}) : (flow.mcpServers ??= {});
+      const target =
+        g(dm, 1) === 'input'
+          ? (flow.inputs ??= {})
+          : g(dm, 1) === 'output'
+            ? (flow.outputs ??= {})
+            : (flow.mcpServers ??= {});
       for (const f of fields) {
-        if (FORBIDDEN.has(f.key)) { reporter.warn('forbidden-key', `Name "${f.key}" is not allowed`, at); continue; }
-        if (g(dm, 1) !== 'mcp' ? typeof f.value === 'boolean' || isObj(f.value) : isObj(f.value)) (target as Record<string, unknown>)[f.key] = f.value;
-        else reporter.warn('invalid-json', `${g(dm, 1)} ${f.key} needs a JSON ${g(dm, 1) === 'mcp' ? 'object' : 'schema'} in backticks`, at, line.length);
+        if (FORBIDDEN.has(f.key)) {
+          reporter.warn('forbidden-key', `Name "${f.key}" is not allowed`, at);
+          continue;
+        }
+        if (g(dm, 1) !== 'mcp' ? typeof f.value === 'boolean' || isObj(f.value) : isObj(f.value))
+          (target as Record<string, unknown>)[f.key] = f.value;
+        else
+          reporter.warn(
+            'invalid-json',
+            `${g(dm, 1)} ${f.key} needs a JSON ${g(dm, 1) === 'mcp' ? 'object' : 'schema'} in backticks`,
+            at,
+            line.length,
+          );
       }
       continue;
     }
@@ -165,11 +212,14 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
     if (tm) {
       const t: FlowTrigger = { id: g(tm, 1), kind: 'manual', config: {} };
       for (const f of scanFields(g(tm, 2), at + line.length - g(tm, 2).length, reporter)) {
-        if (f.key === 'kind' && typeof f.value === 'string' && TRIGGER_KINDS.has(f.value)) t.kind = f.value as FlowTrigger['kind'];
-        else if (f.key === 'kind') reporter.warn('invalid-trigger-kind', `Trigger kind must be one of ${[...TRIGGER_KINDS].join(', ')}`, at);
+        if (f.key === 'kind' && typeof f.value === 'string' && TRIGGER_KINDS.has(f.value))
+          t.kind = f.value as FlowTrigger['kind'];
+        else if (f.key === 'kind')
+          reporter.warn('invalid-trigger-kind', `Trigger kind must be one of ${[...TRIGGER_KINDS].join(', ')}`, at);
         else if (f.key === 'config' && isObj(f.value)) t.config = f.value;
         else if (f.key === 'input' && isObj(f.value)) t.input = f.value as { [k: string]: string };
-        else if (f.key === 'idempotency' && isObj(f.value)) t.idempotency = f.value as unknown as FlowTrigger['idempotency'];
+        else if (f.key === 'idempotency' && isObj(f.value))
+          t.idempotency = f.value as unknown as FlowTrigger['idempotency'];
         else if (f.key === 'concurrency' && isObj(f.value)) t.concurrency = f.value as FlowTrigger['concurrency'];
         else reporter.warn('unknown-trigger-field', `Unknown or malformed trigger field "${f.key}"`, at);
       }
@@ -200,8 +250,12 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
           else reporter.warn('unknown-reserved-key', `Unknown or malformed reserved key "${k}"`, at, line.length);
           continue;
         }
-        if (FORBIDDEN.has(k)) { reporter.warn('forbidden-key', `Field name "${k}" is not allowed`, at); continue; }
-        if (seen.has(k)) reporter.warn('duplicate-field', `Field "${k}" is set twice on ${id}; the last value wins`, at);
+        if (FORBIDDEN.has(k)) {
+          reporter.warn('forbidden-key', `Field name "${k}" is not allowed`, at);
+          continue;
+        }
+        if (seen.has(k))
+          reporter.warn('duplicate-field', `Field "${k}" is set twice on ${id}; the last value wins`, at);
         seen.add(k);
         node.config[k] = f.value as JsonValue;
       }
@@ -226,7 +280,12 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
       continue;
     }
 
-    reporter.warn('unknown-statement', `Cannot read this line: ${line.length > 60 ? `${line.slice(0, 57)}...` : line}`, at, line.length);
+    reporter.warn(
+      'unknown-statement',
+      `Cannot read this line: ${line.length > 60 ? `${line.slice(0, 57)}...` : line}`,
+      at,
+      line.length,
+    );
   }
 
   meta.trailingComments = pending;

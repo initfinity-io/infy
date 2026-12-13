@@ -15,7 +15,12 @@ export interface RemoteStatus {
 
 /** External compute behind `remote.call`. Adapters are packs; `generic-rest` and `comfyui` are the open ones. */
 export interface RemoteAdapter {
-  submit(req: { endpoint: string; request: Json; idempotencyKey: string; signal: AbortSignal }): Promise<{ jobId: string }>;
+  submit(req: {
+    endpoint: string;
+    request: Json;
+    idempotencyKey: string;
+    signal: AbortSignal;
+  }): Promise<{ jobId: string }>;
   status(jobId: string, signal: AbortSignal): Promise<RemoteStatus>;
   /** Fetches the finished job's outputs; large outputs go into `blob` and count against the run's budget. */
   result(jobId: string, ctx: { blob: BlobStore; signal: AbortSignal }): Promise<{ [port: string]: Json }>;
@@ -28,15 +33,36 @@ export interface RemoteOptions {
   pollMs?: number;
 }
 
-export class RemoteError extends Error { constructor(public slug: 'remote-failed' | 'remote-timeout' | 'net-error' | 'permission-denied', message: string, public retryable = slug !== 'permission-denied') { super(message); } }
+export class RemoteError extends Error {
+  constructor(
+    public slug: 'remote-failed' | 'remote-timeout' | 'net-error' | 'permission-denied',
+    message: string,
+    public retryable = slug !== 'permission-denied',
+  ) {
+    super(message);
+  }
+}
 
-export interface RemoteRequest { adapter: string; endpoint: string; request: Json; timeoutSec: number }
+export interface RemoteRequest {
+  adapter: string;
+  endpoint: string;
+  request: Json;
+  timeoutSec: number;
+}
 
 /** Poll until the job ends, mapping progress and previews to the node; cancels the job on timeout. */
-export async function pollJob(a: RemoteAdapter, jobId: string, o: {
-  clock: Clock; signal: AbortSignal; pollMs: number; timeoutMs: number;
-  progress(i: { fraction?: number; message?: string }): void; preview(s: { data: Uint8Array; mime: string }): Promise<void>;
-}): Promise<void> {
+export async function pollJob(
+  a: RemoteAdapter,
+  jobId: string,
+  o: {
+    clock: Clock;
+    signal: AbortSignal;
+    pollMs: number;
+    timeoutMs: number;
+    progress(i: { fraction?: number; message?: string }): void;
+    preview(s: { data: Uint8Array; mime: string }): Promise<void>;
+  },
+): Promise<void> {
   const deadline = o.clock.now() + o.timeoutMs;
   for (;;) {
     const s = await a.status(jobId, o.signal);
@@ -46,8 +72,12 @@ export async function pollJob(a: RemoteAdapter, jobId: string, o: {
     if (s.state === 'failed') throw new RemoteError('remote-failed', s.error ?? 'The remote job failed.');
     if (o.clock.now() >= deadline) {
       await a.cancel(jobId);
-      throw new RemoteError('remote-timeout', `The remote job ran past ${Math.round(o.timeoutMs / 1000)} seconds and was canceled.`);
+      throw new RemoteError(
+        'remote-timeout',
+        `The remote job ran past ${Math.round(o.timeoutMs / 1000)} seconds and was canceled.`,
+      );
     }
-    if (!(await o.clock.sleep(o.pollMs, o.signal))) throw new RemoteError('remote-failed', 'The node was stopped while the job ran.', false);
+    if (!(await o.clock.sleep(o.pollMs, o.signal)))
+      throw new RemoteError('remote-failed', 'The node was stopped while the job ran.', false);
   }
 }

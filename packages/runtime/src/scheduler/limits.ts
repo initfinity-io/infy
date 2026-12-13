@@ -18,7 +18,16 @@ export interface Limits {
   runBytes: number;
 }
 
-export const DEFAULT_LIMITS: Limits = { activationsPerNode: 1000, loopIterations: 1000, concurrency: Number.MAX_SAFE_INTEGER, concurrentWaves: 4, interactive: true, blobBytes: 512 * 1024 * 1024, portBytes: 2 * 1024 * 1024, runBytes: 32 * 1024 * 1024 };
+export const DEFAULT_LIMITS: Limits = {
+  activationsPerNode: 1000,
+  loopIterations: 1000,
+  concurrency: Number.MAX_SAFE_INTEGER,
+  concurrentWaves: 4,
+  interactive: true,
+  blobBytes: 512 * 1024 * 1024,
+  portBytes: 2 * 1024 * 1024,
+  runBytes: 32 * 1024 * 1024,
+};
 
 export const SLUG_CODES: Record<string, string> = {
   'node-error': 'IF2001',
@@ -30,7 +39,7 @@ export const SLUG_CODES: Record<string, string> = {
   'remote-host-not-granted': 'IF3301',
   'mcp-schema-drift': 'IF5201',
   'mcp-not-approved': 'IF3201',
-  'timeout': 'IF3005',
+  timeout: 'IF3005',
   'net-error': 'IF2005',
   'permission-denied': 'IF3101',
   'egress-blocked': 'IF3102',

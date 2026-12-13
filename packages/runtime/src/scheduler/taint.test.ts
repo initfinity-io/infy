@@ -5,11 +5,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compile, type HostInfo } from '../plan/index.js';
 import { fixtureRegistry } from '../testing/plan-fixtures.js';
-import { fold } from './index.js';
 import { runSync } from '../testing/run-sync.js';
+import { fold } from './index.js';
 
-const HOST: HostInfo = { executors: ['quickjs', 'inline'], permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] } };
-const load = (area: string, name: string) => JSON.parse(readFileSync(join(__dirname, '../../corpus', area, name, 'flow.json'), 'utf8'));
+const HOST: HostInfo = {
+  executors: ['quickjs', 'inline'],
+  permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] },
+};
+const load = (area: string, name: string) =>
+  JSON.parse(readFileSync(join(__dirname, '../../corpus', area, name, 'flow.json'), 'utf8'));
 const build = (f: object) => compile(f, fixtureRegistry(), HOST);
 
 describe('taint', () => {

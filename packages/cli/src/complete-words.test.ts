@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import { describe, expect, it } from 'vitest';
 import { createRegistry } from './commands/index.js';
-import { testContext, HELLO_FDL } from './testing.js';
+import { HELLO_FDL, testContext } from './testing.js';
 
 const reg = createRegistry();
 const ask = async (words: string[], files?: Record<string, string>) => {
@@ -26,7 +26,14 @@ describe('complete', () => {
     expect(flags).toContain('--strict');
     expect(flags).toContain('--json');
     expect(flags).not.toContain('--paths');
-    expect((await ask(['agent', 'install', '--target', ''])).words).toEqual(['agents', 'all', 'auto', 'claude', 'copilot', 'cursor']);
+    expect((await ask(['agent', 'install', '--target', ''])).words).toEqual([
+      'agents',
+      'all',
+      'auto',
+      'claude',
+      'copilot',
+      'cursor',
+    ]);
     expect((await ask(['agent', 'install', '--target', 'c'])).words).toEqual(['claude', 'copilot', 'cursor']);
     expect((await ask(['completion', ''])).words).toEqual(['bash', 'fish', 'powershell', 'zsh']);
   });
@@ -42,7 +49,12 @@ describe('complete', () => {
   });
 
   it('offers flow files for path arguments, asks the shell for files too, and stops after the last positional', async () => {
-    const files = { '/work/flows/hello.fdl': HELLO_FDL, '/work/flows/other.fdl': HELLO_FDL, '/work/package.json': '{}', '/work/notes.txt': 'x' };
+    const files = {
+      '/work/flows/hello.fdl': HELLO_FDL,
+      '/work/flows/other.fdl': HELLO_FDL,
+      '/work/package.json': '{}',
+      '/work/notes.txt': 'x',
+    };
     const c = await ask(['check', 'flows/h'], files);
     expect(c).toEqual({ words: ['flows/hello.fdl'], files: true });
     expect((await ask(['check', ''], files)).words).toEqual(['flows/hello.fdl', 'flows/other.fdl']);
@@ -51,7 +63,11 @@ describe('complete', () => {
   });
 
   it('completes profile names from initfinity.json', async () => {
-    const files = { '/work/initfinity.json': JSON.stringify({ profiles: { staging: { apiUrl: 'https://s.example.com' }, local: { apiUrl: 'http://localhost:1' } } }) };
+    const files = {
+      '/work/initfinity.json': JSON.stringify({
+        profiles: { staging: { apiUrl: 'https://s.example.com' }, local: { apiUrl: 'http://localhost:1' } },
+      }),
+    };
     expect((await ask(['check', '--profile', ''], files)).words).toEqual(['local', 'staging']);
   });
 

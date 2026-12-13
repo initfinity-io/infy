@@ -2,10 +2,18 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 
 /** A tool the model may call: a name, a description and a JSON Schema for the arguments. */
-export interface LlmTool { name: string; description?: string; inputSchema?: { [key: string]: unknown } }
+export interface LlmTool {
+  name: string;
+  description?: string;
+  inputSchema?: { [key: string]: unknown };
+}
 
 /** One call the model asked for. `id` is the provider's own id and is sent back with the result. */
-export interface LlmToolCall { id: string; name: string; args: { [key: string]: unknown } }
+export interface LlmToolCall {
+  id: string;
+  name: string;
+  args: { [key: string]: unknown };
+}
 
 /** One chat turn handed to a provider. An assistant turn may carry the tool calls it made; a `tool` turn answers one of them. */
 export type LlmMessage =

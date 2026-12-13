@@ -2,11 +2,11 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Command, ErrorInfo, RunEvent } from '../events/index.js';
 import type { Plan } from '../plan/index.js';
-import { NEVER_RETRIED_TYPES, cacheKey, isRetryable, retryDelay } from '../plan/index.js';
-import { pump, route, startChild } from './subflow.js';
+import { cacheKey, isRetryable, NEVER_RETRIED_TYPES, retryDelay } from '../plan/index.js';
 import { readiness } from './ready.js';
-import { activeWaves, admitEmit, compare, errorOf, markPending, open, settle, type Ctx } from './settle.js';
+import { activeWaves, admitEmit, type Ctx, compare, errorOf, markPending, open, settle } from './settle.js';
 import { type Act, type RunState, type Taint } from './state.js';
+import { pump, route, startChild } from './subflow.js';
 import { topologyOf } from './topology.js';
 
 export interface StepResult {
@@ -21,7 +21,15 @@ export interface StepResult {
  * A caller that drops the old state may pass `consume` to skip the copy; `state` is then taken over
  * and must not be read again (the driver does this, so a run costs O(n) rather than O(n^2) in copies).
  */
-export function step(plan: Plan, state: RunState, event: RunEvent, o: { consume?: boolean; /** Test seam: throws inside the reducer for matching events, to exercise IF9002. */ fault?: (ev: RunEvent) => boolean } = {}): StepResult {
+export function step(
+  plan: Plan,
+  state: RunState,
+  event: RunEvent,
+  o: {
+    consume?: boolean /** Test seam: throws inside the reducer for matching events, to exercise IF9002. */;
+    fault?: (ev: RunEvent) => boolean;
+  } = {},
+): StepResult {
   const cx: Ctx = { topo: topologyOf(plan), state: o.consume ? state : structuredClone(state), events: [] };
   const commands: Command[] = [];
   try {
@@ -40,26 +48,42 @@ export function step(plan: Plan, state: RunState, event: RunEvent, o: { consume?
 function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
   const { state, topo } = cx;
   if (route(cx, ev, commands)) return;
-  const waiting = state.status === 'suspended' && (ev.type === 'NodeResumed' || ev.type === 'TimerFired' || ev.type === 'CancelRequested');
-  if (state.status === 'canceling') { if (ev.type === 'NodeCanceled') cancelled(cx, ev.activation); return; }
+  const waiting =
+    state.status === 'suspended' &&
+    (ev.type === 'NodeResumed' || ev.type === 'TimerFired' || ev.type === 'CancelRequested');
+  if (state.status === 'canceling') {
+    if (ev.type === 'NodeCanceled') cancelled(cx, ev.activation);
+    return;
+  }
   if (state.status !== 'new' && state.status !== 'running' && !waiting) return;
   switch (ev.type) {
     case 'RunStarted':
       state.status = 'running';
-      for (const id of topo.order) if (!topo.sliceOf.has(id)) open(cx, id, topo.nodes.get(id)!.chain.map(() => 0));
+      for (const id of topo.order)
+        if (!topo.sliceOf.has(id))
+          open(
+            cx,
+            id,
+            topo.nodes.get(id)!.chain.map(() => 0),
+          );
       return;
     case 'NodeFailed':
     case 'NodeCompleted': {
       const act = state.acts[ev.activation];
       // A failure that the retry policy covers waits for its next attempt instead of settling.
-      if (ev.type === 'NodeFailed' && act?.status === 'running' && !ev.supersedes && retryLater(cx, act, ev.error, commands)) return;
+      if (
+        ev.type === 'NodeFailed' &&
+        act?.status === 'running' &&
+        !ev.supersedes &&
+        retryLater(cx, act, ev.error, commands)
+      )
+        return;
       if (!act || act.status !== 'running') return;
       state.running--;
       if (ev.type === 'NodeCompleted') {
         act.taint = taintOf(cx, act, ev.effects);
         settle(cx, act, 'completed', ev.outputs);
-      }
-      else settle(cx, act, 'failed', undefined, ev.error);
+      } else settle(cx, act, 'failed', undefined, ev.error);
       return;
     }
     case 'CancelRequested': {
@@ -68,7 +92,8 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
       state.cancelReason = ev.reason ?? 'user';
       state.emitQueue = {};
       for (const act of Object.values(state.acts)) {
-        if (act.child && (act.status === 'running' || act.status === 'suspended')) pump(cx, act, { type: 'CancelRequested', reason: state.cancelReason }, commands);
+        if (act.child && (act.status === 'running' || act.status === 'suspended'))
+          pump(cx, act, { type: 'CancelRequested', reason: state.cancelReason }, commands);
         else if (act.status === 'running') commands.push({ type: 'Cancel', activation: act.id });
         else if (act.status === 'sleeping' || act.status === 'suspended') {
           act.status = 'canceled';
@@ -116,7 +141,8 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
         if (state.status === 'suspended') state.status = 'running';
         const wired = cx.topo.nodes.get(act.node)!.outEdges.some((i) => cx.topo.edges[i]!.fromPort === 'timeout');
         if (act.onTimeout && wired) settle(cx, act, 'completed', act.onTimeout);
-        else settle(cx, act, 'failed', undefined, errorOf('approval-timeout', 'No answer arrived before the deadline.'));
+        else
+          settle(cx, act, 'failed', undefined, errorOf('approval-timeout', 'No answer arrived before the deadline.'));
         return;
       }
       if (act?.status !== 'sleeping') return;
@@ -126,12 +152,17 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
       act.attempt = (act.attempt ?? 1) + 1;
       state.running++;
       cx.events.push({ type: 'NodeStarted', activation: act.id, attempt: act.attempt });
-      commands.push({ type: 'Invoke', activation: { id: act.id, node: act.node, wave: act.wave, iteration: act.iteration }, inputs: r.inputs });
+      commands.push({
+        type: 'Invoke',
+        activation: { id: act.id, node: act.node, wave: act.wave, iteration: act.iteration },
+        inputs: r.inputs,
+      });
       return;
     }
     case 'CacheMiss': {
       const act = state.acts[ev.activation];
-      if (act?.status === 'running' && act.attempt === 1) cx.events.push({ type: 'NodeStarted', activation: act.id, attempt: 1 });
+      if (act?.status === 'running' && act.attempt === 1)
+        cx.events.push({ type: 'NodeStarted', activation: act.id, attempt: 1 });
       return;
     }
     case 'NodeEmitted': {
@@ -140,7 +171,8 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
       (state.emitQueue[act.node] ??= []).push({ outputs: ev.outputs });
       return;
     }
-    default: return;
+    default:
+      return;
   }
 }
 
@@ -149,7 +181,8 @@ function retryLater(cx: Ctx, act: Act, error: ErrorInfo, commands: Command[]): b
   const node = cx.topo.nodes.get(act.node)!.plan;
   const policy = node.retry;
   const attempt = act.attempt ?? 1;
-  if (!policy || NEVER_RETRIED_TYPES.includes(node.type) || attempt > policy.max || !isRetryable(policy, error)) return false;
+  if (!policy || NEVER_RETRIED_TYPES.includes(node.type) || attempt > policy.max || !isRetryable(policy, error))
+    return false;
   const delayMs = retryDelay(policy, attempt);
   cx.state.running--;
   act.status = 'sleeping';
@@ -158,8 +191,13 @@ function retryLater(cx: Ctx, act: Act, error: ErrorInfo, commands: Command[]): b
   return true;
 }
 
-const order = (cx: Ctx) => (a: Act, b: Act): number =>
-  cx.topo.nodes.get(a.node)!.rank - cx.topo.nodes.get(b.node)!.rank || (a.node < b.node ? -1 : a.node > b.node ? 1 : 0) || a.wave - b.wave || compare(a.iteration, b.iteration);
+const order =
+  (cx: Ctx) =>
+  (a: Act, b: Act): number =>
+    cx.topo.nodes.get(a.node)!.rank - cx.topo.nodes.get(b.node)!.rank ||
+    (a.node < b.node ? -1 : a.node > b.node ? 1 : 0) ||
+    a.wave - b.wave ||
+    compare(a.iteration, b.iteration);
 
 /** Pending activations of the nodes marked dirty; clears the marks and prunes ids that are no longer pending. */
 function takeDirty(state: RunState): Act[] {
@@ -179,7 +217,7 @@ function advance(cx: Ctx, commands: Command[]): void {
   if (state.status === 'canceling') return endCancel(cx, commands);
   if (state.status !== 'running') return;
   let queued = false;
-  for (let changed = true; changed;) {
+  for (let changed = true; changed; ) {
     changed = false;
     queued = false;
     if (admit(cx, commands)) changed = true;
@@ -192,8 +230,10 @@ function advance(cx: Ctx, commands: Command[]): void {
         cx.events.push({ type: 'NodeSkipped', activation: act.id });
         settle(cx, act, 'skipped');
         changed = true;
-      } else if (state.running >= state.limits.concurrency) { queued = true; state.dirty[act.node] = true; }
-      else {
+      } else if (state.running >= state.limits.concurrency) {
+        queued = true;
+        state.dirty[act.node] = true;
+      } else {
         const plan = cx.topo.nodes.get(act.node)!.plan;
         if (plan.sinks && r.taint && !act.cleared) {
           gate(cx, act, plan.sinks[0]!, r.taint);
@@ -212,12 +252,27 @@ function advance(cx: Ctx, commands: Command[]): void {
           changed = true;
           continue;
         }
-        commands.push({ type: 'Invoke', activation: ref, inputs: r.inputs, ...(plan.cache ? { cache: { key: cacheKey(plan, r.inputs), ...(plan.cache.ttlSec === undefined ? {} : { ttlSec: plan.cache.ttlSec }) } } : {}) });
+        commands.push({
+          type: 'Invoke',
+          activation: ref,
+          inputs: r.inputs,
+          ...(plan.cache
+            ? {
+                cache: {
+                  key: cacheKey(plan, r.inputs),
+                  ...(plan.cache.ttlSec === undefined ? {} : { ttlSec: plan.cache.ttlSec }),
+                },
+              }
+            : {}),
+        });
       }
     }
   }
   if (state.running > 0 || queued || Object.values(state.acts).some((a) => a.status === 'sleeping')) return;
-  const awaiting = Object.values(state.acts).filter((a) => a.status === 'suspended').flatMap((a) => a.child?.awaiting ?? [a.id]).sort();
+  const awaiting = Object.values(state.acts)
+    .filter((a) => a.status === 'suspended')
+    .flatMap((a) => a.child?.awaiting ?? [a.id])
+    .sort();
   if (awaiting.length > 0) {
     state.status = 'suspended';
     cx.events.push({ type: 'RunFinished', status: 'suspended', awaiting });
@@ -230,7 +285,12 @@ function advance(cx: Ctx, commands: Command[]): void {
     return finish(cx, commands, 'failed', { ...error, node: '' });
   }
   const bad = state.failures.find((f) => !f.handled);
-  finish(cx, commands, bad ? 'failed' : 'succeeded', bad ? { slug: bad.slug, code: bad.code, message: bad.message, node: bad.node } : undefined);
+  finish(
+    cx,
+    commands,
+    bad ? 'failed' : 'succeeded',
+    bad ? { slug: bad.slug, code: bad.code, message: bad.message, node: bad.node } : undefined,
+  );
 }
 
 /** A running activation stopped; the run ends once none are left. */
@@ -250,7 +310,12 @@ function endCancel(cx: Ctx, commands: Command[]): void {
   finish(cx, commands, 'canceled');
 }
 
-function finish(cx: Ctx, commands: Command[], status: 'succeeded' | 'failed' | 'canceled', error?: ErrorInfo & { node: string }): void {
+function finish(
+  cx: Ctx,
+  commands: Command[],
+  status: 'succeeded' | 'failed' | 'canceled',
+  error?: ErrorInfo & { node: string },
+): void {
   cx.state.status = status;
   cx.events.push({ type: 'RunFinished', status, ...(error ? { error } : {}) });
   commands.push({ type: 'Finish', status, ...(error ? { error } : {}) });
@@ -279,14 +344,20 @@ function taintOf(cx: Ctx, act: Act, effects: string[] = []): Taint | undefined {
   return labels.length === 0 ? undefined : { labels, path: [...(act.inTaint?.path ?? []), act.node] };
 }
 
-const blocked = (act: Act): ErrorInfo => errorOf('taint-blocked', `Node ${act.node} takes tainted input and was not approved.`);
+const blocked = (act: Act): ErrorInfo =>
+  errorOf('taint-blocked', `Node ${act.node} takes tainted input and was not approved.`);
 
 /** A sink with tainted input waits for approval, or fails when nobody can answer. */
 function gate(cx: Ctx, act: Act, sink: string, taint: Taint): void {
   if (cx.state.limits.interactive) {
     act.status = 'suspended';
     act.taintGate = true;
-    cx.events.push({ type: 'NodeSuspended', activation: act.id, kind: 'taint', prompt: { kind: 'taint', sink, path: [...taint.path, act.node] } });
+    cx.events.push({
+      type: 'NodeSuspended',
+      activation: act.id,
+      kind: 'taint',
+      prompt: { kind: 'taint', sink, path: [...taint.path, act.node] },
+    });
     return;
   }
   const error = blocked(act);

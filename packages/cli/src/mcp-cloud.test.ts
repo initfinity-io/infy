@@ -5,10 +5,10 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createRegistry } from './index.js';
 import { nodeFs } from './fs.js';
+import { createRegistry } from './index.js';
 import { rootedFs } from './rooted-fs.js';
-import { FAKE_FLOW_ID, FAKE_TOKEN, fakeApi, testContext, type FakeApiOptions } from './testing.js';
+import { FAKE_FLOW_ID, FAKE_TOKEN, type FakeApiOptions, fakeApi, testContext } from './testing.js';
 
 const reg = createRegistry();
 await reg.ready();
@@ -16,7 +16,13 @@ await reg.ready();
 const ALL_SCOPES = ['account:read', 'flows:read', 'flows:write', 'flows:deploy', 'flows:run', 'executions:read'];
 
 /** Runs `initfinity mcp` against the fake API, sends the requests, and returns the replies by request id. */
-async function session(options: { tools: string; api?: FakeApiOptions; env?: Record<string, string>; requests: Array<{ method: string; params?: unknown }>; extra?: string[] }) {
+async function session(options: {
+  tools: string;
+  api?: FakeApiOptions;
+  env?: Record<string, string>;
+  requests: Array<{ method: string; params?: unknown }>;
+  extra?: string[];
+}) {
   const api = fakeApi(options.api ?? { scopes: ALL_SCOPES });
   const ctx = Object.assign(testContext(), { env: options.env ?? { INITFINITY_TOKEN: FAKE_TOKEN }, fetch: api.fetch });
   ctx.registry = reg;
@@ -51,13 +57,44 @@ describe('mcp cloud tools: which tools are offered', () => {
   });
 
   it('offers exactly the tools the token has scopes for', async () => {
-    const s = await session({ tools: 'cloud-read,cloud-write,cloud-run', api: { scopes: ['account:read', 'flows:read'] }, requests: [list] });
-    expect(names(s.out[0])).toEqual(['flows_diff', 'flows_list', 'flows_link', 'flows_published', 'flows_pull', 'flows_schedules', 'flows_unlink', 'flows_versions', 'orgs_list', 'usage', 'whoami'].sort());
+    const s = await session({
+      tools: 'cloud-read,cloud-write,cloud-run',
+      api: { scopes: ['account:read', 'flows:read'] },
+      requests: [list],
+    });
+    expect(names(s.out[0])).toEqual(
+      [
+        'flows_diff',
+        'flows_list',
+        'flows_link',
+        'flows_published',
+        'flows_pull',
+        'flows_schedules',
+        'flows_unlink',
+        'flows_versions',
+        'orgs_list',
+        'usage',
+        'whoami',
+      ].sort(),
+    );
   });
 
   it('adds each tier only when asked, and all of them for a full token', async () => {
     const read = names((await session({ tools: 'cloud-read', requests: [list] })).out[0]);
-    expect(read).toEqual(['flows_diff', 'flows_list', 'flows_published', 'flows_pull', 'flows_runs', 'flows_schedules', 'flows_versions', 'orgs_list', 'usage', 'whoami'].sort());
+    expect(read).toEqual(
+      [
+        'flows_diff',
+        'flows_list',
+        'flows_published',
+        'flows_pull',
+        'flows_runs',
+        'flows_schedules',
+        'flows_versions',
+        'orgs_list',
+        'usage',
+        'whoami',
+      ].sort(),
+    );
     const write = names((await session({ tools: 'cloud-write', requests: [list] })).out[0]);
     expect(write).toEqual(['flows_link', 'flows_push', 'flows_restore', 'flows_unlink']);
     const run = names((await session({ tools: 'cloud-run', requests: [list] })).out[0]);
@@ -102,7 +139,10 @@ describe('mcp cloud tools: calls', () => {
   });
 
   it('refuses to send the token to another address', async () => {
-    const s = await session({ tools: 'cloud-read', requests: [call('flows_list', { 'api-url': 'https://evil.example' })] });
+    const s = await session({
+      tools: 'cloud-read',
+      requests: [call('flows_list', { 'api-url': 'https://evil.example' })],
+    });
     const r = s.out[0].result;
     expect(r.isError).toBe(true);
     expect(r.structuredContent.error.code).toBe('USAGE_UNKNOWN_FLAG');
@@ -127,7 +167,10 @@ describe('mcp cloud tools: calls', () => {
   });
 
   it('deploys once confirm is true', async () => {
-    const s = await session({ tools: 'cloud-run', requests: [call('flows_enable', { flow: FAKE_FLOW_ID, confirm: true })] });
+    const s = await session({
+      tools: 'cloud-run',
+      requests: [call('flows_enable', { flow: FAKE_FLOW_ID, confirm: true })],
+    });
     expect(s.out[0].result.isError).toBe(false);
     expect(s.out[0].result.structuredContent).toMatchObject({ id: FAKE_FLOW_ID, enabled: true });
     expect(s.api.requests.some((q) => q.method === 'POST' && q.path.endsWith('/deploy'))).toBe(true);
@@ -136,7 +179,15 @@ describe('mcp cloud tools: calls', () => {
   it('keeps publishing in its own profile, offered only with the flows:publish scope', async () => {
     const without = names((await session({ tools: 'cloud-publish', requests: [list] })).out[0]);
     expect(without).toEqual([]);
-    const withScope = names((await session({ tools: 'cloud-run,cloud-publish', api: { scopes: [...ALL_SCOPES, 'flows:publish'] }, requests: [list] })).out[0]);
+    const withScope = names(
+      (
+        await session({
+          tools: 'cloud-run,cloud-publish',
+          api: { scopes: [...ALL_SCOPES, 'flows:publish'] },
+          requests: [list],
+        })
+      ).out[0],
+    );
     expect(withScope).toEqual(['flows_disable', 'flows_enable', 'flows_publish', 'flows_run', 'flows_unpublish']);
   });
 
@@ -160,14 +211,24 @@ describe('mcp cloud tools: calls', () => {
     const refused = await session({
       tools: 'cloud-publish',
       api,
-      requests: [call('flows_publish', { flow: FAKE_FLOW_ID, slug: 'daily-digest' }), call('flows_unpublish', { slug: 'daily-digest' })],
+      requests: [
+        call('flows_publish', { flow: FAKE_FLOW_ID, slug: 'daily-digest' }),
+        call('flows_unpublish', { slug: 'daily-digest' }),
+      ],
     });
     for (const i of [0, 1]) expect(refused.out[i].result.structuredContent.error.code).toBe('CONFIRMATION_REQUIRED');
     expect(refused.api.requests.some((q) => q.path.includes('/publish'))).toBe(false);
 
-    const ok = await session({ tools: 'cloud-publish', api, requests: [call('flows_publish', { flow: FAKE_FLOW_ID, slug: 'daily-digest', confirm: true })] });
+    const ok = await session({
+      tools: 'cloud-publish',
+      api,
+      requests: [call('flows_publish', { flow: FAKE_FLOW_ID, slug: 'daily-digest', confirm: true })],
+    });
     expect(ok.out[0].result.isError).toBe(false);
-    expect(ok.out[0].result.structuredContent).toMatchObject({ slug: 'daily-digest', url: 'https://initfinity.io/f/dev/daily-digest' });
+    expect(ok.out[0].result.structuredContent).toMatchObject({
+      slug: 'daily-digest',
+      url: 'https://initfinity.io/f/dev/daily-digest',
+    });
   });
 
   it('pushes to a draft flow freely, but needs confirm for a live one', async () => {
@@ -184,7 +245,12 @@ describe('mcp cloud tools: calls', () => {
     ctx.registry = reg;
     const out: any[] = [];
     const send = async (id: number, req: unknown) => {
-      ctx.stdio = { lines: (async function* () { yield JSON.stringify({ jsonrpc: '2.0', id, ...(req as object) }); })(), write: (l) => void out.push(JSON.parse(l)) };
+      ctx.stdio = {
+        lines: (async function* () {
+          yield JSON.stringify({ jsonrpc: '2.0', id, ...(req as object) });
+        })(),
+        write: (l) => void out.push(JSON.parse(l)),
+      };
       await reg.run(['mcp', '--tools', 'cloud-read,cloud-write'], ctx);
       return out.at(-1).result;
     };
@@ -211,7 +277,13 @@ describe('mcp cloud tools: calls', () => {
       tools: 'cloud-read',
       api: {
         scopes: ALL_SCOPES,
-        override: (req) => (req.path.endsWith('/flows') ? new Response(JSON.stringify({ error: { code: 'scope_missing', message: 'This token lacks the flows:read scope' } }), { status: 403, headers: { 'content-type': 'application/json' } }) : undefined),
+        override: (req) =>
+          req.path.endsWith('/flows')
+            ? new Response(
+                JSON.stringify({ error: { code: 'scope_missing', message: 'This token lacks the flows:read scope' } }),
+                { status: 403, headers: { 'content-type': 'application/json' } },
+              )
+            : undefined,
       },
       requests: [call('flows_list')],
     });
@@ -240,7 +312,11 @@ describe('mcp file access', () => {
   });
 
   it('allows another folder given with --root', async () => {
-    const s = await session({ tools: 'cloud-read', extra: ['--root', '/shared'], requests: [call('flows_pull', { id: FAKE_FLOW_ID, out: '/shared/a.fdl' })] });
+    const s = await session({
+      tools: 'cloud-read',
+      extra: ['--root', '/shared'],
+      requests: [call('flows_pull', { id: FAKE_FLOW_ID, out: '/shared/a.fdl' })],
+    });
     expect(s.out[0].result.isError).toBe(false);
     expect(await s.ctx.fs.exists('/shared/a.fdl')).toBe(true);
   });

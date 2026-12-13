@@ -2,13 +2,16 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 // npm search, the "report a bug" link, and bundler tree shaking all read these fields, so every package needs them.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const packages = fileURLToPath(new URL('../../packages', import.meta.url));
-const manifests = readdirSync(packages).map((dir) => ({ dir, pkg: JSON.parse(readFileSync(path.join(packages, dir, 'package.json'), 'utf8')) }));
+const manifests = readdirSync(packages).map((dir) => ({
+  dir,
+  pkg: JSON.parse(readFileSync(path.join(packages, dir, 'package.json'), 'utf8')),
+}));
 
 test('every package has keywords and a bug tracker', () => {
   for (const { dir, pkg } of manifests) {
@@ -25,5 +28,8 @@ test('every published library has an author and says whether importing it has si
 });
 
 test('the staged npm manifest has a bug tracker too', () => {
-  assert.match(readFileSync(new URL('stage-npm.mjs', import.meta.url), 'utf8'), /bugs: \{ url: 'https:\/\/github\.com\/initfinity-io\/infy\/issues' \}/);
+  assert.match(
+    readFileSync(new URL('stage-npm.mjs', import.meta.url), 'utf8'),
+    /bugs: \{ url: 'https:\/\/github\.com\/initfinity-io\/infy\/issues' \}/,
+  );
 });

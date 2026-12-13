@@ -30,7 +30,13 @@ describe('check line mapping in FDL', () => {
   });
 
   it('keeps line 1 for JSON, which has no node lines to point at', async () => {
-    const flow = { format: 'initfinity.flow/1', id: 'f', name: 'f', nodes: [{ id: 'ask', type: 'std.llm', version: 1, config: { userPrompt: 'hi', apiKey: 'k' } }], edges: [] };
+    const flow = {
+      format: 'initfinity.flow/1',
+      id: 'f',
+      name: 'f',
+      nodes: [{ id: 'ask', type: 'std.llm', version: 1, config: { userPrompt: 'hi', apiKey: 'k' } }],
+      edges: [],
+    };
     const r = await checkV1(JSON.stringify(flow), '.json', false);
     expect(r.diagnostics.find((x) => x.code === 'IF1003')).toMatchObject({ line: 1, column: 1 });
   });

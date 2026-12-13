@@ -53,24 +53,49 @@ const cache = new WeakMap<Plan, Topology>();
 
 export function topologyOf(plan: Plan): Topology {
   let t = cache.get(plan);
-  if (!t) { t = build(plan); cache.set(plan, t); }
+  if (!t) {
+    t = build(plan);
+    cache.set(plan, t);
+  }
   return t;
 }
 
 function build(plan: Plan): Topology {
   const nodes = new Map<string, TopoNode>();
-  for (const n of plan.nodes) nodes.set(n.id, { id: n.id, rank: n.rank, plan: n, chain: [], inEdges: [], outEdges: [] });
-  const loops: TopoLoop[] = plan.loops.map((l, idx) => ({ idx, edge: l.edge, source: l.source, target: l.target, body: new Set(l.body), depth: 0 }));
-  for (const l of loops) l.depth = loops.filter((o) => o !== l && o.body.size > l.body.size && [...l.body].every((b) => o.body.has(b))).length;
+  for (const n of plan.nodes)
+    nodes.set(n.id, { id: n.id, rank: n.rank, plan: n, chain: [], inEdges: [], outEdges: [] });
+  const loops: TopoLoop[] = plan.loops.map((l, idx) => ({
+    idx,
+    edge: l.edge,
+    source: l.source,
+    target: l.target,
+    body: new Set(l.body),
+    depth: 0,
+  }));
+  for (const l of loops)
+    l.depth = loops.filter(
+      (o) => o !== l && o.body.size > l.body.size && [...l.body].every((b) => o.body.has(b)),
+    ).length;
   for (const n of nodes.values()) {
-    n.chain = loops.filter((l) => l.body.has(n.id)).sort((a, b) => b.body.size - a.body.size).map((l) => l.idx);
+    n.chain = loops
+      .filter((l) => l.body.has(n.id))
+      .sort((a, b) => b.body.size - a.body.size)
+      .map((l) => l.idx);
   }
   const edges: TopoEdge[] = plan.edges.map((e) => {
     const from = nodes.get(e.from.node)!;
     const to = nodes.get(e.to.node)!;
     let common = 0;
     while (common < from.chain.length && common < to.chain.length && from.chain[common] === to.chain[common]) common++;
-    const te: TopoEdge = { index: e.index, from: e.from.node, fromPort: e.from.port, to: e.to.node, toPort: e.to.port, kind: e.kind, common };
+    const te: TopoEdge = {
+      index: e.index,
+      from: e.from.node,
+      fromPort: e.from.port,
+      to: e.to.node,
+      toPort: e.to.port,
+      kind: e.kind,
+      common,
+    };
     if (e.kind === 'loop') te.loop = loops.findIndex((l) => l.edge === e.index);
     else if (from.chain.length > common) te.exitLoop = from.chain[common];
     from.outEdges.push(e.index);

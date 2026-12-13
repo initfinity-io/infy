@@ -14,7 +14,9 @@ describe('sha256', () => {
 
 describe('canonicalJson', () => {
   it('sorts keys and drops whitespace', () => {
-    expect(canonicalJson({ b: 1, a: [true, null, 'x'], c: { z: 0, y: -0 } })).toBe('{"a":[true,null,"x"],"b":1,"c":{"y":0,"z":0}}');
+    expect(canonicalJson({ b: 1, a: [true, null, 'x'], c: { z: 0, y: -0 } })).toBe(
+      '{"a":[true,null,"x"],"b":1,"c":{"y":0,"z":0}}',
+    );
   });
   it('is key-order independent', () => {
     expect(hashJson({ a: 1, b: 2 })).toBe(hashJson({ b: 2, a: 1 }));

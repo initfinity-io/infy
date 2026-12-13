@@ -10,8 +10,17 @@ export const DEFAULT_RETRYABLE: readonly string[] = ['timeout', 'net-error', 're
 
 /** Failure slugs no policy can retry: limits other than timeout, permissions, credentials, schema, replay. */
 export const NEVER_RETRYABLE: readonly string[] = [
-  'activation-limit', 'loop-limit', 'output-limit', 'memory-limit', 'blob-limit', 'run-timeout',
-  'permission-denied', 'credential-unavailable', 'schema-error', 'replay-divergence', 'approval-timeout',
+  'activation-limit',
+  'loop-limit',
+  'output-limit',
+  'memory-limit',
+  'blob-limit',
+  'run-timeout',
+  'permission-denied',
+  'credential-unavailable',
+  'schema-error',
+  'replay-divergence',
+  'approval-timeout',
 ];
 
 /** Node types that wait on a person and are never retried. */
@@ -25,7 +34,9 @@ export function effectiveRetry(flow: Pick<Flow, 'retry'>, node: { retry?: RetryP
 /** Whether a failed attempt with this error is retried under the policy. */
 export function isRetryable(policy: RetryPolicy, error: { slug: string; retryable?: boolean }): boolean {
   if (NEVER_RETRYABLE.includes(error.slug)) return false;
-  return policy.on ? policy.on.includes(error.slug) : DEFAULT_RETRYABLE.includes(error.slug) || error.retryable === true;
+  return policy.on
+    ? policy.on.includes(error.slug)
+    : DEFAULT_RETRYABLE.includes(error.slug) || error.retryable === true;
 }
 
 /** Delay before retry number `n` (1 = the first retry), in whole milliseconds. */
@@ -40,11 +51,25 @@ export function checkRetry(flow: Flow): Diagnostic[] {
   const check = (policy: RetryPolicy | undefined, path: string, node?: string): void => {
     if (!policy) return;
     if (policy.max > RETRY_CAP) {
-      out.push({ code: 'IF1310', slug: 'invalid-retry', severity: 'error', ...(node ? { node } : {}), path: `${path}/max`, message: `retry.max is ${policy.max}; the cap is ${RETRY_CAP}.` });
+      out.push({
+        code: 'IF1310',
+        slug: 'invalid-retry',
+        severity: 'error',
+        ...(node ? { node } : {}),
+        path: `${path}/max`,
+        message: `retry.max is ${policy.max}; the cap is ${RETRY_CAP}.`,
+      });
     }
     for (const [i, slug] of (policy.on ?? []).entries()) {
       if (NEVER_RETRYABLE.includes(slug)) {
-        out.push({ code: 'IF1310', slug: 'invalid-retry', severity: 'error', ...(node ? { node } : {}), path: `${path}/on/${i}`, message: `The code ${slug} is never retryable.` });
+        out.push({
+          code: 'IF1310',
+          slug: 'invalid-retry',
+          severity: 'error',
+          ...(node ? { node } : {}),
+          path: `${path}/on/${i}`,
+          message: `The code ${slug} is never retryable.`,
+        });
       }
     }
   };

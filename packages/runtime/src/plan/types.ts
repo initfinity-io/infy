@@ -3,8 +3,8 @@
 import type { Diagnostic, EdgeKind, Flow, FlowNode, JsonValue, RetryPolicy } from '@initfinity/flow-schema';
 import type { NodeDefinition, PortType } from '@initfinity/node-api';
 import type { CachePolicy } from './cache.js';
-import type { Child } from './subflow.js';
 import type { LoopBody } from './graph.js';
+import type { Child } from './subflow.js';
 
 export type PortMap = Record<string, PortType>;
 

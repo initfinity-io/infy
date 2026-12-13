@@ -12,7 +12,8 @@ function slots(value: unknown, found: Slot[] = []): Slot[] {
   if (Array.isArray(value)) {
     value.forEach((v, i) => (typeof v === 'string' ? found.push({ holder: value, key: i }) : slots(v, found)));
   } else if (value && typeof value === 'object') {
-    for (const [k, v] of Object.entries(value)) typeof v === 'string' ? found.push({ holder: value as Record<string, unknown>, key: k }) : slots(v, found);
+    for (const [k, v] of Object.entries(value))
+      typeof v === 'string' ? found.push({ holder: value as Record<string, unknown>, key: k }) : slots(v, found);
   }
   return found;
 }
@@ -59,7 +60,10 @@ export function capResult<T>(data: T, overhead: number, limit = MAX_RESULT_BYTES
   const original = new Map(all.map((s) => [s, get(s).length]));
   let size = whole;
   for (let guard = 0; size > budget && guard < 100_000; guard++) {
-    const longest = all.reduce<Slot | undefined>((a, s) => (get(s).length > (a ? get(a).length : 0) ? s : a), undefined);
+    const longest = all.reduce<Slot | undefined>(
+      (a, s) => (get(s).length > (a ? get(a).length : 0) ? s : a),
+      undefined,
+    );
     if (!longest || get(longest).length <= 200) break;
     const text = get(longest);
     const keep = Math.max(100, text.length - Math.max(size - budget, Math.ceil(text.length / 8)));
@@ -67,7 +71,10 @@ export function capResult<T>(data: T, overhead: number, limit = MAX_RESULT_BYTES
     size = bytes(copy);
   }
   for (let guard = 0; size > budget && guard < 100_000; guard++) {
-    const longest = arrays(copy).reduce<unknown[] | undefined>((a, l) => (l.length > (a?.length ?? 0) ? l : a), undefined);
+    const longest = arrays(copy).reduce<unknown[] | undefined>(
+      (a, l) => (l.length > (a?.length ?? 0) ? l : a),
+      undefined,
+    );
     if (!longest) break;
     longest.length = Math.floor(longest.length / 2);
     size = bytes(copy);

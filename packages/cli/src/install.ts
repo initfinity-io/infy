@@ -41,7 +41,14 @@ export function detectChannel(info: InstallInfo, env: Readonly<Record<string, st
 
 /** Name of the release asset for this machine, for example `initfinity-0.2.0-linux-x64-musl` or `initfinity-0.2.0-windows-x64.exe`. */
 export function assetName(version: string, info: Pick<InstallInfo, 'platform' | 'arch' | 'musl'>): string | null {
-  const os = info.platform === 'linux' ? 'linux' : info.platform === 'darwin' ? 'darwin' : info.platform === 'win32' ? 'windows' : null;
+  const os =
+    info.platform === 'linux'
+      ? 'linux'
+      : info.platform === 'darwin'
+        ? 'darwin'
+        : info.platform === 'win32'
+          ? 'windows'
+          : null;
   const arch = info.arch === 'x64' ? 'x64' : info.arch === 'arm64' ? 'arm64' : null;
   if (!os || !arch) return null;
   if (os === 'windows' && arch !== 'x64') return null;
@@ -70,7 +77,9 @@ export function currentInstallInfo(): InstallInfo {
 
 function isSea(): boolean {
   try {
-    const sea = (process as unknown as { getBuiltinModule?: (id: string) => { isSea?: () => boolean } | undefined }).getBuiltinModule?.('node:sea');
+    const sea = (
+      process as unknown as { getBuiltinModule?: (id: string) => { isSea?: () => boolean } | undefined }
+    ).getBuiltinModule?.('node:sea');
     return sea?.isSea?.() === true;
   } catch {
     return false;

@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import path from 'node:path';
 import { z } from 'zod/v4';
-import { defineCommand } from '../define.js';
 import { findConfig } from '../config.js';
+import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
 
 const IGNORED = /(?:^|[\\/])(?:node_modules|\.git)(?:[\\/]|$)/;
@@ -20,13 +20,27 @@ export default defineCommand({
   description:
     'Runs the command once, then again after each change under the watched folders. Put the command after `--`. With JSON output every run is one line of the form {"run","exit","envelope"}; in a terminal each run prints its human output. Stop with Ctrl+C. Changes made while a run is in progress cause one more run.',
   keywords: ['rerun', 'again', 'save', 'saved', 'changes', 'monitor', 'continuously', 'automatically'],
-  examples: [{ cmd: 'initfinity watch --runs 1 -- check flows', why: 'Run `check flows` now and after every change (here: once, then stop)' }],
+  examples: [
+    {
+      cmd: 'initfinity watch --runs 1 -- check flows',
+      why: 'Run `check flows` now and after every change (here: once, then stop)',
+    },
+  ],
   input: z.object({
     command: z.array(z.string()).default([]).meta({ positional: true, description: 'The command to run, after `--`' }),
-    path: z.array(z.string()).default([]).meta({ description: 'Folder to watch; repeatable (default: the flows folder from initfinity.json, else the current directory)' }),
+    path: z
+      .array(z.string())
+      .default([])
+      .meta({
+        description:
+          'Folder to watch; repeatable (default: the flows folder from initfinity.json, else the current directory)',
+      }),
     debounce: z.number().int().min(0).default(150).meta({ description: 'Milliseconds to wait for changes to settle' }),
     runs: z.number().int().min(1).optional().meta({ description: 'Stop after this many runs' }),
-    clear: z.boolean().default(false).meta({ description: 'Clear the terminal before each run (terminal output only)' }),
+    clear: z
+      .boolean()
+      .default(false)
+      .meta({ description: 'Clear the terminal before each run (terminal output only)' }),
   }),
   output,
   errors: ['USAGE_MISSING_ARGUMENT', 'USAGE_INVALID_VALUE', 'USAGE_UNKNOWN_COMMAND'],
@@ -39,12 +53,16 @@ export default defineCommand({
     const registry = ctx.registry;
     if (!registry) throw new CliError('INTERNAL', 'watch needs the command registry');
     if (input.command.length === 0) {
-      throw new CliError('USAGE_MISSING_ARGUMENT', 'watch needs a command to run', { hint: 'Example: initfinity watch -- check flows' });
+      throw new CliError('USAGE_MISSING_ARGUMENT', 'watch needs a command to run', {
+        hint: 'Example: initfinity watch -- check flows',
+      });
     }
     if (!ctx.fs.watch) throw new CliError('USAGE_INVALID_VALUE', 'This file system cannot be watched');
     const inner = registry.list().find((c) => c.path.every((w, i) => input.command[i] === w));
     if (inner && (inner.silent || inner.path[0] === 'watch')) {
-      throw new CliError('USAGE_INVALID_VALUE', `"${inner.path.join(' ')}" cannot run under watch`, { pointer: 'command' });
+      throw new CliError('USAGE_INVALID_VALUE', `"${inner.path.join(' ')}" cannot run under watch`, {
+        pointer: 'command',
+      });
     }
 
     const config = (await findConfig(ctx.fs, ctx.cwd)).config;

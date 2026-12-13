@@ -107,7 +107,10 @@ export function packFiles(files: Record<string, Uint8Array>): Uint8Array {
   const all = [...parts, ...central, end];
   const out = new Uint8Array(all.reduce((n, p) => n + p.length, 0));
   let at = 0;
-  for (const p of all) { out.set(p, at); at += p.length; }
+  for (const p of all) {
+    out.set(p, at);
+    at += p.length;
+  }
   if (out.length > MAX_PACKAGE_BYTES) throw new PackageError(`The package is larger than ${MAX_PACKAGE_BYTES} bytes`);
   return out;
 }
@@ -134,8 +137,11 @@ function checkKind(files: Record<string, Uint8Array>): void {
   const flows = names.filter((n) => FLOW_FILE.test(n));
   if (kindOf(files['manifest.json']) === 'data') {
     if (files['index.js']) throw new PackageError('A data package has no index.js');
-    if (flows.length > MAX_FLOW_FILES) throw new PackageError(`A data package may have at most ${MAX_FLOW_FILES} flows`);
-    for (const n of flows) if ((files[n]?.length ?? 0) > MAX_FLOW_BYTES) throw new PackageError(`"${n}" is larger than ${MAX_FLOW_BYTES} bytes`);
+    if (flows.length > MAX_FLOW_FILES)
+      throw new PackageError(`A data package may have at most ${MAX_FLOW_FILES} flows`);
+    for (const n of flows)
+      if ((files[n]?.length ?? 0) > MAX_FLOW_BYTES)
+        throw new PackageError(`"${n}" is larger than ${MAX_FLOW_BYTES} bytes`);
   } else {
     if (!files['index.js']) throw new PackageError('The package needs index.js');
     if (flows.length > 0) throw new PackageError('Only a data package can carry flows');
@@ -145,7 +151,10 @@ function checkKind(files: Record<string, Uint8Array>): void {
 function checkNames(names: string[]): void {
   const seen = new Set<string>();
   for (const n of names) {
-    if (!(PACKAGE_FILES as readonly string[]).includes(n) && !FLOW_FILE.test(n)) throw new PackageError(`"${n}" is not allowed in a package; only ${PACKAGE_FILES.join(', ')} and flows/<name>.fdl`);
+    if (!(PACKAGE_FILES as readonly string[]).includes(n) && !FLOW_FILE.test(n))
+      throw new PackageError(
+        `"${n}" is not allowed in a package; only ${PACKAGE_FILES.join(', ')} and flows/<name>.fdl`,
+      );
     if (seen.has(n)) throw new PackageError(`"${n}" appears twice`);
     seen.add(n);
   }
@@ -179,7 +188,11 @@ export function unpackFiles(bytes: Uint8Array): Record<string, Uint8Array> {
     if (flags & 1) throw new PackageError('Encrypted packages are not allowed');
     if (method !== 0 || csize !== usize) throw new PackageError('Package files must be stored without compression');
     let name: string;
-    try { name = dec.decode(bytes.subarray(p + 46, p + 46 + nlen)); } catch { throw new PackageError('A file name is not valid text'); }
+    try {
+      name = dec.decode(bytes.subarray(p + 46, p + 46 + nlen));
+    } catch {
+      throw new PackageError('A file name is not valid text');
+    }
     if (name in out) throw new PackageError(`"${name}" appears twice`);
     checkNames([name]);
     if (lo + 30 > e || v.getUint32(lo, true) !== 0x04034b50) throw new PackageError('Not a package');
@@ -259,28 +272,58 @@ const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 export async function readPackage(bytes: Uint8Array): Promise<PackageInfo> {
   const files = unpackFiles(bytes);
   let manifest: unknown;
-  try { manifest = JSON.parse(dec.decode(files['manifest.json'])); } catch { throw new PackageError('manifest.json is not valid JSON'); }
-  if (typeof manifest !== 'object' || manifest === null || Array.isArray(manifest)) throw new PackageError('manifest.json must be an object');
+  try {
+    manifest = JSON.parse(dec.decode(files['manifest.json']));
+  } catch {
+    throw new PackageError('manifest.json is not valid JSON');
+  }
+  if (typeof manifest !== 'object' || manifest === null || Array.isArray(manifest))
+    throw new PackageError('manifest.json must be an object');
   const m = manifest as Record<string, unknown>;
-  if (typeof m.name !== 'string' || !NAME.test(m.name)) throw new PackageError('manifest name must be kebab-case, 3 to 40 characters');
-  if (typeof m.version !== 'string' || !SEMVER.test(m.version)) throw new PackageError('manifest version must be semver');
+  if (typeof m.name !== 'string' || !NAME.test(m.name))
+    throw new PackageError('manifest name must be kebab-case, 3 to 40 characters');
+  if (typeof m.version !== 'string' || !SEMVER.test(m.version))
+    throw new PackageError('manifest version must be semver');
   const list = (v: unknown, what: string) => {
     if (v === undefined) return [];
-    if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw new PackageError(`manifest ${what} must be a list of text`);
+    if (!Array.isArray(v) || v.some((x) => typeof x !== 'string'))
+      throw new PackageError(`manifest ${what} must be a list of text`);
     return v as string[];
   };
   return {
-    manifest: { ...m, name: m.name, version: m.version, capabilities: list(m.capabilities, 'capabilities'), network: list(m.network, 'network') },
+    manifest: {
+      ...m,
+      name: m.name,
+      version: m.version,
+      capabilities: list(m.capabilities, 'capabilities'),
+      network: list(m.network, 'network'),
+    },
     files,
     sha256: await sha256Hex(bytes),
   };
 }
 
 /** Signs the statement for a package (registry side, and tests). `privateKey` is a WebCrypto Ed25519 private key. */
-export async function signPackage(bytes: Uint8Array, privateKey: CryptoKey, keyId: string, signedAt: string): Promise<PackageSignature> {
+export async function signPackage(
+  bytes: Uint8Array,
+  privateKey: CryptoKey,
+  keyId: string,
+  signedAt: string,
+): Promise<PackageSignature> {
   const info = await readPackage(bytes);
-  const statement: SignedStatement = { name: info.manifest.name, version: info.manifest.version, sha256: info.sha256, capabilities: info.manifest.capabilities, network: info.manifest.network, signedAt };
-  const sig = await crypto.subtle.sign('Ed25519', privateKey, enc.encode(canonicalStatement(statement)) as BufferSource);
+  const statement: SignedStatement = {
+    name: info.manifest.name,
+    version: info.manifest.version,
+    sha256: info.sha256,
+    capabilities: info.manifest.capabilities,
+    network: info.manifest.network,
+    signedAt,
+  };
+  const sig = await crypto.subtle.sign(
+    'Ed25519',
+    privateKey,
+    enc.encode(canonicalStatement(statement)) as BufferSource,
+  );
   return { keyId, signature: b64.encode(new Uint8Array(sig)), statement };
 }
 
@@ -288,7 +331,11 @@ export async function signPackage(bytes: Uint8Array, privateKey: CryptoKey, keyI
  * Checks a downloaded package against a signature and the keys the app trusts. Throws `PackageError` with a reason;
  * returns the package contents when everything matches.
  */
-export async function verifyPackage(bytes: Uint8Array, sig: PackageSignature, keys: TrustedKey[]): Promise<PackageInfo> {
+export async function verifyPackage(
+  bytes: Uint8Array,
+  sig: PackageSignature,
+  keys: TrustedKey[],
+): Promise<PackageInfo> {
   const key = keys.find((k) => k.keyId === sig.keyId);
   if (!key) throw new PackageError('The package was signed with a key this app does not trust');
   const signedAt = Date.parse(sig.statement.signedAt);
@@ -296,13 +343,20 @@ export async function verifyPackage(bytes: Uint8Array, sig: PackageSignature, ke
   if (signedAt > Date.parse(key.notAfter)) throw new PackageError('The signing key had expired when this was signed');
   let publicKey: CryptoKey;
   try {
-    publicKey = await crypto.subtle.importKey('raw', b64.decode(key.publicKey) as BufferSource, 'Ed25519', false, ['verify']);
+    publicKey = await crypto.subtle.importKey('raw', b64.decode(key.publicKey) as BufferSource, 'Ed25519', false, [
+      'verify',
+    ]);
   } catch {
     throw new PackageError('The trusted key is not usable');
   }
   let ok = false;
   try {
-    ok = await crypto.subtle.verify('Ed25519', publicKey, b64.decode(sig.signature) as BufferSource, enc.encode(canonicalStatement(sig.statement)) as BufferSource);
+    ok = await crypto.subtle.verify(
+      'Ed25519',
+      publicKey,
+      b64.decode(sig.signature) as BufferSource,
+      enc.encode(canonicalStatement(sig.statement)) as BufferSource,
+    );
   } catch {
     ok = false;
   }
@@ -310,8 +364,10 @@ export async function verifyPackage(bytes: Uint8Array, sig: PackageSignature, ke
   const info = await readPackage(bytes);
   const s = sig.statement;
   if (info.sha256 !== s.sha256) throw new PackageError('The package does not match what was signed');
-  if (info.manifest.name !== s.name || info.manifest.version !== s.version) throw new PackageError('The package name or version differs from what was signed');
-  const same = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
+  if (info.manifest.name !== s.name || info.manifest.version !== s.version)
+    throw new PackageError('The package name or version differs from what was signed');
+  const same = (a: string[], b: string[]) =>
+    a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
   if (!same(info.manifest.capabilities, s.capabilities) || !same(info.manifest.network, s.network)) {
     throw new PackageError('The capabilities or network list differ from what was signed');
   }
@@ -327,10 +383,13 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[A-Za-z]{2,}$/;
 export function registryManifestProblems(manifest: Record<string, unknown>): string[] {
   const out: string[] = [];
   const lic = manifest.license;
-  if (typeof lic !== 'string' || lic.trim() === '') out.push('manifest needs a license (an SPDX id such as MIT, or LicenseRef-...)');
+  if (typeof lic !== 'string' || lic.trim() === '')
+    out.push('manifest needs a license (an SPDX id such as MIT, or LicenseRef-...)');
   else if (lic.length > 100) out.push('manifest license is longer than 100 characters');
   const sec = manifest.security;
-  if (typeof sec !== 'string' || sec.trim() === '') out.push('manifest needs a security contact (an email address or an https address)');
-  else if (!(EMAIL.test(sec) || /^https:\/\/[^\s]{4,190}$/.test(sec))) out.push('manifest security must be an email address or an https address');
+  if (typeof sec !== 'string' || sec.trim() === '')
+    out.push('manifest needs a security contact (an email address or an https address)');
+  else if (!(EMAIL.test(sec) || /^https:\/\/[^\s]{4,190}$/.test(sec)))
+    out.push('manifest security must be an email address or an https address');
   return out;
 }

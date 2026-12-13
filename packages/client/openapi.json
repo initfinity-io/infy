@@ -39,14 +39,10 @@
       "get": {
         "operationId": "whoami",
         "summary": "Show the account and token behind this request",
-        "tags": [
-          "account"
-        ],
+        "tags": ["account"],
         "security": [
           {
-            "bearer": [
-              "account:read"
-            ]
+            "bearer": ["account:read"]
           }
         ],
         "x-required-scope": "account:read",
@@ -81,14 +77,10 @@
         "operationId": "revokeOwnToken",
         "summary": "Revoke the token making this request",
         "description": "A token can end only itself; it cannot revoke other tokens. Used when a client replaces its sign-in or signs out. The token stops working at once.",
-        "tags": [
-          "account"
-        ],
+        "tags": ["account"],
         "security": [
           {
-            "bearer": [
-              "account:read"
-            ]
+            "bearer": ["account:read"]
           }
         ],
         "x-required-scope": "account:read",
@@ -104,9 +96,7 @@
                       "const": true
                     }
                   },
-                  "required": [
-                    "revoked"
-                  ],
+                  "required": ["revoked"],
                   "additionalProperties": false
                 }
               }
@@ -131,14 +121,10 @@
       "get": {
         "operationId": "getUsage",
         "summary": "Flow runs and outbound requests used this month",
-        "tags": [
-          "account"
-        ],
+        "tags": ["account"],
         "security": [
           {
-            "bearer": [
-              "account:read"
-            ]
+            "bearer": ["account:read"]
           }
         ],
         "x-required-scope": "account:read",
@@ -173,14 +159,10 @@
         "operationId": "listOrgs",
         "summary": "List the organizations you belong to",
         "description": "Names, your own role and the plan. `current` marks the organization this token is bound to, if any; a token's organization is fixed when it is issued, so nothing here changes it.",
-        "tags": [
-          "account"
-        ],
+        "tags": ["account"],
         "security": [
           {
-            "bearer": [
-              "account:read"
-            ]
+            "bearer": ["account:read"]
           }
         ],
         "x-required-scope": "account:read",
@@ -199,9 +181,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "orgs"
-                  ],
+                  "required": ["orgs"],
                   "additionalProperties": false
                 }
               }
@@ -227,14 +207,10 @@
         "operationId": "chatCompletions",
         "summary": "Chat completion on your account's AI allowance",
         "description": "OpenAI-compatible: send `messages` (and optionally `model`, `tools`, `temperature`, `max_tokens`) and read `choices`. The same service the editor uses, so the same guard, plan limits, fair-use cap and moderation apply, and the usage is billed to the token's account. `model` is a preference; the service picks a route. Refusals use the service's own error body, `{ error, code }`, with the HTTP status (429 `quota_exceeded` or `fair_use_reached`, 503 `ai_disabled`, 403 `ai_blocked`).",
-        "tags": [
-          "ai"
-        ],
+        "tags": ["ai"],
         "security": [
           {
-            "bearer": [
-              "ai:use"
-            ]
+            "bearer": ["ai:use"]
           }
         ],
         "x-required-scope": "ai:use",
@@ -255,9 +231,7 @@
                     }
                   }
                 },
-                "required": [
-                  "messages"
-                ],
+                "required": ["messages"],
                 "additionalProperties": true
               }
             }
@@ -295,14 +269,10 @@
         "operationId": "listFlows",
         "summary": "List your flows, newest first",
         "description": "Pass `nextCursor` from one page as `cursor` for the next. A token limited to named flows sees only those.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:read"
-            ]
+            "bearer": ["flows:read"]
           }
         ],
         "x-required-scope": "flows:read",
@@ -350,10 +320,7 @@
                       ]
                     }
                   },
-                  "required": [
-                    "flows",
-                    "nextCursor"
-                  ],
+                  "required": ["flows", "nextCursor"],
                   "additionalProperties": false
                 }
               }
@@ -380,14 +347,10 @@
         "operationId": "createFlow",
         "summary": "Create a flow (switched off)",
         "description": "New flows are always created disabled; going live is a separate `deploy` call. Honors `Idempotency-Key`. Not available to tokens limited to named flows.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:write"
-            ]
+            "bearer": ["flows:write"]
           }
         ],
         "x-required-scope": "flows:write",
@@ -413,10 +376,7 @@
                     "description": "The flow as a JSON string with a `nodes` list"
                   }
                 },
-                "required": [
-                  "name",
-                  "definition"
-                ],
+                "required": ["name", "definition"],
                 "additionalProperties": false
               }
             }
@@ -473,14 +433,10 @@
         "operationId": "getFlow",
         "summary": "Get one flow with its definition",
         "description": "Sends an `ETag`; `If-None-Match` with it returns 304.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:read"
-            ]
+            "bearer": ["flows:read"]
           }
         ],
         "x-required-scope": "flows:read",
@@ -539,14 +495,10 @@
         "operationId": "updateFlow",
         "summary": "Replace a flow's definition or name",
         "description": "`If-Match` is required and must be the etag you last read, so a newer change is not overwritten (412 with the current etag in `details.currentEtag`). Changing a live flow also needs the `flows:deploy` scope. `enabled` cannot be set here.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:write"
-            ]
+            "bearer": ["flows:write"]
           }
         ],
         "x-required-scope": "flows:write",
@@ -633,14 +585,10 @@
       "get": {
         "operationId": "listFlowVersions",
         "summary": "List saved versions of a flow",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:read"
-            ]
+            "bearer": ["flows:read"]
           }
         ],
         "x-required-scope": "flows:read",
@@ -674,9 +622,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "versions"
-                  ],
+                  "required": ["versions"],
                   "additionalProperties": false
                 }
               }
@@ -707,14 +653,10 @@
       "get": {
         "operationId": "getFlowVersion",
         "summary": "Get one saved version with its definition",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:read"
-            ]
+            "bearer": ["flows:read"]
           }
         ],
         "x-required-scope": "flows:read",
@@ -760,14 +702,10 @@
         "operationId": "restoreFlowVersion",
         "summary": "Put an earlier version back",
         "description": "An ordinary edit: `If-Match` is required, a live flow also needs `flows:deploy`, the definition is revalidated against your current plan, and the version it replaces stays in the history, so a restore can be undone. `enabled` is unchanged.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:write"
-            ]
+            "bearer": ["flows:write"]
           }
         ],
         "x-required-scope": "flows:write",
@@ -833,14 +771,10 @@
         "operationId": "createHandoff",
         "summary": "Park an encoded flow so the web app can open it",
         "description": "Used by `initfinity open` for flows too large for a URL fragment. `payload` is the flow as base64url text; the server stores it opaquely for 5 minutes and the web app, signed in to the same account, reads it once at `#open=h.<id>` and asks before saving anything. At most 30 per account per 10 minutes.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:write"
-            ]
+            "bearer": ["flows:write"]
           }
         ],
         "x-required-scope": "flows:write",
@@ -857,9 +791,7 @@
                     "maxLength": 900000
                   }
                 },
-                "required": [
-                  "payload"
-                ],
+                "required": ["payload"],
                 "additionalProperties": false
               }
             }
@@ -881,10 +813,7 @@
                       "format": "date-time"
                     }
                   },
-                  "required": [
-                    "id",
-                    "expiresAt"
-                  ],
+                  "required": ["id", "expiresAt"],
                   "additionalProperties": false
                 }
               }
@@ -916,14 +845,10 @@
         "operationId": "takeHandoff",
         "summary": "Collect a handoff (once)",
         "description": "Meant for the web app, which calls it with the signed-in session. Returns the payload and deletes it. Another account's handoff is 403 and stays in place until it expires.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:write"
-            ]
+            "bearer": ["flows:write"]
           }
         ],
         "x-required-scope": "flows:write",
@@ -950,9 +875,7 @@
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "payload"
-                  ],
+                  "required": ["payload"],
                   "additionalProperties": false
                 }
               }
@@ -981,14 +904,10 @@
         "operationId": "deployFlow",
         "summary": "Switch a flow on",
         "description": "With `If-Match`, only if the flow still has the definition you pushed (412 otherwise). 422 `deploy_blocked` when the flow cannot go live as it is (slot limit, missing credentials, unsafe code, cron interval).",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:deploy"
-            ]
+            "bearer": ["flows:deploy"]
           }
         ],
         "x-required-scope": "flows:deploy",
@@ -1047,14 +966,10 @@
       "post": {
         "operationId": "undeployFlow",
         "summary": "Switch a flow off",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:deploy"
-            ]
+            "bearer": ["flows:deploy"]
           }
         ],
         "x-required-scope": "flows:deploy",
@@ -1114,14 +1029,10 @@
         "operationId": "publishFlow",
         "summary": "Put a snapshot of a flow on a public page",
         "description": "Publishes the stored flow (the definition is read on the server) at `/f/<your-subdomain>/<slug>`. Anyone can then view and fork it. Publishing the same slug again replaces the page and sends it back to review. Refused with 422 `publish_blocked` for a flow with a plaintext secret, a flow owned by an organization, a missing subdomain or the published-page limit.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:publish"
-            ]
+            "bearer": ["flows:publish"]
           }
         ],
         "x-required-scope": "flows:publish",
@@ -1151,9 +1062,7 @@
                     "maxLength": 500
                   }
                 },
-                "required": [
-                  "slug"
-                ],
+                "required": ["slug"],
                 "additionalProperties": false
               }
             }
@@ -1178,11 +1087,7 @@
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "slug",
-                    "url",
-                    "title"
-                  ],
+                  "required": ["slug", "url", "title"],
                   "additionalProperties": false
                 }
               }
@@ -1217,14 +1122,10 @@
         "operationId": "getPluginTerms",
         "summary": "The plugin developer terms and their current version",
         "description": "Publishing needs the author to have accepted this version. Send it as `acceptTerms` with a publish to accept.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "plugins:publish"
-            ]
+            "bearer": ["plugins:publish"]
           }
         ],
         "x-required-scope": "plugins:publish",
@@ -1243,10 +1144,7 @@
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "version",
-                    "text"
-                  ],
+                  "required": ["version", "text"],
                   "additionalProperties": false
                 }
               }
@@ -1272,14 +1170,10 @@
         "operationId": "publishPluginVersion",
         "summary": "Upload a plugin package to the catalog",
         "description": "The `.ifp` package (base64) is checked, scanned and stored. The response `status` is `approved` (scanned clean and signed), or `pending` (a person reviews it before it is signed). A version the scan blocks is 422 `publish_blocked` with `details.blocked`. 403 `terms_required` until the author has accepted the developer terms (`details.version`); 403 `plugin_not_allowed` for a reserved name or a plugin another account owns; 409 `version_exists`. At most 10 per account per hour.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "plugins:publish"
-            ]
+            "bearer": ["plugins:publish"]
           }
         ],
         "x-required-scope": "plugins:publish",
@@ -1310,9 +1204,7 @@
                     "description": "The terms version the author accepts"
                   }
                 },
-                "required": [
-                  "package"
-                ],
+                "required": ["package"],
                 "additionalProperties": false
               }
             }
@@ -1334,21 +1226,13 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "pending",
-                        "approved"
-                      ]
+                      "enum": ["pending", "approved"]
                     },
                     "scan": {
                       "$ref": "#/components/schemas/PluginScan"
                     }
                   },
-                  "required": [
-                    "name",
-                    "version",
-                    "status",
-                    "scan"
-                  ],
+                  "required": ["name", "version", "status", "scan"],
                   "additionalProperties": false
                 }
               }
@@ -1386,14 +1270,10 @@
         "operationId": "withdrawPlugin",
         "summary": "Hide one of your plugins from the catalog",
         "description": "Hides every version: the catalog stops offering the plugin and no updates ship. Users who installed it keep working copies. Publishing a new version makes the plugin visible again. Only the plugin's author; anyone else gets 404.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "plugins:publish"
-            ]
+            "bearer": ["plugins:publish"]
           }
         ],
         "x-required-scope": "plugins:publish",
@@ -1423,10 +1303,7 @@
                       "type": "integer"
                     }
                   },
-                  "required": [
-                    "name",
-                    "hidden"
-                  ],
+                  "required": ["name", "hidden"],
                   "additionalProperties": false
                 }
               }
@@ -1455,14 +1332,10 @@
         "operationId": "getPluginVersionStatus",
         "summary": "Review status of one of your plugin versions",
         "description": "Only the plugin's author sees this; anyone else gets 404. Includes versions still waiting for review.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "plugins:publish"
-            ]
+            "bearer": ["plugins:publish"]
           }
         ],
         "x-required-scope": "plugins:publish",
@@ -1502,11 +1375,7 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "pending",
-                        "approved",
-                        "rejected"
-                      ]
+                      "enum": ["pending", "approved", "rejected"]
                     },
                     "scan": {
                       "$ref": "#/components/schemas/PluginScan"
@@ -1526,14 +1395,7 @@
                       "format": "date-time"
                     }
                   },
-                  "required": [
-                    "name",
-                    "version",
-                    "status",
-                    "scan",
-                    "reviewNote",
-                    "createdAt"
-                  ],
+                  "required": ["name", "version", "status", "scan", "reviewNote", "createdAt"],
                   "additionalProperties": false
                 }
               }
@@ -1562,14 +1424,10 @@
         "operationId": "listCredentials",
         "summary": "List your stored credentials (names and ids only)",
         "description": "No route returns a credential value. A token limited to specific flows gets 403 `flow_not_allowed`.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "credentials:manage"
-            ]
+            "bearer": ["credentials:manage"]
           }
         ],
         "x-required-scope": "credentials:manage",
@@ -1600,9 +1458,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "credentials"
-                  ],
+                  "required": ["credentials"],
                   "additionalProperties": false
                 }
               }
@@ -1629,14 +1485,10 @@
         "operationId": "createCredential",
         "summary": "Store a new credential",
         "description": "The server mints the id; reference it from a flow's credential field. The value is encrypted at rest, up to 8 KB, and is never returned. Not retried automatically by the CLI. At most 200 per account (409 `credential_limit_reached`).",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "credentials:manage"
-            ]
+            "bearer": ["credentials:manage"]
           }
         ],
         "x-required-scope": "credentials:manage",
@@ -1661,10 +1513,7 @@
                     "description": "The secret. Write-only."
                   }
                 },
-                "required": [
-                  "name",
-                  "value"
-                ],
+                "required": ["name", "value"],
                 "additionalProperties": false
               }
             }
@@ -1710,14 +1559,10 @@
         "operationId": "replaceCredential",
         "summary": "Replace a credential's value, name or provider",
         "description": "The id stays the same, so flows that reference it keep working. Send at least one of `value`, `name`, `provider`.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "credentials:manage"
-            ]
+            "bearer": ["credentials:manage"]
           }
         ],
         "x-required-scope": "credentials:manage",
@@ -1791,14 +1636,10 @@
         "operationId": "deleteCredential",
         "summary": "Delete a credential",
         "description": "Refused with 409 `credential_in_use` while a live flow references it; pass `force=true` to delete anyway.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "credentials:manage"
-            ]
+            "bearer": ["credentials:manage"]
           }
         ],
         "x-required-scope": "credentials:manage",
@@ -1830,10 +1671,7 @@
                       "const": true
                     }
                   },
-                  "required": [
-                    "id",
-                    "deleted"
-                  ],
+                  "required": ["id", "deleted"],
                   "additionalProperties": false
                 }
               }
@@ -1865,14 +1703,10 @@
         "operationId": "listBackups",
         "summary": "List your cloud backups",
         "description": "Newest first, with the space used and the allowance. Backups are zips of the web app file system; restoring one stays in the web app. Not available to a token limited to specific flows (`flow_not_allowed`) or bound to an organization (`org_not_supported`).",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "backups:manage"
-            ]
+            "bearer": ["backups:manage"]
           }
         ],
         "x-required-scope": "backups:manage",
@@ -1897,11 +1731,7 @@
                       "type": "integer"
                     }
                   },
-                  "required": [
-                    "backups",
-                    "usedBytes",
-                    "quotaBytes"
-                  ],
+                  "required": ["backups", "usedBytes", "quotaBytes"],
                   "additionalProperties": false
                 }
               }
@@ -1925,14 +1755,10 @@
         "operationId": "registerBackup",
         "summary": "Register an uploaded backup",
         "description": "Step two of an upload. The size is read from storage. Needs a Pro or Team plan (`plan_required`).",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "backups:manage"
-            ]
+            "bearer": ["backups:manage"]
           }
         ],
         "x-required-scope": "backups:manage",
@@ -1951,10 +1777,7 @@
                     "maxLength": 200
                   }
                 },
-                "required": [
-                  "key",
-                  "name"
-                ],
+                "required": ["key", "name"],
                 "additionalProperties": false
               }
             }
@@ -1997,14 +1820,10 @@
         "operationId": "startBackupUpload",
         "summary": "Get a short-lived address to upload a backup to",
         "description": "Step one of an upload: PUT the file to `uploadUrl` (no token on that request), then register it with `registerBackup`. The address works for `expiresIn` seconds. Needs a Pro or Team plan (`plan_required`).",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "backups:manage"
-            ]
+            "bearer": ["backups:manage"]
           }
         ],
         "x-required-scope": "backups:manage",
@@ -2024,10 +1843,7 @@
                     "minimum": 1
                   }
                 },
-                "required": [
-                  "name",
-                  "size"
-                ],
+                "required": ["name", "size"],
                 "additionalProperties": false
               }
             }
@@ -2054,12 +1870,7 @@
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "uploadUrl",
-                    "key",
-                    "expiresIn",
-                    "name"
-                  ],
+                  "required": ["uploadUrl", "key", "expiresIn", "name"],
                   "additionalProperties": false
                 }
               }
@@ -2094,14 +1905,10 @@
         "operationId": "listPublished",
         "summary": "List your published pages",
         "description": "Newest edit first. A token limited to specific flows gets 403 `flow_not_allowed`, because a page is not tied to a flow. `reviewed` is true once an admin approved the page for search engines; `url` is null until a subdomain is set.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:read"
-            ]
+            "bearer": ["flows:read"]
           }
         ],
         "x-required-scope": "flows:read",
@@ -2132,9 +1939,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "pages"
-                  ],
+                  "required": ["pages"],
                   "additionalProperties": false
                 }
               }
@@ -2162,14 +1967,10 @@
       "delete": {
         "operationId": "unpublishFlow",
         "summary": "Take a public page down",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:publish"
-            ]
+            "bearer": ["flows:publish"]
           }
         ],
         "x-required-scope": "flows:publish",
@@ -2193,10 +1994,7 @@
                       "const": true
                     }
                   },
-                  "required": [
-                    "slug",
-                    "unpublished"
-                  ],
+                  "required": ["slug", "unpublished"],
                   "additionalProperties": false
                 }
               }
@@ -2225,14 +2023,10 @@
         "operationId": "runFlow",
         "summary": "Start a run of a flow (live, or switched off with draft)",
         "description": "Returns 202 as soon as the run is queued; poll `getExecution`. Counts against the owner's monthly run quota. A repeat with the same `Idempotency-Key` replays the first response without starting another run (`Idempotent-Replayed: true`).",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:run"
-            ]
+            "bearer": ["flows:run"]
           }
         ],
         "x-required-scope": "flows:run",
@@ -2288,10 +2082,7 @@
                       "const": "queued"
                     }
                   },
-                  "required": [
-                    "executionId",
-                    "status"
-                  ],
+                  "required": ["executionId", "status"],
                   "additionalProperties": false
                 }
               }
@@ -2335,14 +2126,10 @@
         "operationId": "runInline",
         "summary": "Run a flow definition that is not saved",
         "description": "Runs the definition once as a draft: same checks, sandbox and quotas as `runFlow`, no flow is created in your list, nothing is enabled and no schedules are made. It uses your real hosted credentials and makes real outbound calls. The definition is kept in a hidden row so the run can be read back with `getExecution` under the returned `flowId`; both are deleted after 24 hours (`expiresAt`). At most 20 are kept at once (`scratch_limit_reached`). A token limited to specific flows is refused (`flow_not_allowed`). A repeat with the same `Idempotency-Key` replays the first response.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:run"
-            ]
+            "bearer": ["flows:run"]
           }
         ],
         "x-required-scope": "flows:run",
@@ -2378,9 +2165,7 @@
                     "description": "A node id or label to start from"
                   }
                 },
-                "required": [
-                  "definition"
-                ],
+                "required": ["definition"],
                 "additionalProperties": false
               }
             }
@@ -2410,12 +2195,7 @@
                       "format": "date-time"
                     }
                   },
-                  "required": [
-                    "flowId",
-                    "executionId",
-                    "status",
-                    "expiresAt"
-                  ],
+                  "required": ["flowId", "executionId", "status", "expiresAt"],
                   "additionalProperties": false
                 }
               }
@@ -2455,14 +2235,10 @@
       "get": {
         "operationId": "listExecutions",
         "summary": "List recent runs of a flow",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "executions:read"
-            ]
+            "bearer": ["executions:read"]
           }
         ],
         "x-required-scope": "executions:read",
@@ -2496,9 +2272,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "executions"
-                  ],
+                  "required": ["executions"],
                   "additionalProperties": false
                 }
               }
@@ -2530,14 +2304,10 @@
         "operationId": "getExecution",
         "summary": "Get one run with its result",
         "description": "Statuses seen while a run progresses: `queued`, `running`, `waiting`, then `completed` or `failed`. `result` is clipped at 512 KB (`resultTruncated`).",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "executions:read"
-            ]
+            "bearer": ["executions:read"]
           }
         ],
         "x-required-scope": "executions:read",
@@ -2583,14 +2353,10 @@
         "operationId": "listSchedules",
         "summary": "List the schedules your live flows will run on",
         "description": "These are the schedules the platform really fires, soonest first: one per interval node in a flow that is switched on. A flow that is off has none. Schedules cannot be edited here; change the interval node in the flow. Pass `flow` to see one flow's.",
-        "tags": [
-          "flows"
-        ],
+        "tags": ["flows"],
         "security": [
           {
-            "bearer": [
-              "flows:read"
-            ]
+            "bearer": ["flows:read"]
           }
         ],
         "x-required-scope": "flows:read",
@@ -2629,9 +2395,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "schedules"
-                  ],
+                  "required": ["schedules"],
                   "additionalProperties": false
                 }
               }
@@ -2660,9 +2424,7 @@
         "operationId": "startDeviceLogin",
         "summary": "Start a device login (RFC 8628)",
         "description": "Needs no credential. Show `user_code` to the person, open `verification_uri_complete`, then poll `/auth/token`. Limited to 20 per 10 minutes per address.",
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "security": [],
         "requestBody": {
           "required": false,
@@ -2766,9 +2528,7 @@
         "operationId": "pollDeviceLogin",
         "summary": "Exchange an approved device code for a token",
         "description": "Poll no faster than `interval`. While waiting the answer is 400 `authorization_pending`; faster polling earns `slow_down` and a longer `interval`. The token is returned once. Other errors: `expired_token`, `access_denied`, `invalid_grant`, `invalid_request`.",
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "security": [],
         "requestBody": {
           "required": true,
@@ -2784,10 +2544,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "grant_type",
-                  "device_code"
-                ],
+                "required": ["grant_type", "device_code"],
                 "additionalProperties": false
               }
             }
@@ -3176,11 +2933,7 @@
             }
           }
         },
-        "required": [
-          "blocked",
-          "review",
-          "notes"
-        ],
+        "required": ["blocked", "review", "notes"],
         "additionalProperties": false
       },
       "ErrorCode": {
@@ -3233,16 +2986,11 @@
                 "additionalProperties": true
               }
             },
-            "required": [
-              "code",
-              "message"
-            ],
+            "required": ["code", "message"],
             "additionalProperties": false
           }
         },
-        "required": [
-          "error"
-        ],
+        "required": ["error"],
         "additionalProperties": false
       },
       "OAuthError": {
@@ -3258,9 +3006,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "error"
-        ],
+        "required": ["error"],
         "additionalProperties": false
       },
       "Scope": {
@@ -3291,18 +3037,11 @@
           },
           "plan": {
             "type": "string",
-            "enum": [
-              "free",
-              "pro",
-              "team"
-            ]
+            "enum": ["free", "pro", "team"]
           },
           "auth": {
             "type": "string",
-            "enum": [
-              "token",
-              "session"
-            ]
+            "enum": ["token", "session"]
           },
           "token": {
             "type": "object",
@@ -3332,12 +3071,7 @@
                 "description": "Credentials credentials:use and credentials:manage cover; empty means every credential"
               }
             },
-            "required": [
-              "id",
-              "scopes",
-              "flowIds",
-              "credentialIds"
-            ],
+            "required": ["id", "scopes", "flowIds", "credentialIds"],
             "additionalProperties": false
           },
           "organizationId": {
@@ -3351,13 +3085,7 @@
             ]
           }
         },
-        "required": [
-          "userId",
-          "email",
-          "plan",
-          "auth",
-          "organizationId"
-        ],
+        "required": ["userId", "email", "plan", "auth", "organizationId"],
         "additionalProperties": false
       },
       "Usage": {
@@ -3379,11 +3107,7 @@
           },
           "plan": {
             "type": "string",
-            "enum": [
-              "free",
-              "pro",
-              "team"
-            ]
+            "enum": ["free", "pro", "team"]
           },
           "resetAt": {
             "type": "string",
@@ -3406,20 +3130,11 @@
                 "type": "integer"
               }
             },
-            "required": [
-              "used",
-              "limit"
-            ],
+            "required": ["used", "limit"],
             "additionalProperties": false
           }
         },
-        "required": [
-          "used",
-          "limit",
-          "plan",
-          "resetAt",
-          "outbound"
-        ],
+        "required": ["used", "limit", "plan", "resetAt", "outbound"],
         "additionalProperties": false
       },
       "Credential": {
@@ -3458,13 +3173,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "provider",
-          "createdAt",
-          "updatedAt"
-        ],
+        "required": ["id", "name", "provider", "createdAt", "updatedAt"],
         "additionalProperties": false
       },
       "Org": {
@@ -3504,14 +3213,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "slug",
-          "role",
-          "plan",
-          "current"
-        ],
+        "required": ["id", "name", "slug", "role", "plan", "current"],
         "additionalProperties": false
       },
       "Backup": {
@@ -3532,12 +3234,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "size",
-          "createdAt"
-        ],
+        "required": ["id", "name", "size", "createdAt"],
         "additionalProperties": false
       },
       "PublishedPage": {
@@ -3572,11 +3269,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "public",
-              "unlisted",
-              "admin_hidden"
-            ]
+            "enum": ["public", "unlisted", "admin_hidden"]
           },
           "reviewed": {
             "type": "boolean"
@@ -3586,15 +3279,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "slug",
-          "title",
-          "description",
-          "url",
-          "status",
-          "reviewed",
-          "updatedAt"
-        ],
+        "required": ["slug", "title", "description", "url", "status", "reviewed", "updatedAt"],
         "additionalProperties": false
       },
       "Schedule": {
@@ -3634,15 +3319,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "flowId",
-          "flowName",
-          "nodeId",
-          "cron",
-          "enabled",
-          "lastRunAt",
-          "nextRunAt"
-        ],
+        "required": ["flowId", "flowName", "nodeId", "cron", "enabled", "lastRunAt", "nextRunAt"],
         "additionalProperties": false
       },
       "FlowSummary": {
@@ -3670,14 +3347,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "enabled",
-          "bytes",
-          "createdAt",
-          "updatedAt"
-        ],
+        "required": ["id", "name", "enabled", "bytes", "createdAt", "updatedAt"],
         "additionalProperties": false
       },
       "Flow": {
@@ -3709,15 +3379,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "enabled",
-          "definition",
-          "etag",
-          "createdAt",
-          "updatedAt"
-        ],
+        "required": ["id", "name", "enabled", "definition", "etag", "createdAt", "updatedAt"],
         "additionalProperties": false
       },
       "FlowWriteResult": {
@@ -3745,13 +3407,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "enabled",
-          "etag",
-          "updatedAt"
-        ],
+        "required": ["id", "name", "enabled", "etag", "updatedAt"],
         "additionalProperties": false
       },
       "FlowVersionSummary": {
@@ -3775,13 +3431,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "etag",
-          "bytes",
-          "createdAt"
-        ],
+        "required": ["id", "name", "etag", "bytes", "createdAt"],
         "additionalProperties": false
       },
       "FlowVersion": {
@@ -3805,13 +3455,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "definition",
-          "etag",
-          "createdAt"
-        ],
+        "required": ["id", "name", "definition", "etag", "createdAt"],
         "additionalProperties": false
       },
       "ExecutionSummary": {
@@ -3858,15 +3502,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "status",
-          "error",
-          "durationMs",
-          "draft",
-          "createdAt",
-          "updatedAt"
-        ],
+        "required": ["id", "status", "error", "durationMs", "draft", "createdAt", "updatedAt"],
         "additionalProperties": false
       },
       "Execution": {

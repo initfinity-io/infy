@@ -34,13 +34,19 @@ const pluginText = (d: { nodes: Array<{ source?: string }> }) =>
   d.nodes.flatMap((n, i) => (n.source === 'plugin' ? [`nodes[${i}].label`, `nodes[${i}].description`] : []));
 
 const filters = {
-  category: z.enum(['trigger', 'source', 'processor', 'sink', 'annotation']).optional().meta({ description: 'Only this category' }),
+  category: z
+    .enum(['trigger', 'source', 'processor', 'sink', 'annotation'])
+    .optional()
+    .meta({ description: 'Only this category' }),
   'runs-in': z.enum(['browser', 'cloud', 'device']).optional().meta({ description: 'Only nodes that run here' }),
 };
 
 function renderList(d: z.infer<typeof listOutput>): string {
   const w = Math.max(...d.nodes.map((n) => n.typeKey.length), 4);
-  return [...d.nodes.map((n) => `${n.typeKey.padEnd(w)}  ${n.category.padEnd(10)} ${n.label}`), `${d.count} node(s)`].join('\n');
+  return [
+    ...d.nodes.map((n) => `${n.typeKey.padEnd(w)}  ${n.category.padEnd(10)} ${n.label}`),
+    `${d.count} node(s)`,
+  ].join('\n');
 }
 
 function pass(n: CatalogNode, i: { category?: string; 'runs-in'?: string }): boolean {
@@ -121,12 +127,19 @@ export function exampleLine(n: CatalogNode, id = n.typeKey.replace(/[^A-Za-z0-9_
   const values: Record<string, unknown> = {};
   for (const f of n.fields) if (f.defaultValue !== undefined && f.type !== 'credential') values[f.key] = f.defaultValue;
   Object.assign(values, n.example ?? EXAMPLES[n.typeKey] ?? {});
-  const parts = Object.entries(values).map(([k, v]) => `${k}=${typeof v === 'string' ? JSON.stringify(v) : typeof v === 'object' ? `\`${JSON.stringify(v)}\`` : String(v)}`);
+  const parts = Object.entries(values).map(
+    ([k, v]) =>
+      `${k}=${typeof v === 'string' ? JSON.stringify(v) : typeof v === 'object' ? `\`${JSON.stringify(v)}\`` : String(v)}`,
+  );
   return [`${id}(${n.typeKey})`, ...parts].join(' ');
 }
 
 /** Facts the shipped catalog does not carry, read from the node's v1 definition: which fields may be left out, and what it needs from the host. */
-const detailsOutput = z.object({ optional: z.array(z.string()), needs: z.array(z.string()), notes: z.array(z.string()) });
+const detailsOutput = z.object({
+  optional: z.array(z.string()),
+  needs: z.array(z.string()),
+  notes: z.array(z.string()),
+});
 
 /** One-line guidance for node types whose setup is not obvious from the field list. */
 const NOTES: Record<string, string[]> = {
@@ -145,7 +158,9 @@ async function v1Details(typeKey: string): Promise<z.infer<typeof detailsOutput>
   if (!t) return undefined;
   const config = (t.manifest as { config?: Record<string, { optional?: boolean; default?: unknown }> }).config ?? {};
   return {
-    optional: Object.entries(config).filter(([, f]) => f.optional === true || f.default !== undefined).map(([k]) => k),
+    optional: Object.entries(config)
+      .filter(([, f]) => f.optional === true || f.default !== undefined)
+      .map(([k]) => k),
     needs: [...((t.manifest as { needs?: string[] }).needs ?? [])],
     notes: NOTES[typeKey] ?? [],
   };
@@ -162,12 +177,19 @@ export function findNode(c: Catalog, typeKey: string): CatalogNode {
   const node = c.nodes.find((n) => n.typeKey === typeKey);
   if (node) return node;
   if (typeKey.startsWith('app.')) {
-    throw new CliError('FDL_UNKNOWN_NODE_TYPE', `Node type "${typeKey}" is available in the Initfinity app, not in the command line`, {
-      pointer: typeKey,
-      hint: 'The command line catalog lists the standard (std.*) nodes: run `initfinity nodes list`.',
-    });
+    throw new CliError(
+      'FDL_UNKNOWN_NODE_TYPE',
+      `Node type "${typeKey}" is available in the Initfinity app, not in the command line`,
+      {
+        pointer: typeKey,
+        hint: 'The command line catalog lists the standard (std.*) nodes: run `initfinity nodes list`.',
+      },
+    );
   }
-  const guess = suggest(typeKey, c.nodes.map((n) => n.typeKey));
+  const guess = suggest(
+    typeKey,
+    c.nodes.map((n) => n.typeKey),
+  );
   throw new CliError('FDL_UNKNOWN_NODE_TYPE', `Unknown node type "${typeKey}"`, {
     pointer: typeKey,
     ...(guess ? { hint: `Did you mean "${guess}"?` } : {}),
@@ -189,16 +211,37 @@ export const nodesDescribe = defineCommand({
     const c = await ctx.loadCatalog();
     const node = findNode(c, input.typeKey);
     const details = isExtraNode(c, node.typeKey) ? undefined : await v1Details(node.typeKey);
-    return { node, fdl: exampleLine(node), ...(details ? { details } : {}), ...(isExtraNode(c, node.typeKey) ? { source: 'plugin' as const } : {}) };
+    return {
+      node,
+      fdl: exampleLine(node),
+      ...(details ? { details } : {}),
+      ...(isExtraNode(c, node.typeKey) ? { source: 'plugin' as const } : {}),
+    };
   },
   render: (d) => {
     const n = d.node as CatalogNode;
     const lines = [`${n.typeKey} - ${n.label} (${n.category}; runs in ${n.runsIn.join(', ')})`];
     if (n.description) lines.push(n.description);
-    if (n.deprecated) lines.push(`Deprecated since ${n.deprecated.since}${n.deprecated.use ? `; use ${n.deprecated.use}` : ''}`);
-    if (n.ports.length) lines.push('', 'Ports:', ...n.ports.map((p) => `  ${p.direction === 'input' ? 'in ' : 'out'} ${p.id}${p.dataType ? ` (${p.dataType})` : ''}`));
+    if (n.deprecated)
+      lines.push(`Deprecated since ${n.deprecated.since}${n.deprecated.use ? `; use ${n.deprecated.use}` : ''}`);
+    if (n.ports.length)
+      lines.push(
+        '',
+        'Ports:',
+        ...n.ports.map(
+          (p) => `  ${p.direction === 'input' ? 'in ' : 'out'} ${p.id}${p.dataType ? ` (${p.dataType})` : ''}`,
+        ),
+      );
     const optional = new Set(d.details?.optional ?? []);
-    if (n.fields.length) lines.push('', 'Fields:', ...n.fields.map((f) => `  ${f.key}: ${f.type}${optional.has(f.key) ? ' (optional)' : ''}${f.description ? ` - ${f.description}` : ''}${f.options ? ` [${f.options.map((o) => o.value).join('|')}]` : ''}${f.defaultValue !== undefined ? ` = ${JSON.stringify(f.defaultValue)}` : ''}`));
+    if (n.fields.length)
+      lines.push(
+        '',
+        'Fields:',
+        ...n.fields.map(
+          (f) =>
+            `  ${f.key}: ${f.type}${optional.has(f.key) ? ' (optional)' : ''}${f.description ? ` - ${f.description}` : ''}${f.options ? ` [${f.options.map((o) => o.value).join('|')}]` : ''}${f.defaultValue !== undefined ? ` = ${JSON.stringify(f.defaultValue)}` : ''}`,
+        ),
+      );
     if (n.credentials.length) lines.push('', `Credentials: ${n.credentials.join(', ')}`);
     if (d.details?.needs.length) lines.push('', `Needs: ${d.details.needs.join(', ')}`);
     if (d.details?.notes.length) lines.push('', ...d.details.notes);

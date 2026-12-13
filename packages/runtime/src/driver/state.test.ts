@@ -4,19 +4,28 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compile, type HostInfo } from '../plan/index.js';
-import { fixtureRegistry } from '../testing/plan-fixtures.js';
 import { memoryBlobs } from '../state/index.js';
 import { fixtureHost } from '../testing/driver-host.js';
+import { fixtureRegistry } from '../testing/plan-fixtures.js';
 import { startRun } from './index.js';
 
 const CORPUS = join(__dirname, '../../corpus');
-const HOST: HostInfo = { executors: ['quickjs', 'inline'], permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] } };
+const HOST: HostInfo = {
+  executors: ['quickjs', 'inline'],
+  permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] },
+};
 const load = (area: string, name: string) => {
   const dir = join(CORPUS, area, name);
   const flow = JSON.parse(readFileSync(join(dir, 'flow.json'), 'utf8')) as object;
   const r = compile(flow, fixtureRegistry(), HOST);
   expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
-  return { plan: r.plan!, c: JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8')) as { host?: { limits?: Record<string, number> }; expect: { error?: Record<string, string> } } };
+  return {
+    plan: r.plan!,
+    c: JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8')) as {
+      host?: { limits?: Record<string, number> };
+      expect: { error?: Record<string, string> };
+    },
+  };
 };
 
 describe('run state', () => {
@@ -31,7 +40,10 @@ describe('run state', () => {
     const { plan } = load('state', 'resume-restores-state');
     const first = await startRun(plan, fixtureHost()).done;
     expect(first.status).toBe('suspended');
-    const second = await startRun(plan, fixtureHost(), { log: first.events, answer: { activation: 'ask@0.0', answer: 0 } }).done;
+    const second = await startRun(plan, fixtureHost(), {
+      log: first.events,
+      answer: { activation: 'ask@0.0', answer: 0 },
+    }).done;
     expect(second.status).toBe('succeeded');
     expect(second.state.outputs).toMatchObject({ 'a.out': 1, 'b.out': 2 });
   });
@@ -74,7 +86,10 @@ describe('blobs', () => {
   it('resume-moves-no-bytes: events hold handles, not bytes', async () => {
     const { plan } = load('blobs', 'resume-moves-no-bytes');
     const first = await startRun(plan, fixtureHost()).done;
-    const second = await startRun(plan, fixtureHost(), { log: first.events, answer: { activation: 'ask@0.0', answer: 1 } }).done;
+    const second = await startRun(plan, fixtureHost(), {
+      log: first.events,
+      answer: { activation: 'ask@0.0', answer: 1 },
+    }).done;
     expect(second.status).toBe('succeeded');
     expect(JSON.stringify(second.events).length).toBeLessThan(5000);
     expect(JSON.stringify(first.events)).toContain('$blob');

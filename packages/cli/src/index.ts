@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-export * from './errors.js';
-export * from './define.js';
-export { parseArgv, describeInput, suggest } from './argv.js';
-export { Registry, type Envelope } from './registry.js';
-export { tokenize, runExamples, type ExampleResult } from './examples.js';
-export { createRegistry } from './commands/index.js';
-export { main, splitGlobalFlags, type MainIo } from './main.js';
-export { nodeFs, memoryFs, type FileSystem } from './fs.js';
+
+export { describeInput, parseArgv, suggest } from './argv.js';
 export { loadInstalledCatalog } from './catalog.js';
-export { cliSiteFiles, configJsonSchema, type CliSiteFile } from './site-files.js';
+export { createRegistry } from './commands/index.js';
 export { CONFIG_SCHEMA_URL } from './config.js';
+export * from './define.js';
+export * from './errors.js';
+export { type ExampleResult, runExamples, tokenize } from './examples.js';
 export { FLOW_SCHEMA_URL, flowJsonSchema } from './flow-schema.js';
+export { type FileSystem, memoryFs, nodeFs } from './fs.js';
+export { type MainIo, main, splitGlobalFlags } from './main.js';
+export { type Envelope, Registry } from './registry.js';
+export { type CliSiteFile, cliSiteFiles, configJsonSchema } from './site-files.js';

@@ -4,7 +4,7 @@
 // inline are written to a file that ships next to the bundle. The package list comes from the esbuild metafile, so
 // it is what was actually bundled, not what package.json declares.
 //   node ../../scripts/release/notices.mjs "<product>"   (from a package folder, after its bundler)
-import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -30,15 +30,25 @@ export function packageDirOf(file) {
 /** Folders of the packages that have code in the output of an esbuild build. */
 export function bundledPackageDirs(metafile, workingDir) {
   const inputs = Object.values(metafile.outputs).flatMap((output) =>
-    Object.entries(output.inputs).filter(([, input]) => input.bytesInOutput > 0).map(([file]) => file),
+    Object.entries(output.inputs)
+      .filter(([, input]) => input.bytesInOutput > 0)
+      .map(([file]) => file),
   );
   // Workspace packages resolve to packages/<name>, so only third-party code is left under node_modules.
-  const files = new Set(inputs.map((f) => path.resolve(workingDir, f)).filter((f) => existsSync(f) && realpathSync(f).includes(`${path.sep}node_modules${path.sep}`)));
+  const files = new Set(
+    inputs
+      .map((f) => path.resolve(workingDir, f))
+      .filter((f) => existsSync(f) && realpathSync(f).includes(`${path.sep}node_modules${path.sep}`)),
+  );
   return [...new Set([...files].map(packageDirOf))];
 }
 
 const texts = (dir, pattern) =>
-  readdirSync(dir).filter((n) => pattern.test(n)).sort().map((n) => readFileSync(path.join(dir, n), 'utf8').replace(/\r\n/g, '\n').trim()).filter(Boolean);
+  readdirSync(dir)
+    .filter((n) => pattern.test(n))
+    .sort()
+    .map((n) => readFileSync(path.join(dir, n), 'utf8').replace(/\r\n/g, '\n').trim())
+    .filter(Boolean);
 
 /** License text of one package. Throws rather than leave a package without one. */
 function licenseOf(dir, pkg) {
@@ -46,7 +56,8 @@ function licenseOf(dir, pkg) {
   if (texts(dir, LICENSE_FILE).length) return found.join('\n\n');
   // The package ships no license file: only a plain MIT declaration can be reconstructed from the manifest.
   const author = typeof pkg.author === 'string' ? pkg.author : pkg.author?.name;
-  if (pkg.license !== 'MIT' || !author) throw new Error(`No license text for ${pkg.name}@${pkg.version} (${pkg.license ?? 'undeclared'})`);
+  if (pkg.license !== 'MIT' || !author)
+    throw new Error(`No license text for ${pkg.name}@${pkg.version} (${pkg.license ?? 'undeclared'})`);
   return [`MIT License\n\nCopyright (c) ${author.split('<')[0].trim()}\n\n${PERMISSION}`, ...found].join('\n\n');
 }
 

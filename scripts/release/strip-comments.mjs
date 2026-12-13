@@ -3,7 +3,7 @@
 // Removes comments from a package's built JavaScript, keeping the license header. Declaration files are left alone,
 // so their documentation still shows in editors. Run from the package folder, after tsc:
 //   node ../../scripts/release/strip-comments.mjs dist
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -26,11 +26,17 @@ export function stripComments(source) {
   const header = [];
   while (/^\/\/ (SPDX-License-Identifier|Copyright)/.test(lines[0] ?? '')) header.push(lines.shift());
   const { outputText } = ts.transpileModule(lines.join('\n'), {
-    compilerOptions: { removeComments: true, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, newLine: ts.NewLineKind.LineFeed },
+    compilerOptions: {
+      removeComments: true,
+      target: ts.ScriptTarget.ESNext,
+      module: ts.ModuleKind.ESNext,
+      newLine: ts.NewLineKind.LineFeed,
+    },
   });
   return [...shebang, ...header, outputText].join('\n');
 }
 
 if (process.argv[2]) {
-  for (const file of jsFiles(path.resolve(process.argv[2]))) writeFileSync(file, stripComments(readFileSync(file, 'utf8')));
+  for (const file of jsFiles(path.resolve(process.argv[2])))
+    writeFileSync(file, stripComments(readFileSync(file, 'utf8')));
 }

@@ -8,8 +8,18 @@ export interface ProjectFs {
 }
 
 /** An in-memory file system that records every write, so a test can show a file was never touched. */
-export function memoryFs(files: Record<string, string> = {}): ProjectFs & { files: Map<string, string>; writes: string[] } {
+export function memoryFs(
+  files: Record<string, string> = {},
+): ProjectFs & { files: Map<string, string>; writes: string[] } {
   const map = new Map(Object.entries(files));
   const writes: string[] = [];
-  return { files: map, writes, read: async (p) => map.get(p), write: async (p, text) => { writes.push(p); map.set(p, text); } };
+  return {
+    files: map,
+    writes,
+    read: async (p) => map.get(p),
+    write: async (p, text) => {
+      writes.push(p);
+      map.set(p, text);
+    },
+  };
 }

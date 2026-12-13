@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 /** Opens a URL in the user's browser. Never throws; resolves false when nothing could be started. */
-export async function launchUrl(url: string, env: Readonly<Record<string, string | undefined>>, platform: NodeJS.Platform = process.platform): Promise<boolean> {
+export async function launchUrl(
+  url: string,
+  env: Readonly<Record<string, string | undefined>>,
+  platform: NodeJS.Platform = process.platform,
+): Promise<boolean> {
   const { spawn } = await import('node:child_process');
   let command: string;
   let args: string[];

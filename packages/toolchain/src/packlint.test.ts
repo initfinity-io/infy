@@ -15,7 +15,11 @@ describe('pack lint', () => {
     expect(codes('var a = 1;')).toEqual(['IF1404']);
     expect(codes('const seen = new Map();')).toEqual(['IF1404']);
     expect(codes('const acc = [];')).toEqual(['IF1404']);
-    expect(codes('const TABLE = { a: 1, b: 2 };\nconst N = 3;\nconst f = () => 1;\nexport default { run() { let x = 0; const m = new Map(); return { x }; } };')).toEqual([]);
+    expect(
+      codes(
+        'const TABLE = { a: 1, b: 2 };\nconst N = 3;\nconst f = () => 1;\nexport default { run() { let x = 0; const m = new Map(); return { x }; } };',
+      ),
+    ).toEqual([]);
   });
   it('flags the globals the untrusted executor removes', () => {
     expect(codes('export default { run() { return Date.now(); } };')).toEqual(['IF1404']);
@@ -23,6 +27,8 @@ describe('pack lint', () => {
     expect(codes('export default { run() { return new Date(5).getTime(); } };')).toEqual([]);
   });
   it('ignores comments and strings', () => {
-    expect(codes('// let x = 1;\n/* var y; */\nexport default { run() { return "let z = Date.now()"; } };')).toEqual([]);
+    expect(codes('// let x = 1;\n/* var y; */\nexport default { run() { return "let z = Date.now()"; } };')).toEqual(
+      [],
+    );
   });
 });
