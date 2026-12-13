@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert');
-const { graphHtml, graphSvg, flobHtml } = require('../graph');
+import assert from 'node:assert';
+import { test } from 'vitest';
+import { flobHtml, type Graph, graphHtml, graphSvg } from './graph';
 
-const graph = {
+const graph: Graph = {
   name: 'X',
   nodes: [
     { id: 'a', type: 'number', category: 'source', layer: 0, row: 0, line: 2 },
@@ -24,7 +23,14 @@ test('draws one box per node, carries the source line, and one arrow per edge', 
 
 test('escapes ids, types and ports taken from the flow file', () => {
   const evil = '"><script>alert(1)</script>';
-  const svg = graphSvg({ name: evil, nodes: [{ id: evil, type: evil, category: evil, layer: 0, row: 0, line: 0 }, { id: 'b', type: 't', category: 'sink', layer: 1, row: 0, line: 1 }], edges: [{ from: evil, to: 'b', fromPort: evil, toPort: 'in' }] });
+  const svg = graphSvg({
+    name: evil,
+    nodes: [
+      { id: evil, type: evil, category: evil, layer: 0, row: 0, line: 0 },
+      { id: 'b', type: 't', category: 'sink', layer: 1, row: 0, line: 1 },
+    ],
+    edges: [{ from: evil, to: 'b', fromPort: evil, toPort: 'in' }],
+  });
   assert.ok(!svg.includes('<script'), 'no raw script tag');
   assert.ok(!/class="node cat-[^"]*[<>]/.test(svg), 'category cannot break out of the class attribute');
   const html = graphHtml({ ...graph, name: evil }, 'abc');
@@ -40,7 +46,13 @@ test('the page allows scripts and styles by nonce only', () => {
 test('explains an empty, unreadable or cyclic flow', () => {
   assert.match(graphHtml({ name: 'E', nodes: [], edges: [] }, 'n'), /no nodes yet/);
   assert.match(graphHtml(null, 'n'), /could not be read/);
-  assert.match(graphHtml({ name: 'C', nodes: [{ id: 'a', type: 't', category: 'x', layer: 0, row: 0, line: 0, cyclic: true }], edges: [] }, 'n'), /cycle/);
+  assert.match(
+    graphHtml(
+      { name: 'C', nodes: [{ id: 'a', type: 't', category: 'x', layer: 0, row: 0, line: 0, cyclic: true }], edges: [] },
+      'n',
+    ),
+    /cycle/,
+  );
 });
 
 test('the flob page escapes the text and runs no script', () => {
