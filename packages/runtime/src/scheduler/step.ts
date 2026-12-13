@@ -9,6 +9,7 @@ import type { Act, RunState, Taint } from './state.js';
 import { pump, route, startChild } from './subflow.js';
 import { topologyOf } from './topology.js';
 
+/** What one reducer step returns: the new state, the commands for the driver, and the events the reducer authored. */
 export interface StepResult {
   state: RunState;
   commands: Command[];
@@ -26,7 +27,8 @@ export function step(
   state: RunState,
   event: RunEvent,
   o: {
-    consume?: boolean /** Test seam: throws inside the reducer for matching events, to exercise IF9002. */;
+    consume?: boolean;
+    /** Test seam: throws inside the reducer for matching events, to exercise IF9002. */
     fault?: (ev: RunEvent) => boolean;
   } = {},
 ): StepResult {

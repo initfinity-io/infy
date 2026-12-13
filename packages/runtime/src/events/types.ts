@@ -4,6 +4,9 @@
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
+/**
+ * A structured error: a stable slug and IF code, a message, optional data, and whether the node marked it retryable.
+ */
 export interface ErrorInfo {
   /** Stable slug used in edges and traces, such as `node-error` or `loop-limit`. */
   slug: string;
@@ -24,8 +27,10 @@ export type RunEvent = RunEventBody & {
 type RunEventBody =
   | {
       type: 'RunStarted';
-      inputs?: { [name: string]: Json } /** Seed of the run's `random` source. */;
-      seed?: number /** Hash of the plan the run started on; a resume against another plan fails with plan-mismatch. */;
+      inputs?: { [name: string]: Json };
+      /** Seed of the run's `random` source. */
+      seed?: number;
+      /** Hash of the plan the run started on; a resume against another plan fails with plan-mismatch. */
       planHash?: string;
     }
   /** A nondeterministic call, appended in call order per attempt. */
@@ -39,13 +44,15 @@ type RunEventBody =
       activation: string;
       outputs: {
         [port: string]: Json | undefined;
-      } /** Labels of the effects the attempt performed: `llm`, `mcp`, `remote`, `http`. */;
+      };
+      /** Labels of the effects the attempt performed: `llm`, `mcp`, `remote`, `http`. */
       effects?: string[];
     }
   | {
       type: 'NodeFailed';
       activation: string;
-      error: ErrorInfo /** Reducer reinterpreted a returned result as a failure (limits). */;
+      error: ErrorInfo;
+      /** Reducer reinterpreted a returned result as a failure (limits). */
       supersedes?: boolean;
     }
   | { type: 'NodeSkipped'; activation: string }
@@ -90,13 +97,16 @@ type RunEventBody =
   | { type: 'LogWritten'; activation: string; level: string; message: string }
   | {
       type: 'RunFinished';
-      status: RunStatus /** Activations awaiting an answer when the run suspended. */;
+      status: RunStatus;
+      /** Activations awaiting an answer when the run suspended. */
       awaiting?: string[];
       error?: ErrorInfo & { node: string };
     };
 
+/** How a run ended: `succeeded`, `failed`, `canceled`, or `suspended`. */
 export type RunStatus = 'succeeded' | 'failed' | 'canceled' | 'suspended';
 
+/** Names one activation of a node: its id, the node, the wave, and the loop iteration path. */
 export interface ActivationRef {
   /** Activation id `<node>@<wave>.<iteration>`. */
   id: string;
@@ -105,11 +115,13 @@ export interface ActivationRef {
   iteration: number[];
 }
 
+/** What the reducer asks the driver to do next: invoke a node, admit a wave, cancel an activation, sleep, or finish the run. */
 export type Command =
   | {
       type: 'Invoke';
       activation: ActivationRef;
-      inputs: { [port: string]: Json | Json[] | undefined } /** Look up `key` first; reply CacheHit or CacheMiss. */;
+      inputs: { [port: string]: Json | Json[] | undefined };
+      /** Look up `key` first; reply CacheHit or CacheMiss. */
       cache?: { key: string; ttlSec?: number };
     }
   /** Resolves the stream's pending \`ctx.emit\` once its wave is admitted. */

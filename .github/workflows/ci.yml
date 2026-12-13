@@ -26,9 +26,9 @@ jobs:
       - run: pnpm build
       - run: pnpm check-types
       # Style does not differ by platform, so run it once.
-      - name: Lint and check formatting
+      - name: Lint, check formatting, and check export docs
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
-        run: pnpm lint && pnpm format:check
+        run: pnpm lint && pnpm format:check && pnpm check:docs
       - run: pnpm test
       - run: pnpm guard:public
       # Lints the packed libraries and the npm package: broken exports, missing files, wrong type resolution.

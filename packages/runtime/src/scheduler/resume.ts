@@ -31,6 +31,7 @@ export function fold(plan: Plan, log: readonly RunEvent[], limits: Partial<Limit
   return state;
 }
 
+/** An answer to a suspended activation: which one, the outputs it turns into, and who answered. */
 export interface ResumeInput {
   activation: string;
   /** What the answer turns into on the node's output ports (the driver validates it first). */
@@ -39,6 +40,7 @@ export interface ResumeInput {
   by?: string;
 }
 
+/** The result of resuming: the resumed event with the step result, or the error that refused it. */
 export type ResumeResult = ({ ok: true; resumed: RunEvent } & StepResult) | { ok: false; error: ErrorInfo };
 
 /** Resumes a suspended run: checks the plan, folds the log, applies the answer and continues. */

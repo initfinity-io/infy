@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import { defineNode, field, type Json, NodeError, port } from '@initfinity/node-api';
 
+/** The result of an MCP tool call: the content, optional structured content, and whether the tool reported an error. */
 export interface McpCallResult {
   content: Json[];
   structured?: Json;

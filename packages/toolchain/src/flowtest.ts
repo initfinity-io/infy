@@ -17,6 +17,7 @@ import type { ProjectFs } from './fs.js';
 
 /** A stored flow test: the recording, the plan it belongs to, and the checks added on top. */
 export const TEST_FORMAT = 'initfinity.test/1';
+/** The stored form of a flow test: the plan hash, the recording, and any assertions and mocks. */
 export interface TestFile {
   format: typeof TEST_FORMAT;
   planHash: string;
@@ -84,7 +85,9 @@ export async function updateTestFile(o: {
   return { updated: r.updated, prompted: r.prompted };
 }
 
+/** Scores a set of outputs against the expected ones, from 0 to 1. */
 export type Scorer = (outputs: Record<string, Json>, expected: Record<string, Json>) => number;
+/** The built-in scorers by name. */
 export const scorers: Record<string, Scorer> = {
   /** 1 when every expected output matches, else the fraction that does. */
   exact: (out, want) => {
@@ -114,6 +117,7 @@ export interface Judgment {
   outputs: Record<string, Json>;
   score: number;
 }
+/** One case of an eval file: a name, inputs, the expected outputs, and the stored recording and judgment. */
 export interface EvalCase {
   name: string;
   inputs?: Record<string, Json>;
@@ -121,14 +125,18 @@ export interface EvalCase {
   recording?: Recording;
   judgment?: Judgment;
 }
+/** An eval file: the flow to run, how to score it, and the cases. */
 export interface EvalFile {
   format: typeof EVAL_FORMAT;
-  flow: string /** `exact` (default) compares outputs; `judge` asks a model, only on a live run, and stores the score. */;
-  scorer?: 'exact' | 'judge' /** What the judge should look for; used with `scorer: "judge"`. */;
+  flow: string;
+  /** `exact` (default) compares outputs; `judge` asks a model, only on a live run, and stores the score. */
+  scorer?: 'exact' | 'judge';
+  /** What the judge should look for; used with `scorer: "judge"`. */
   criteria?: string;
   cases: EvalCase[];
 }
 export type CaseStatus = 'scored' | 'no-recording' | 'review';
+/** The outcome of one eval case: its status, its score, and the recording and judgment to store. */
 export interface CaseResult {
   name: string;
   status: CaseStatus;
@@ -136,6 +144,7 @@ export interface CaseResult {
   recording?: Recording;
   judgment?: Judgment;
 }
+/** Asks a model to grade actual outputs against expected ones, with optional criteria, and returns a score. */
 export type Judge = (a: {
   criteria?: string;
   expected: Record<string, Json>;

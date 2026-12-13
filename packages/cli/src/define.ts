@@ -8,6 +8,9 @@ import type { ErrorCode } from './errors.js';
 import type { FileSystem } from './fs.js';
 import type { InstallInfo } from './install.js';
 
+/**
+ * What a command does to the world: `read`, `write`, or `destructive`. Agents use it to decide whether to ask first.
+ */
 export type Effect = 'read' | 'write' | 'destructive';
 
 /** Injected into every handler. The CLI, MCP server, LSP and tests each build their own. */
@@ -68,12 +71,17 @@ export interface CommandContext {
   [extra: string]: unknown;
 }
 
+/** A worked example of a command: the command line and why you would run it. Examples are run in tests. */
 export interface CommandExample {
   /** The command line, starting with `initfinity`. */
   cmd: string;
   why: string;
 }
 
+/**
+ * The definition of one command: its path, summary, input and output schemas, scopes, effect, and the handler that
+ * runs it.
+ */
 export interface CommandDef<I extends z.ZodType = z.ZodType, O = unknown> {
   /** Words that select the command, for example `['flows', 'list']`. */
   path: readonly string[];

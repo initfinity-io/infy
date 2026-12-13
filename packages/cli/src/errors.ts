@@ -12,6 +12,7 @@ export interface ErrorInfo {
   hint: string;
 }
 
+/** Every error the CLI can report, with its exit code, summary, and hint. The key is the error code. */
 export const ERROR_TABLE = {
   USAGE_UNKNOWN_COMMAND: { exit: 2, summary: 'Unknown command', hint: 'Run `initfinity --help` to list commands.' },
   USAGE_UNKNOWN_FLAG: { exit: 2, summary: 'Unknown option', hint: 'Run the command with --help to list its options.' },
@@ -111,8 +112,10 @@ export const ERROR_TABLE = {
   INTERNAL: { exit: 1, summary: 'Unexpected internal error', hint: 'Re-run with --debug and report the output.' },
 } as const satisfies Record<string, ErrorInfo>;
 
+/** One of the error codes in `ERROR_TABLE`. */
 export type ErrorCode = keyof typeof ERROR_TABLE;
 
+/** Options for a `CliError`: a hint, an exit code, a pointer to where the problem is, and the underlying cause. */
 export interface CliErrorOptions {
   hint?: string;
   /** Overrides the exit code from the table. */
@@ -122,10 +125,12 @@ export interface CliErrorOptions {
   cause?: unknown;
 }
 
+/** The documentation URL for an error code. */
 export function errorDocsUrl(code: string): string {
   return `https://initfinity.io/docs/cli/errors#${code}`;
 }
 
+/** The error every command throws on purpose: a code from `ERROR_TABLE`, a message, a hint, and an exit code. */
 export class CliError extends Error {
   readonly code: ErrorCode;
   readonly hint: string;

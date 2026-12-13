@@ -5,6 +5,10 @@ import type { Invocation, Outcome } from '@initfinity/runtime';
 import { getQuickJS, type QuickJSContext, type QuickJSHandle, Scope } from 'quickjs-emscripten';
 import { base64ToBytes, bytesToBase64 } from './bytes.js';
 
+/**
+ * Limits and services for one sandboxed run: heap and stack size, a wall-clock deadline, and the host's `fetch`,
+ * `sleep`, and `llm`.
+ */
 export interface QuickJsOptions {
   /** Heap limit; default 64 MB. Breach fails the node with `memory-limit`. */
   memoryBytes?: number;

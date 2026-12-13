@@ -4,9 +4,12 @@
 
 export const FLOW_FORMAT = 'initfinity.flow/1' as const;
 
+/** Any JSON value. */
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+/** A JSON Schema: a boolean, or an object of keywords. */
 export type JsonSchema = boolean | { [keyword: string]: JsonValue };
 
+/** What an edge carries: `data` (the default), `loop` (a back edge), or `error` (the failure path). */
 export type EdgeKind = 'data' | 'loop' | 'error';
 
 /** `from` and `to` are `node.port` strings. `kind` defaults to `data`. */
@@ -16,6 +19,10 @@ export interface FlowEdge {
   kind?: EdgeKind;
 }
 
+/**
+ * How a node is retried: the attempt limit, `fixed` or `exponential` backoff, the delays, and optionally which error
+ * codes to retry on.
+ */
 export interface RetryPolicy {
   max: number;
   backoff: 'fixed' | 'exponential';
@@ -24,6 +31,10 @@ export interface RetryPolicy {
   on?: string[];
 }
 
+/**
+ * One node in a flow: its id, node type and version, configuration, extra capabilities, and per-node retry, cache,
+ * and timeout settings.
+ */
 export interface FlowNode {
   id: string;
   type: string;
@@ -40,8 +51,10 @@ export interface FlowNode {
   executor?: string;
 }
 
+/** What starts a run: `manual`, `cron`, `webhook`, or `event`. */
 export type TriggerKind = 'manual' | 'cron' | 'webhook' | 'event';
 
+/** A way to start a flow: its kind, configuration, input mapping, idempotency settings, and concurrency policy. */
 export interface FlowTrigger {
   id: string;
   kind: TriggerKind;
@@ -52,16 +65,28 @@ export interface FlowTrigger {
   concurrency?: TriggerConcurrency;
 }
 
+/**
+ * How a trigger behaves when fires arrive faster than runs finish: the run limit, the overflow policy (`queue`,
+ * `drop`, or `cancel-oldest`), and the queue depth.
+ */
 export interface TriggerConcurrency {
   max?: number;
   overflow?: 'queue' | 'drop' | 'cancel-oldest';
   queueDepth?: number;
 }
 
+/**
+ * An MCP server a flow may call: an HTTP endpoint with an optional credential name, or a local program started over
+ * stdio.
+ */
 export type McpServer =
   | { transport: 'http'; url: string; credential?: string }
   | { transport: 'stdio'; command: string; args?: string[] };
 
+/**
+ * Editor-only data stored beside a flow: node positions, viewport, decorators, background, and sticky notes. It
+ * never affects a run.
+ */
 export interface FlowLayout {
   nodes?: { [id: string]: { x: number; y: number; [key: string]: JsonValue } };
   viewport?: { [key: string]: JsonValue };
@@ -86,6 +111,7 @@ export const MODULE_LIMITS = { count: 32, codeBytes: 65_536, totalBytes: 262_144
 /** A custom type id: `custom.` and a lowercase name. */
 export const MODULE_TYPE = /^custom\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
+/** An `initfinity.flow/1` document: its nodes, edges, inputs, outputs, triggers, MCP servers, and defaults. */
 export interface Flow {
   format: typeof FLOW_FORMAT;
   id: string;

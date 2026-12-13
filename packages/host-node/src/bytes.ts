@@ -2,12 +2,14 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 // Byte encodings that run in Node, browsers and workers alike.
 
+/** Encodes bytes as base64. */
 export function bytesToBase64(b: Uint8Array): string {
   let s = '';
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
   return btoa(s);
 }
 
+/** Decodes base64 into bytes. */
 export function base64ToBytes(s: string): Uint8Array {
   const bin = atob(s);
   const out = new Uint8Array(bin.length);
@@ -15,10 +17,12 @@ export function base64ToBytes(s: string): Uint8Array {
   return out;
 }
 
+/** Encodes bytes as lowercase hex. */
 export function bytesToHex(b: Uint8Array): string {
   return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+/** Decodes a hex string into bytes. */
 export function hexToBytes(h: string): Uint8Array {
   const out = new Uint8Array(h.length / 2);
   for (let i = 0; i < out.length; i++) out[i] = parseInt(h.slice(i * 2, i * 2 + 2), 16);

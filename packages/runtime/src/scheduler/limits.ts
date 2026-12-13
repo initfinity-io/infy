@@ -18,6 +18,7 @@ export interface Limits {
   runBytes: number;
 }
 
+/** The default run limits. */
 export const DEFAULT_LIMITS: Limits = {
   activationsPerNode: 1000,
   loopIterations: 1000,
@@ -29,6 +30,7 @@ export const DEFAULT_LIMITS: Limits = {
   runBytes: 32 * 1024 * 1024,
 };
 
+/** Maps each failure slug to its stable IF error code. */
 export const SLUG_CODES: Record<string, string> = {
   'node-error': 'IF2001',
   'mcp-tool-error': 'IF2006',

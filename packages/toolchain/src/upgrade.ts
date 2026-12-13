@@ -10,10 +10,12 @@ export interface PackInfo {
   executors?: string[];
   credentials?: string[];
   sinks?: string[];
-  deprecated?: boolean /** The candidate's node manifest, so the CLI can compile the flow against it without a registry. */;
+  deprecated?: boolean;
+  /** The candidate's node manifest, so the CLI can compile the flow against it without a registry. */
   manifest?: unknown;
 }
 
+/** The kinds of declaration a node can make, compared when a pack is upgraded. */
 export const DECLARATIONS = ['needs', 'hosts', 'executors', 'credentials', 'sinks'] as const;
 export type Declaration = (typeof DECLARATIONS)[number];
 export interface Delta {
@@ -21,6 +23,10 @@ export interface Delta {
   removed: string[];
 }
 
+/**
+ * What an upgrade would change: the nodes affected, the declaration differences, deprecations, the recheck result,
+ * and the new pins.
+ */
 export interface UpgradePlan {
   changedNodes: string[];
   diff: Record<Declaration, Delta>;

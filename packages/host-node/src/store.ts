@@ -22,6 +22,7 @@ export interface FileRunStore extends RunStore {
   remove(runId: string): Promise<void>;
 }
 
+/** A run store that keeps each run's events as one JSON Lines file in `dir`. */
 export function fileRunStore(dir: string): FileRunStore {
   const file = (id: string) => join(dir, `${safe(id)}.jsonl`);
   return {

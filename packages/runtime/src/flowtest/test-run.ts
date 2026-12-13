@@ -12,32 +12,41 @@ export interface Recording {
   outputs: Record<string, Json>;
   shape: ShapeEntry[];
 }
+/** One line of a run's trace shape: an activation, its status, and whether it was cached or retried. */
 export interface ShapeEntry {
   activation: string;
   status: string;
   cached?: boolean;
   attempts?: number;
 }
+/** A check on a run's outputs: the value at `path` must equal `equals`. */
 export interface Assertion {
   path: string;
   equals: Json;
 }
+/** A stand-in for a node in a test: the node id and the outputs it returns without running. */
 export interface Mock {
   node: string;
   output: { [port: string]: Json | undefined };
 }
 
+/** Options for a test run: the assertions to check and the mocks to apply. */
 export interface TestOptions {
   assertions?: Assertion[];
   mocks?: Mock[];
 }
 
+/** The first way a replay differed from its recording: in an output, in the trace shape, or in where it diverged. */
 export interface Difference {
   kind: 'output' | 'trace-shape' | 'divergence';
   activation?: string;
   expected?: unknown;
   actual?: unknown;
 }
+/**
+ * The result of a test: `pass`, `fail`, or `review`, the first difference, diagnostics, and the number of live
+ * effects.
+ */
 export interface TestResult {
   result: 'pass' | 'fail' | 'review';
   firstDifference?: Difference;

@@ -10,11 +10,16 @@ export interface Contract {
   outputs?: Record<string, unknown>;
 }
 
+/** One change to a flow's inputs or outputs that can break callers, such as a removed input or a narrowed type. */
 export interface ContractChange {
   kind: 'input-removed' | 'input-added-required' | 'input-narrowed' | 'output-removed' | 'output-widened';
   name: string;
 }
 
+/**
+ * A comparison of two flow contracts: whether the change is breaking, whether it needs a new major version, and the
+ * changes found.
+ */
 export interface ContractReport {
   breaking: boolean;
   requiresMajor: boolean;
@@ -22,6 +27,7 @@ export interface ContractReport {
   diagnostics: Diagnostic[];
 }
 
+/** Picks the version, inputs, and outputs of a flow: the part callers depend on. */
 export const contractOf = (flow: Pick<Flow, 'version' | 'inputs' | 'outputs'>): Contract => ({
   version: flow.version,
   inputs: flow.inputs,

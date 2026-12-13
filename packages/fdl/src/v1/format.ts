@@ -4,6 +4,7 @@ import type { Diagnostic } from '../types.js';
 import { type FlowParseOptions, type FlowParseResult, parseFlowFdl } from './parse.js';
 import { type FlowWriteOptions, writeFlowFdl } from './write.js';
 
+/** The result of formatting: the new text, whether it differs from the input, and any diagnostics. */
 export interface FlowFormatResult {
   text: string;
   changed: boolean;
@@ -13,6 +14,7 @@ export interface FlowFormatResult {
   parsed: FlowParseResult;
 }
 
+/** Options for `formatFlowFdl`: parser options, whether to drop the layout block, and the preferred field order. */
 export interface FlowFormatOptions extends Pick<FlowWriteOptions, 'fieldOrder'> {
   parse?: FlowParseOptions;
   /** Drop the layout block so moves do not show up in diffs. */

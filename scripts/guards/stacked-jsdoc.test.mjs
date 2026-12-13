@@ -29,3 +29,17 @@ test('no doc comment is stacked on another', () => {
   }
   assert.deepEqual(found, []);
 });
+
+// A formatter can move a doc comment that sits before a member onto the end of the member before it,
+// where it documents the wrong thing: `a: string /** About b. */;`
+const TRAILING = /\*\/[ \t]*[;,]/;
+
+test('no doc comment trails the member before the one it describes', () => {
+  const found = [];
+  for (const file of [...sources(path.join(root, 'packages')), ...sources(path.join(root, 'scripts'))]) {
+    if (file.endsWith('.test.ts') || file.endsWith('.test.mjs') || file.endsWith('schema.ts')) continue;
+    for (const [i, line] of readFileSync(file, 'utf8').split('\n').entries())
+      if (/\S\s*\/\*\* /.test(line) && TRAILING.test(line)) found.push(`${path.relative(root, file)}:${i + 1}`);
+  }
+  assert.deepEqual(found, []);
+});

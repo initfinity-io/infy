@@ -3,7 +3,9 @@
 import type { Json } from '../events/index.js';
 import type { Preview } from './types.js';
 
+/** The largest serialized size, in bytes, kept in a preview. A larger value is dropped and marked truncated. */
 export const PREVIEW_CAP = 2048;
+/** The text that replaces a secret value in a preview. */
 export const REDACTED = '[redacted]';
 
 const encoder = new TextEncoder();

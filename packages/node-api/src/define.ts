@@ -3,12 +3,17 @@
 import type { Ctx } from './ctx.js';
 import type { Blob, FieldType, Json, Needs, PortType } from './types.js';
 
+/** A set of named ports, such as a node's inputs or outputs. */
 export type PortMap = Record<string, PortType>;
+/** A set of named configuration fields. */
 export type FieldMap = Record<string, FieldType>;
+/** The values passed into or returned from a node's `run`, by port name. */
 export type Values = Record<string, Json | Blob | undefined>;
 
+/** Operations where tainted input must be cleared first: running a program, writing a file, or a network request. */
 export type Sink = 'exec' | 'fs.write' | 'net';
 
+/** Everything that describes a node type: its identity, ports, configuration, needs, limits, and the `run` function. */
 export interface NodeDefinition<
   I extends PortMap = PortMap,
   O extends PortMap = PortMap,

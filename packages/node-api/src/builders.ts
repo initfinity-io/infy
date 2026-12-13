@@ -4,6 +4,10 @@ import type { CredentialScheme, FieldType, Json, PortType } from './types.js';
 
 type PortOpts = { optional?: boolean; description?: string };
 
+/**
+ * Builders for port types, one per kind (`port.string()`, `port.json()`, and so on), for use in a node's `inputs`
+ * and `outputs`.
+ */
 export const port = {
   any: (o: PortOpts = {}): PortType => ({ kind: 'any', ...o }),
   string: (o: PortOpts = {}): PortType => ({ kind: 'string', ...o }),
@@ -20,6 +24,10 @@ export const port = {
 
 type FieldOpts<T> = { default?: T; optional?: boolean };
 
+/**
+ * Builders for configuration field types (`field.string()`, `field.select()`, `field.credential()`, and so on), for
+ * use in a node's `config`.
+ */
 export const field = {
   string: (o: FieldOpts<string> = {}): FieldType => ({ kind: 'string', ...o }),
   number: (o: FieldOpts<number> = {}): FieldType => ({ kind: 'number', ...o }),

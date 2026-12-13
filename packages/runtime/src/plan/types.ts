@@ -6,11 +6,13 @@ import type { CachePolicy } from './cache.js';
 import type { LoopBody } from './graph.js';
 import type { Child } from './subflow.js';
 
+/** A set of named ports. */
 export type PortMap = Record<string, PortType>;
 
 /** What compile needs to know about a node type; never the `run` function. */
 export type NodeManifest = Omit<NodeDefinition, 'run'>;
 
+/** A node type as the registry resolves it: its manifest and the content hash of the pack that provides it. */
 export interface ResolvedType {
   manifest: NodeManifest;
   /** Content hash of the pack module that provides the type. */
@@ -42,6 +44,10 @@ export interface Registry {
   keys?(): string[];
 }
 
+/**
+ * What a host grants: network hosts, file paths, environment variables, subprocesses, untrusted code, secrets,
+ * capabilities, and MCP servers.
+ */
 export interface Permissions {
   net: false | { allow?: string[] };
   fs: false | { read: string[]; write: string[] };
@@ -54,6 +60,10 @@ export interface Permissions {
   mcp?: string[];
 }
 
+/**
+ * What a host offers when a flow is compiled: its permissions, the executors it can run, the MCP transports it
+ * supports, and a project lock.
+ */
 export interface HostInfo {
   permissions: Permissions;
   /** Executors this host can run, such as `quickjs` and `inline`. */
@@ -64,6 +74,10 @@ export interface HostInfo {
   lock?: { [name: string]: string };
 }
 
+/**
+ * One node in a compiled plan: the flow node plus its resolved type hash, ranked order, effective ports, and retry
+ * and cache policy.
+ */
 export interface PlanNode {
   id: string;
   type: string;
@@ -87,6 +101,7 @@ export interface PlanNode {
   child?: Child;
 }
 
+/** One edge in a compiled plan: its index, the two ends, and its kind. */
 export interface PlanEdge {
   index: number;
   from: { node: string; port: string };
@@ -94,6 +109,10 @@ export interface PlanEdge {
   kind: EdgeKind;
 }
 
+/**
+ * What a flow needs, shown to a person before approval: capabilities, hosts, credentials, executors, triggers,
+ * sanitizers, and MCP tools.
+ */
 export interface Declaration {
   needs: string[];
   hosts: string[];
@@ -105,6 +124,7 @@ export interface Declaration {
   mcp: { server: string; endpoint: string; tools: { name: string }[] }[];
 }
 
+/** A compiled flow: ordered nodes and edges, loops, stream slices, the declaration, and a hash that identifies it. */
 export interface Plan {
   flowId: string;
   nodes: PlanNode[];
@@ -120,6 +140,7 @@ export interface Plan {
   host: { executors: Record<string, string> };
 }
 
+/** The result of compiling a flow: the plan when it compiled, and the diagnostics. */
 export interface CompileResult {
   plan: Plan | undefined;
   diagnostics: Diagnostic[];

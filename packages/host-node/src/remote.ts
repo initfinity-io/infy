@@ -3,6 +3,7 @@
 import type { Json } from '@initfinity/node-api';
 import type { BlobStore, Clock } from '@initfinity/runtime';
 
+/** The state of a remote job: queued, running, succeeded, or failed, with progress, a preview, an error, and usage. */
 export interface RemoteStatus {
   state: 'queued' | 'running' | 'succeeded' | 'failed';
   progress?: { fraction?: number; message?: string };
@@ -27,12 +28,14 @@ export interface RemoteAdapter {
   cancel(jobId: string): Promise<void> | void;
 }
 
+/** Options for the `remote` capability: the adapters by name, and the status poll interval. */
 export interface RemoteOptions {
   adapters: { [name: string]: RemoteAdapter };
   /** Milliseconds between status polls; default 1000. */
   pollMs?: number;
 }
 
+/** A remote job failure. `slug` says why, and `retryable` is true unless permission was denied. */
 export class RemoteError extends Error {
   constructor(
     public slug: 'remote-failed' | 'remote-timeout' | 'net-error' | 'permission-denied',
@@ -43,6 +46,7 @@ export class RemoteError extends Error {
   }
 }
 
+/** A request to run a remote job: the adapter, the endpoint, the request body, and a timeout in seconds. */
 export interface RemoteRequest {
   adapter: string;
   endpoint: string;

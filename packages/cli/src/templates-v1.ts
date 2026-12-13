@@ -4,7 +4,8 @@
 export interface Template {
   id: string;
   summary: string;
-  flow: Record<string, unknown> /** Needs a model key to run for real. */;
+  flow: Record<string, unknown>;
+  /** Needs a model key to run for real. */
   needsKey?: boolean;
 }
 

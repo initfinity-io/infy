@@ -5,6 +5,7 @@ import { escapeQuoted, looksNumeric } from '../scan.js';
 import type { Diagnostic } from '../types.js';
 import { derivedFlowId, edgeKey, FDL_FLOW_VERSION, type FlowDocMeta } from './parse.js';
 
+/** Options for writing a flow as FDL 1: canonical edge order and a preferred field order. */
 export interface FlowWriteOptions {
   /** Edges sorted by (from, to, kind); the form `format` writes. Without it the flow's own order is kept. */
   canonical?: boolean;
@@ -13,6 +14,7 @@ export interface FlowWriteOptions {
   meta?: FlowDocMeta;
 }
 
+/** The result of writing a flow as FDL 1: the text and any diagnostics. */
 export interface FlowWriteResult {
   text: string;
   diagnostics: Diagnostic[];

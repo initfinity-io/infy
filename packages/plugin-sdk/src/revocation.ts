@@ -25,6 +25,7 @@ export function compareVersions(a: string, b: string): number | null {
   return x[4] < y[4] ? -1 : 1;
 }
 
+/** Whether a version range is well formed: `*`, a version, `<` a version, or `<=` a version. */
 export function isValidRange(range: string): boolean {
   if (range === '*') return true;
   const m = /^(<=|<)?(.+)$/.exec(range);

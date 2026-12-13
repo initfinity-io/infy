@@ -14,6 +14,7 @@ export interface StartedRun {
   done: Promise<unknown>;
 }
 
+/** Options for a dispatcher: the triggers, the host's run cap, a clock, and the function that starts a run. */
 export interface DispatcherOptions {
   triggers: readonly FlowTrigger[];
   /** Most runs this host runs at once for one trigger. */
@@ -23,7 +24,9 @@ export interface DispatcherOptions {
   start(trigger: FlowTrigger, payload: Json): StartedRun;
 }
 
+/** The default number of runs a host runs at once for one trigger. */
 export const DEFAULT_HOST_RUN_CAP = 8;
+/** The default number of fires a trigger may queue. */
 export const DEFAULT_QUEUE_DEPTH = 100;
 const DEFAULT_TTL_SEC = 86_400;
 
@@ -57,6 +60,10 @@ interface Lane {
   seen: Map<string, number>;
 }
 
+/**
+ * Decides what to do with each trigger fire: `fire` returns the decision, `effectiveMax` the run limit after the
+ * host cap.
+ */
 export interface Dispatcher {
   fire(triggerId: string, payload: Json): FireDecision;
   /** The `max` this trigger really gets after the host cap. */
@@ -65,6 +72,7 @@ export interface Dispatcher {
   diagnostics: Diagnostic[];
 }
 
+/** Creates a dispatcher that applies each trigger's concurrency, queue, and idempotency settings. */
 export function createDispatcher(o: DispatcherOptions): Dispatcher {
   const cap = o.hostRunCap ?? DEFAULT_HOST_RUN_CAP;
   const byId = new Map(o.triggers.map((t) => [t.id, t]));

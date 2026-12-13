@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 
+/** A capability a plugin lists in its manifest; the user approves the list when enabling the plugin. */
 export type PluginCapability =
   | 'ui'
   | 'engine'
@@ -48,6 +49,10 @@ export interface TemplateEntry {
   description: LocalizedText;
 }
 
+/**
+ * A plugin's manifest: its name, version, and kind, and the starter flows, capabilities, network hosts, hooks, and
+ * settings it declares.
+ */
 export interface PluginManifest {
   /** Unique plugin identifier: lowercase letters, digits and hyphens, starting with a letter. */
   name: string;
@@ -93,6 +98,7 @@ export interface FlowNodeSnapshot {
   data: { typeKey: string; title?: string; description?: string; [key: string]: unknown };
 }
 
+/** An edge of a flow as hooks see it: its id, the two ends and their handles, and an optional label. */
 export interface FlowEdgeSnapshot {
   id: string;
   source: string;
@@ -111,6 +117,7 @@ export interface FlowSnapshot {
   edges: FlowEdgeSnapshot[];
 }
 
+/** A snapshot of a run's state: node outputs, the running nodes, the status, and any errors and warnings. */
 export interface ExecutionStateSnapshot {
   nodeOutputs: Record<string, Record<string, unknown>>;
   activeNodes: Set<string>;
@@ -120,7 +127,9 @@ export interface ExecutionStateSnapshot {
   warnings?: string[];
 }
 
+/** The data type of a node configuration field. */
 export type FieldType = 'string' | 'number' | 'boolean' | 'select' | 'json' | 'code' | 'color' | 'credential';
+/** How a node configuration field is edited in the inspector. */
 export type FieldControl =
   | 'input'
   | 'textarea'
@@ -133,6 +142,7 @@ export type FieldControl =
   | 'credential'
   | 'emoji';
 
+/** One configuration field of a plugin node: its key, label, type, control, and defaults. */
 export interface NodeFieldDefinition {
   key: string;
   label: string;
@@ -148,8 +158,10 @@ export interface NodeFieldDefinition {
   showIf?: { field: string; value: string | string[] };
 }
 
+/** The data type of a node port. */
 export type PortDataType = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'any' | 'trigger';
 
+/** One port of a plugin node: its id, label, direction, and data type. */
 export interface NodePortDefinition {
   id: string;
   label?: string;
@@ -158,6 +170,7 @@ export interface NodePortDefinition {
   dataType?: PortDataType;
 }
 
+/** How a plugin node looks on the canvas: its label, description, icon, colors, size, and primary field. */
 export interface NodeDisplay {
   label: string;
   description?: string;
@@ -178,6 +191,10 @@ export type Cleanup = () => Promise<void>;
 // Hooks (tapped with `api.hooks.<name>.tap(name, fn)`)
 // ---------------------------------------------------------------------------
 
+/**
+ * The hooks a plugin can tap, each with `tap(name, fn)` and `untap(name)`. The names are listed in
+ * `PLUGIN_HOOK_NAMES`.
+ */
 export interface PluginHooks {
   /** A run starts. */
   beforeFlowExecute: HookTap<(flow: FlowSnapshot) => void | Promise<void>>;
@@ -202,6 +219,10 @@ export interface PluginHooks {
   onThemeChange: HookTap<(theme: ThemeInfo) => void | Promise<void>>;
 }
 
+/**
+ * Registers and removes a handler for one hook. Both calls are asynchronous because the plugin runs in an isolated
+ * frame.
+ */
 export interface HookTap<Fn> {
   tap(name: string, fn: Fn): Promise<void>;
   untap(name: string): Promise<void>;
@@ -219,6 +240,7 @@ export interface ExecutionProgress {
   warnings?: string[];
 }
 
+/** The host's current theme name and mode. */
 export interface ThemeInfo {
   theme: string;
   mode: string;
@@ -265,6 +287,7 @@ export interface WritableSettings {
 /** A host icon name (for example `box`) or the markup of a small SVG (shapes only, up to 4 KiB). */
 export type ItemIcon = string;
 
+/** The fields every plugin-added item shares: an id, a label, and an optional icon, badge, and tooltip. */
 export interface ItemDisplay {
   /** 1 to 64 letters, digits, dots, dashes or underscores. */
   id: string;
@@ -277,16 +300,20 @@ export interface ItemDisplay {
   tooltip?: string;
 }
 
+/** A button a plugin adds to the interface. `onClick` runs when it is pressed. */
 export interface ButtonItem extends ItemDisplay {
   onClick: () => void | Promise<void>;
 }
 
+/** A menu entry a plugin adds to the interface. `onSelect` runs when it is chosen. */
 export interface MenuItem extends ItemDisplay {
   onSelect: () => void | Promise<void>;
 }
 
+/** A place a plugin can add an item: the toolbar, navbar, status bar, a node, an edge, or the canvas. */
 export type ItemSlot = 'toolbar' | 'navbar' | 'status-bar' | 'node' | 'edge' | 'canvas';
 
+/** A view a plugin registers: its id, where it appears (inspector, debug, or tab), its label, and the ES module that draws it. */
 export interface ViewConfig {
   id: string;
   /** Where it appears: a panel in the inspector or debug area, or a tab type that `ui.openTab` opens. */
@@ -330,6 +357,10 @@ export interface NodePatch {
   example?: Record<string, unknown>;
 }
 
+/**
+ * What a plugin node's run function receives besides its inputs: the node id and type, and functions to emit, set
+ * body values, and react to cancel.
+ */
 export interface NodeRunContext {
   nodeId: string;
   typeKey: string;
@@ -422,6 +453,7 @@ export interface NodeDefinition {
 // API
 // ---------------------------------------------------------------------------
 
+/** How a toast notification looks: `info`, `success`, `error`, or `warning`. */
 export type ToastType = 'info' | 'success' | 'error' | 'warning';
 
 /**
@@ -578,12 +610,17 @@ export interface CanvasNode {
   selected: boolean;
 }
 
+/** An edge of the canvas as a plugin reads it: its id and the ids of its two nodes. */
 export interface CanvasEdge {
   id: string;
   source: string;
   target: string;
 }
 
+/**
+ * What a plugin's code must export: the manifest, a `register` function that receives the API, and an optional
+ * `dispose`.
+ */
 export interface PluginModule {
   manifest: PluginManifest;
   register: (api: PluginAPI) => void | Promise<void>;
@@ -646,6 +683,7 @@ export const PLUGIN_API_METHODS = [
   'canvas.onNodesChange',
 ] as const;
 
+/** The names of the hooks a plugin can tap. */
 export const PLUGIN_HOOK_NAMES = [
   'beforeFlowExecute',
   'afterFlowExecute',

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Json } from '../events/index.js';
 
+/** One state entry: a JSON value and the taint labels it carries. */
 export interface Entry {
   value: Json;
   labels: string[];
@@ -15,6 +16,7 @@ export interface StateTable {
 
 const slot = (scope: string, key: string): string => `${scope}\u0000${key}`;
 
+/** Builds the run state table from a log by replaying its `StateWritten` events. */
 export function stateTable(events: ReadonlyArray<{ type: string }> = []): StateTable {
   const map = new Map<string, Entry>();
   for (const e of events as Array<{ type: string; scope?: string; key?: string; value?: Json; labels?: string[] }>) {

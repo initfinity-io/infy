@@ -32,6 +32,7 @@ export function configJsonSchema(): Record<string, unknown> {
   };
 }
 
+/** One generated documentation file: its path in the site output and its content. */
 export interface CliSiteFile {
   /** Path inside the site output. */
   fileName: string;

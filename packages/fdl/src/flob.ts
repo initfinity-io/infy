@@ -5,6 +5,7 @@
 export const FLOB_MAGIC = [0x46, 0x4c, 0x4f, 0x42] as const;
 export const FLOB_HEADER_LENGTH = 5;
 
+/** Size limits applied while reading a FLOB file, as a guard against decompression bombs. */
 export interface FlobLimits {
   /** Maximum compressed input in bytes. Default 8 MiB. */
   maxCompressedBytes: number;
@@ -12,11 +13,16 @@ export interface FlobLimits {
   maxDecompressedBytes: number;
 }
 
+/** The default size limits for reading a FLOB file: 8 MiB compressed and 32 MiB decompressed. */
 export const DEFAULT_FLOB_LIMITS: FlobLimits = {
   maxCompressedBytes: 8 * 1024 * 1024,
   maxDecompressedBytes: 32 * 1024 * 1024,
 };
 
+/**
+ * Thrown when a FLOB file cannot be read or written. `code` says why: bad magic, unsupported or legacy version, too
+ * large, corrupt, invalid flow, bad header, or failed checksum.
+ */
 export class FlobError extends Error {
   readonly code:
     | 'bad-magic'

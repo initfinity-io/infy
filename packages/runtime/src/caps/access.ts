@@ -23,6 +23,10 @@ export interface Access {
   cap(name: string): void;
 }
 
+/**
+ * Builds the permission checks for one flow from its `Permissions`: `fs`, `env`, `exec`, `code`, and `cap`. Each
+ * throws a permission error when the access is not granted.
+ */
 export function createAccess(p: Permissions): Access {
   return {
     fs(path, mode) {

@@ -14,6 +14,7 @@ export interface ChatRequest {
   maxTokens?: number;
   json?: boolean;
 }
+/** A chat reply: the text, any tool calls, and token usage. */
 export interface ChatReply {
   text: string;
   toolCalls?: ToolCall[];

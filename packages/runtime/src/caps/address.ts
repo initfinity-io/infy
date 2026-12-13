@@ -53,5 +53,6 @@ export function isBlockedAddress(address: string): boolean {
   return (g[0]! & 0xfe00) === 0xfc00 || (g[0]! & 0xffc0) === 0xfe80 || (g[0]! & 0xff00) === 0xff00 || g[0] === 0xfd00;
 }
 
+/** Whether a host string is an IPv4 or IPv6 address rather than a name. */
 export const isIpLiteral = (host: string): boolean =>
   v4(host) !== undefined || (host.includes(':') && v6(host) !== undefined);

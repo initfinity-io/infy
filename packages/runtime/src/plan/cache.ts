@@ -4,6 +4,7 @@ import type { Diagnostic, Flow } from '@initfinity/flow-schema';
 import { hashJson } from './canonical.js';
 import type { Resolved } from './resolve.js';
 
+/** How a node uses the result cache: an optional time to live and the credential names that are part of the key. */
 export interface CachePolicy {
   ttlSec?: number;
   /** Sorted credential names the node uses; part of the key, never their values. */

@@ -19,6 +19,7 @@ export interface ToolSpec {
   inputSchema?: Json;
 }
 
+/** The `llm` capability a host provides: one `complete` call that takes a model and messages and returns the reply. */
 export interface LlmCapability {
   complete(req: {
     model: string;

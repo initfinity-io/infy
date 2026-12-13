@@ -9,12 +9,14 @@ export interface Approval {
   declaration: Declaration;
 }
 
+/** Records what a person approves for a plan: its hash, each node's type hash, and its declaration. */
 export const approvalFor = (plan: Plan): Approval => ({
   planHash: plan.hash,
   typeHashes: Object.fromEntries(plan.nodes.map((n) => [n.id, n.typeHash])),
   declaration: plan.declaration,
 });
 
+/** The result of checking an approval: whether it still holds, and the reasons it does not. */
 export interface ApprovalCheck {
   ok: boolean;
   reasons: string[];

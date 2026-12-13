@@ -21,6 +21,7 @@ import { DEFAULT_FLOB_LIMITS, deflate, FLOB_MAGIC, FlobError, type FlobLimits, i
  * bytes. One flow always gives one byte string, so the file can be hashed, signed and compared.
  */
 export const FLOB_FLOW_VERSION = 1;
+/** Length in bytes of the FLOB 1 header; the compressed payload starts right after it. */
 export const FLOB_FLOW_HEADER_LENGTH = 14;
 
 const crcTable = (() => {
@@ -128,6 +129,7 @@ export async function encodeFlowFlob(flow: Flow): Promise<Uint8Array> {
   return out;
 }
 
+/** The fixed header of a FLOB 1 file: version, flags, inflated payload length, CRC-32, and total size. */
 export interface FlowFlobInfo {
   version: number;
   flags: number;

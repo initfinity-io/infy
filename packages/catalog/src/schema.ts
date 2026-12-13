@@ -39,6 +39,7 @@ const portSchema = z.strictObject({
   dataType: z.enum(['string', 'number', 'boolean', 'object', 'array', 'any', 'trigger']).optional(),
 });
 
+/** Zod schema for one node entry in a catalog: its type key, label, fields, and ports. */
 export const nodeSchema = z.strictObject({
   typeKey: z.string().min(1),
   label: z.string(),
@@ -56,6 +57,7 @@ export const nodeSchema = z.strictObject({
   credentials: z.array(z.string()),
 });
 
+/** Zod schema for a whole catalog file. Unknown keys are rejected. */
 export const catalogSchema = z.strictObject({
   catalogSchema: z.literal(CATALOG_SCHEMA_VERSION),
   /** Optional so files made before this field existed still parse. */
@@ -68,11 +70,16 @@ export const catalogSchema = z.strictObject({
   nodes: z.array(nodeSchema),
 });
 
+/** One node entry of a catalog. */
 export type CatalogNode = z.infer<typeof nodeSchema>;
+/** One configuration field of a catalog node. */
 export type CatalogField = CatalogNode['fields'][number];
+/** One input or output port of a catalog node. */
 export type CatalogPort = CatalogNode['ports'][number];
+/** A parsed node catalog: the node types a host offers, with their fields and ports. */
 export type Catalog = z.infer<typeof catalogSchema>;
 
+/** The result of `parseCatalog`: the catalog, or the list of validation errors. */
 export type CatalogParse = { ok: true; catalog: Catalog } | { ok: false; errors: string[] };
 
 /** Validates untrusted catalog JSON. Unknown keys are rejected on purpose. */
