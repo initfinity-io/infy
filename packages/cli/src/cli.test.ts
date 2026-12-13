@@ -2,11 +2,31 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod/v4';
-import { CliError, ERROR_TABLE, Registry, createRegistry, defineCommand, parseArgv, runExamples, tokenize, type CommandContext } from './index.js';
-
-import { FAKE_FLOW_ID, FAKE_TOKEN, HELLO_FDL, HELLO_FLOW_JSON, TEST_CATALOG, TEST_PLUGIN_FILES, fakeApi, memoryCredentials, testContext } from './testing.js';
 import { DEFAULT_API_URL } from './api.js';
+import {
+  CliError,
+  type CommandContext,
+  createRegistry,
+  defineCommand,
+  ERROR_TABLE,
+  parseArgv,
+  Registry,
+  runExamples,
+  tokenize,
+} from './index.js';
+import {
+  FAKE_FLOW_ID,
+  FAKE_TOKEN,
+  fakeApi,
+  HELLO_FDL,
+  HELLO_FLOW_JSON,
+  memoryCredentials,
+  TEST_CATALOG,
+  TEST_PLUGIN_FILES,
+  testContext,
+} from './testing.js';
 import { CLI_VERSION } from './version.js';
+
 const ctx = (): CommandContext => testContext();
 
 const schema = z.object({
@@ -20,7 +40,9 @@ const schema = z.object({
 
 describe('argv layer', () => {
   it('parses flags, =, aliases, repeats and positionals', () => {
-    expect(parseArgv(schema, ['a.fdl', '--format=json', '--limit', '5', '--strict', '--tag', 'x', '--tag=y', 'b.fdl'])).toMatchObject({
+    expect(
+      parseArgv(schema, ['a.fdl', '--format=json', '--limit', '5', '--strict', '--tag', 'x', '--tag=y', 'b.fdl']),
+    ).toMatchObject({
       paths: ['a.fdl', 'b.fdl'],
       format: 'json',
       limit: 5,
@@ -113,8 +135,32 @@ describe('registry', () => {
 
   it('turns handler exceptions into INTERNAL and checks output against the schema', async () => {
     const r2 = new Registry().register(
-      defineCommand({ path: ['boom'], summary: 's', examples: [], input: z.object({}), output: z.object({ n: z.number() }), errors: [], scopes: [], effect: 'read', idempotent: true, handler: () => { throw new Error('x'); } }),
-      defineCommand({ path: ['wrong'], summary: 's', examples: [], input: z.object({}), output: z.object({ n: z.number() }), errors: [], scopes: [], effect: 'read', idempotent: true, handler: () => ({ n: 'no' }) as never }),
+      defineCommand({
+        path: ['boom'],
+        summary: 's',
+        examples: [],
+        input: z.object({}),
+        output: z.object({ n: z.number() }),
+        errors: [],
+        scopes: [],
+        effect: 'read',
+        idempotent: true,
+        handler: () => {
+          throw new Error('x');
+        },
+      }),
+      defineCommand({
+        path: ['wrong'],
+        summary: 's',
+        examples: [],
+        input: z.object({}),
+        output: z.object({ n: z.number() }),
+        errors: [],
+        scopes: [],
+        effect: 'read',
+        idempotent: true,
+        handler: () => ({ n: 'no' }) as never,
+      }),
     );
     for (const c of ['boom', 'wrong']) {
       const r = await r2.run([c], ctx());
@@ -124,7 +170,17 @@ describe('registry', () => {
   });
 
   it('rejects duplicates, unknown error codes and bad definitions', () => {
-    const base = { summary: 's', examples: [], input: z.object({}), output: z.object({}), errors: [], scopes: [], effect: 'read' as const, idempotent: true, handler: () => ({}) };
+    const base = {
+      summary: 's',
+      examples: [],
+      input: z.object({}),
+      output: z.object({}),
+      errors: [],
+      scopes: [],
+      effect: 'read' as const,
+      idempotent: true,
+      handler: () => ({}),
+    };
     const a = defineCommand({ path: ['a'], ...base });
     expect(() => new Registry().register(a, a)).toThrow(/Duplicate/);
     expect(() => new Registry().register({ ...a, path: ['b'], errors: ['NOPE' as never] })).toThrow(/unregistered/);
@@ -135,7 +191,18 @@ describe('registry', () => {
 
   it('longest path wins', async () => {
     const mk = (path: string[], value: string) =>
-      defineCommand({ path, summary: value, examples: [], input: z.object({}), output: z.object({ v: z.string() }), errors: [], scopes: [], effect: 'read', idempotent: true, handler: () => ({ v: value }) });
+      defineCommand({
+        path,
+        summary: value,
+        examples: [],
+        input: z.object({}),
+        output: z.object({ v: z.string() }),
+        errors: [],
+        scopes: [],
+        effect: 'read',
+        idempotent: true,
+        handler: () => ({ v: value }),
+      });
     const r = new Registry().register(mk(['flows'], 'root'), mk(['flows', 'list'], 'list'));
     const out = await r.run(['flows', 'list'], ctx());
     expect(out.envelope).toEqual({ ok: true, data: { v: 'list' } });
@@ -171,7 +238,20 @@ describe('adapters', () => {
     // Examples that reach the network (self-update) get a registry that answers with the current version.
     // Cloud examples (login, whoami, flows) talk to a stand-in for the API.
     const online = () => {
-      const api = fakeApi({ scopes: ['account:read', 'flows:read', 'flows:write', 'flows:deploy', 'flows:run', 'flows:publish', 'plugins:publish', 'credentials:manage', 'backups:manage', 'executions:read'] });
+      const api = fakeApi({
+        scopes: [
+          'account:read',
+          'flows:read',
+          'flows:write',
+          'flows:deploy',
+          'flows:run',
+          'flows:publish',
+          'plugins:publish',
+          'credentials:manage',
+          'backups:manage',
+          'executions:read',
+        ],
+      });
       // The example flow is already live, so the run examples have something to run.
       api.remote.enabled = true;
       // hello.fdl is already linked to the cloud flow, in step with it, so push, diff and unlink have something to act on.
@@ -179,17 +259,34 @@ describe('adapters', () => {
         '/work/flows/hello.fdl': HELLO_FDL,
         '/work/flows/hello.json': HELLO_FLOW_JSON,
         '/work/candidates.json': JSON.stringify({ 'std.const': { version: '1.1.0' } }),
-        '/work/.infy/packs.json': JSON.stringify({ installed: { 'std.const': { version: '1.0.0' } }, pins: { 'std.const': '1.0.0' } }),
+        '/work/.infy/packs.json': JSON.stringify({
+          installed: { 'std.const': { version: '1.0.0' } },
+          pins: { 'std.const': '1.0.0' },
+        }),
         '/work/src/echo.js': 'export default { run() { return {}; } };',
-        '/work/evals/hello.eval.json': JSON.stringify({ format: 'initfinity.eval/1', flow: '../flows/hello.json', cases: [{ name: 'greets', expected: { 'greeting.out': 'hello' } }] }),
-        '/work/flows/hooked.json': JSON.stringify({ format: 'initfinity.flow/1', id: 'hooked', name: 'hooked', triggers: [{ id: 'hook', kind: 'webhook', config: { method: 'POST', path: '/x' } }], nodes: [{ id: 'a', type: 'std.const', version: 1, config: { value: 1 } }], edges: [] }),
+        '/work/evals/hello.eval.json': JSON.stringify({
+          format: 'initfinity.eval/1',
+          flow: '../flows/hello.json',
+          cases: [{ name: 'greets', expected: { 'greeting.out': 'hello' } }],
+        }),
+        '/work/flows/hooked.json': JSON.stringify({
+          format: 'initfinity.flow/1',
+          id: 'hooked',
+          name: 'hooked',
+          triggers: [{ id: 'hook', kind: 'webhook', config: { method: 'POST', path: '/x' } }],
+          nodes: [{ id: 'a', type: 'std.const', version: 1, config: { value: 1 } }],
+          edges: [],
+        }),
         '/work/base.fdl': HELLO_FDL,
         '/work/ours.fdl': HELLO_FDL,
         '/work/theirs.fdl': HELLO_FDL,
         '/work/nightly.zip': new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]),
         '/work/.git/HEAD': 'ref: refs/heads/main\n',
         ...TEST_PLUGIN_FILES,
-        '/work/.initfinity/links.json': JSON.stringify({ version: 1, links: { [DEFAULT_API_URL]: { 'flows/hello.fdl': { id: FAKE_FLOW_ID, etag: '"abc123"' } } } }),
+        '/work/.initfinity/links.json': JSON.stringify({
+          version: 1,
+          links: { [DEFAULT_API_URL]: { 'flows/hello.fdl': { id: FAKE_FLOW_ID, etag: '"abc123"' } } },
+        }),
       };
       return Object.assign(testContext(files), {
         env: { INITFINITY_TOKEN: FAKE_TOKEN },
@@ -198,10 +295,20 @@ describe('adapters', () => {
         readSecret: async () => 'example-secret-value',
         fetch: (async (input: URL | RequestInfo, init?: RequestInit) => {
           const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
-          if (url.pathname === '/cli/catalog.json') return new Response(JSON.stringify(TEST_CATALOG), { headers: { etag: '"cat1"' } });
-          return url.pathname.startsWith('/api/cli/v1') || url.host === 'storage.example' ? api.fetch(input, init) : new Response(JSON.stringify({ latest: '0.1.0' }));
+          if (url.pathname === '/cli/catalog.json')
+            return new Response(JSON.stringify(TEST_CATALOG), { headers: { etag: '"cat1"' } });
+          return url.pathname.startsWith('/api/cli/v1') || url.host === 'storage.example'
+            ? api.fetch(input, init)
+            : new Response(JSON.stringify({ latest: '0.1.0' }));
         }) as typeof fetch,
-        install: { execPath: '/usr/bin/node', moduleUrl: 'file:///usr/lib/node_modules/initfinity/dist/main.js', platform: 'linux' as const, arch: 'x64', musl: false, sea: false },
+        install: {
+          execPath: '/usr/bin/node',
+          moduleUrl: 'file:///usr/lib/node_modules/initfinity/dist/main.js',
+          platform: 'linux' as const,
+          arch: 'x64',
+          musl: false,
+          sea: false,
+        },
       });
     };
     const results = await runExamples(reg, online);
@@ -210,7 +317,14 @@ describe('adapters', () => {
   });
 
   it('tokenizes quotes', () => {
-    expect(tokenize(`initfinity new "my flow" --name='a b' x\\ y ""`)).toEqual(['initfinity', 'new', 'my flow', '--name=a b', 'x y', '']);
+    expect(tokenize(`initfinity new "my flow" --name='a b' x\\ y ""`)).toEqual([
+      'initfinity',
+      'new',
+      'my flow',
+      '--name=a b',
+      'x y',
+      '',
+    ]);
     expect(() => tokenize('a "b')).toThrow();
   });
 });

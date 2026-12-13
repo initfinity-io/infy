@@ -11,8 +11,17 @@ export interface ManifestEntry {
 }
 
 export const COMMAND_MANIFEST: readonly ManifestEntry[] = [
-  { path: ['agent', 'install'], summary: 'Write agent instructions (AGENTS.md, a Claude skill, Cursor rules, Copilot instructions) into this project', all: true },
-  { path: ['complete'], summary: 'Print completion candidates for a partly typed command line (called by the shell scripts)', hidden: true },
+  {
+    path: ['agent', 'install'],
+    summary:
+      'Write agent instructions (AGENTS.md, a Claude skill, Cursor rules, Copilot instructions) into this project',
+    all: true,
+  },
+  {
+    path: ['complete'],
+    summary: 'Print completion candidates for a partly typed command line (called by the shell scripts)',
+    hidden: true,
+  },
   { path: ['check'], summary: 'Parse, validate and lint flow files' },
   { path: ['cli', 'search'], summary: 'Find the command for a task', all: true },
   { path: ['completion'], summary: 'Print a shell completion script' },
@@ -34,10 +43,13 @@ export const COMMAND_MANIFEST: readonly ManifestEntry[] = [
   { path: ['flows', 'disable'], summary: 'Switch a cloud flow off' },
   { path: ['backups', 'create'], summary: 'Upload a .zip file as a cloud backup' },
   { path: ['backups', 'list'], summary: 'List your cloud backups' },
-  { path: ['credentials', 'create'], summary: 'Store a new credential (the value is read from stdin or a hidden prompt)' },
+  {
+    path: ['credentials', 'create'],
+    summary: 'Store a new credential (the value is read from stdin or a hidden prompt)',
+  },
   { path: ['credentials', 'delete'], summary: 'Delete a stored credential' },
   { path: ['credentials', 'list'], summary: 'List your stored credentials (names only)' },
-  { path: ['credentials', 'replace'], summary: 'Replace a credential\'s value (read from stdin or a hidden prompt)' },
+  { path: ['credentials', 'replace'], summary: "Replace a credential's value (read from stdin or a hidden prompt)" },
   { path: ['flows', 'publish'], summary: 'Put a snapshot of a cloud flow on a public page' },
   { path: ['flows', 'published'], summary: 'List your public pages' },
   { path: ['flows', 'unpublish'], summary: 'Take a public page down' },
@@ -47,7 +59,7 @@ export const COMMAND_MANIFEST: readonly ManifestEntry[] = [
   { path: ['flows', 'schedules'], summary: 'List the schedules your live flows run on' },
   { path: ['org', 'use'], summary: 'Sign in again for an organization' },
   { path: ['orgs', 'list'], summary: 'List the organizations you belong to' },
-  { path: ['usage'], summary: 'Show this month\'s hosted-flow usage' },
+  { path: ['usage'], summary: "Show this month's hosted-flow usage" },
   { path: ['flows', 'unlink'], summary: 'Forget which cloud flow a file belongs to' },
   { path: ['catalog', 'update'], summary: 'Download the current node catalog into the local cache' },
   { path: ['format'], summary: 'Rewrite FDL files in canonical form' },
@@ -93,7 +105,15 @@ export const COMMAND_MANIFEST: readonly ManifestEntry[] = [
 
 export function topHelp(bin = 'initfinity'): string {
   const lines = [`Usage: ${bin} <command> [options]`, '', 'Commands:'];
-  for (const c of COMMAND_MANIFEST.filter((m) => !m.hidden).sort((a, b) => a.path.join(' ').localeCompare(b.path.join(' ')))) lines.push(`  ${c.path.join(' ').padEnd(22)}${c.summary}`);
-  lines.push('', `Run \`${bin} <command> --help\` for the options of a command.`, '', 'Initfinity is a trademark of Magos Holdings, LLC.');
+  for (const c of COMMAND_MANIFEST.filter((m) => !m.hidden).sort((a, b) =>
+    a.path.join(' ').localeCompare(b.path.join(' ')),
+  ))
+    lines.push(`  ${c.path.join(' ').padEnd(22)}${c.summary}`);
+  lines.push(
+    '',
+    `Run \`${bin} <command> --help\` for the options of a command.`,
+    '',
+    'Initfinity is a trademark of Magos Holdings, LLC.',
+  );
   return lines.join('\n') + '\n';
 }

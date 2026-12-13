@@ -13,31 +13,49 @@ export const CONFIG_SCHEMA_URL = 'https://initfinity.io/schemas/initfinity.json'
 
 export const configSchema = z
   .strictObject({
-  $schema: z.string().optional(),
-  /** Directory scanned when a command is given no paths. */
-  flows: z.string().optional(),
-  /** Glob patterns (relative to this file) for flow files; when set, a directory scan keeps only matches. */
-  include: z.array(z.string()).optional(),
-  /** Glob patterns skipped while scanning directories. */
-  exclude: z.array(z.string()).optional(),
-  /** Extra catalog files (plugin or custom nodes) merged into the built-in catalog. */
-  extraCatalogs: z.array(z.string()).optional(),
-  /** Severity per diagnostic code: `off` hides it, `warn` and `error` set it. `--strict` still promotes warnings. */
-  rules: z
-    .record(z.string(), z.enum(['off', 'warn', 'error']))
-    .refine((r) => Object.keys(r).every((k) => k in DIAGNOSTIC_DOCS), { message: 'unknown diagnostic code (see `initfinity explain <code>`)' })
-    .optional(),
-  /** Defaults for `initfinity format`; command-line flags win. */
-  format: z.strictObject({ stripLayout: z.boolean().optional() }).optional(),
-  /** `bundled` (default) uses the node catalog shipped with the CLI; `latest` also refreshes it from the API address once a day and uses the newer copy. */
-  catalog: z.enum(['bundled', 'latest']).optional(),
-  /** Defaults for `initfinity agent install`; `--target` on the command line wins. */
-  agent: z.strictObject({ targets: z.array(z.enum(['agents', 'claude', 'cursor', 'copilot'])).min(1).optional() }).optional(),
-  /** Named API targets, selected with `--profile <name>` or `INITFINITY_PROFILE`. Tokens stay per API address, never in this file. */
-  profiles: z.record(z.string().regex(/^[a-z0-9][a-z0-9._-]{0,39}$/i, 'profile names are letters, digits, dot, dash and underscore'), z.strictObject({ apiUrl: z.string() })).optional(),
-  /** The profile used when neither `--profile` nor `INITFINITY_PROFILE` is given. */
-  defaultProfile: z.string().optional(),
-}).refine((c) => !c.defaultProfile || Boolean(c.profiles?.[c.defaultProfile]), { path: ['defaultProfile'], message: 'names a profile that is not in "profiles"' });
+    $schema: z.string().optional(),
+    /** Directory scanned when a command is given no paths. */
+    flows: z.string().optional(),
+    /** Glob patterns (relative to this file) for flow files; when set, a directory scan keeps only matches. */
+    include: z.array(z.string()).optional(),
+    /** Glob patterns skipped while scanning directories. */
+    exclude: z.array(z.string()).optional(),
+    /** Extra catalog files (plugin or custom nodes) merged into the built-in catalog. */
+    extraCatalogs: z.array(z.string()).optional(),
+    /** Severity per diagnostic code: `off` hides it, `warn` and `error` set it. `--strict` still promotes warnings. */
+    rules: z
+      .record(z.string(), z.enum(['off', 'warn', 'error']))
+      .refine((r) => Object.keys(r).every((k) => k in DIAGNOSTIC_DOCS), {
+        message: 'unknown diagnostic code (see `initfinity explain <code>`)',
+      })
+      .optional(),
+    /** Defaults for `initfinity format`; command-line flags win. */
+    format: z.strictObject({ stripLayout: z.boolean().optional() }).optional(),
+    /** `bundled` (default) uses the node catalog shipped with the CLI; `latest` also refreshes it from the API address once a day and uses the newer copy. */
+    catalog: z.enum(['bundled', 'latest']).optional(),
+    /** Defaults for `initfinity agent install`; `--target` on the command line wins. */
+    agent: z
+      .strictObject({
+        targets: z
+          .array(z.enum(['agents', 'claude', 'cursor', 'copilot']))
+          .min(1)
+          .optional(),
+      })
+      .optional(),
+    /** Named API targets, selected with `--profile <name>` or `INITFINITY_PROFILE`. Tokens stay per API address, never in this file. */
+    profiles: z
+      .record(
+        z.string().regex(/^[a-z0-9][a-z0-9._-]{0,39}$/i, 'profile names are letters, digits, dot, dash and underscore'),
+        z.strictObject({ apiUrl: z.string() }),
+      )
+      .optional(),
+    /** The profile used when neither `--profile` nor `INITFINITY_PROFILE` is given. */
+    defaultProfile: z.string().optional(),
+  })
+  .refine((c) => !c.defaultProfile || Boolean(c.profiles?.[c.defaultProfile]), {
+    path: ['defaultProfile'],
+    message: 'names a profile that is not in "profiles"',
+  });
 
 export type Config = z.infer<typeof configSchema>;
 
@@ -64,7 +82,9 @@ export async function findConfig(fs: FileSystem, cwd: string): Promise<FoundConf
       const parsed = configSchema.safeParse(raw);
       if (!parsed.success) {
         const i = parsed.error.issues[0];
-        throw new CliError('CONFIG_INVALID', `${file}: ${i?.path.join('.') || '(root)'}: ${i?.message ?? 'invalid'}`, { pointer: file });
+        throw new CliError('CONFIG_INVALID', `${file}: ${i?.path.join('.') || '(root)'}: ${i?.message ?? 'invalid'}`, {
+          pointer: file,
+        });
       }
       return { file, dir, config: parsed.data };
     }

@@ -5,17 +5,26 @@ import type { Effects } from './types.js';
 
 /** Thrown when a replayed call does not match the recorded one (IF4101). */
 export class Divergence extends Error {
-  constructor(public index: number, public expected: string, public found: string) {
+  constructor(
+    public index: number,
+    public expected: string,
+    public found: string,
+  ) {
     super(`Call ${index} was recorded as ${expected} but the node now calls ${found}.`);
   }
 }
 
-export interface Recorded { index: number; kind: string; value?: Json }
+export interface Recorded {
+  index: number;
+  kind: string;
+  value?: Json;
+}
 
 const LABELS: Record<string, string> = { llm: 'llm', mcp: 'mcp', remote: 'remote', fetch: 'http' };
 
 /** Taint labels for the effect kinds an attempt performed. */
-export const labelsOf = (kinds: Iterable<string>): string[] => [...new Set([...kinds].flatMap((k) => (LABELS[k] ? [LABELS[k]!] : [])))].sort();
+export const labelsOf = (kinds: Iterable<string>): string[] =>
+  [...new Set([...kinds].flatMap((k) => (LABELS[k] ? [LABELS[k]!] : [])))].sort();
 
 /** mulberry32: a small seeded source so first runs are reproducible from their log. */
 export function seeded(seed: number): () => number {
@@ -35,7 +44,13 @@ export interface EffectsHandle extends Effects {
 }
 
 /** Effects of one attempt: calls matching `recorded` are answered from it, the rest run live and are recorded. */
-export function createEffects(recorded: readonly Recorded[], record: (r: Recorded) => void, clock: { now(): number }, random: () => number, reexecute = false): EffectsHandle {
+export function createEffects(
+  recorded: readonly Recorded[],
+  record: (r: Recorded) => void,
+  clock: { now(): number },
+  random: () => number,
+  reexecute = false,
+): EffectsHandle {
   let index = 0;
   let live = false;
   const kinds: string[] = [];
@@ -52,5 +67,10 @@ export function createEffects(recorded: readonly Recorded[], record: (r: Recorde
     record({ index: i, kind, value });
     return value;
   };
-  return { call, kinds: () => kinds, now: () => call('now', () => clock.now()), random: () => call('random', () => random()) };
+  return {
+    call,
+    kinds: () => kinds,
+    now: () => call('now', () => clock.now()),
+    random: () => call('random', () => random()),
+  };
 }

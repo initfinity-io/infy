@@ -118,7 +118,9 @@ async function measure(tasks: Task[]) {
   const misses: string[] = [];
   for (const [task, want] of tasks) {
     const r = await reg.run(['cli', 'search', task, '--limit', '3'], testContext());
-    const cmds = ((r.envelope as { data: { matches: { command: string }[] } }).data.matches).map((m) => m.command.replace('initfinity ', ''));
+    const cmds = (r.envelope as { data: { matches: { command: string }[] } }).data.matches.map((m) =>
+      m.command.replace('initfinity ', ''),
+    );
     if (cmds[0] === want) top1++;
     if (cmds.includes(want)) top3++;
     else misses.push(`${task} -> ${cmds.join(', ')} (want ${want})`);
@@ -135,7 +137,9 @@ describe('cli search discovery gate', () => {
 
   it('holds up on phrasings nobody tuned for', async () => {
     const m = await measure(HELDOUT);
-    console.log(`held-out: top1 ${(m.top1 * 100).toFixed(0)}%, top3 ${(m.top3 * 100).toFixed(0)}%\n${m.misses.join('\n')}`);
+    console.log(
+      `held-out: top1 ${(m.top1 * 100).toFixed(0)}%, top3 ${(m.top3 * 100).toFixed(0)}%\n${m.misses.join('\n')}`,
+    );
     expect(m.top3, m.misses.join('\n')).toBeGreaterThanOrEqual(0.9);
     expect(m.top1).toBeGreaterThanOrEqual(0.7);
   });

@@ -1,20 +1,32 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
 import type { Catalog } from '@initfinity/catalog';
-import { catalogCacheFile, catalogOrigin, fetchCatalog } from './catalog-cache.js';
+import { afterEach, describe, expect, it } from 'vitest';
 import { EMBEDDED_CATALOGS, loadProjectCatalog } from './catalog.js';
+import { catalogCacheFile, catalogOrigin, fetchCatalog } from './catalog-cache.js';
 import { createRegistry } from './commands/index.js';
 import { memoryFs } from './fs.js';
 import { TEST_CATALOG, testContext } from './testing.js';
 
 const API = 'https://initfinity.io';
-const at = (generatedAt: string, revision: string, extra = 0): Catalog => ({ ...TEST_CATALOG, generatedAt, catalogRevision: revision, nodes: [...TEST_CATALOG.nodes, ...Array.from({ length: extra }, (_, i) => ({ ...TEST_CATALOG.nodes[0], typeKey: `extra-${i}` } as Catalog['nodes'][number]))] });
+const at = (generatedAt: string, revision: string, extra = 0): Catalog => ({
+  ...TEST_CATALOG,
+  generatedAt,
+  catalogRevision: revision,
+  nodes: [
+    ...TEST_CATALOG.nodes,
+    ...Array.from(
+      { length: extra },
+      (_, i) => ({ ...TEST_CATALOG.nodes[0], typeKey: `extra-${i}` }) as Catalog['nodes'][number],
+    ),
+  ],
+});
 const bundled = at('2026-01-01T00:00:00.000Z', 'aaaaaaaaaaaaaaaa');
 const newer = at('2026-06-01T00:00:00.000Z', 'bbbbbbbbbbbbbbbb', 1);
 
-const json = (c: Catalog, etag = '"v1"') => new Response(JSON.stringify(c), { status: 200, headers: { etag, 'content-type': 'application/json' } });
+const json = (c: Catalog, etag = '"v1"') =>
+  new Response(JSON.stringify(c), { status: 200, headers: { etag, 'content-type': 'application/json' } });
 const cacheFile = catalogCacheFile({}, 'linux', API, 'en', '/home/u');
 
 afterEach(() => {
@@ -34,7 +46,9 @@ const deps = (files: Record<string, string>, over: Partial<Parameters<typeof loa
 describe('catalog refresh', () => {
   it('keeps the cache per host and language', () => {
     expect(cacheFile).toBe(path.join('/home/u/.cache/initfinity/catalog/initfinity.io/catalog.en.json'));
-    expect(catalogCacheFile({ LOCALAPPDATA: 'C:\\L' }, 'win32', 'http://localhost:8787', 'de', 'C:\\h')).toContain('localhost_8787');
+    expect(catalogCacheFile({ LOCALAPPDATA: 'C:\\L' }, 'win32', 'http://localhost:8787', 'de', 'C:\\h')).toContain(
+      'localhost_8787',
+    );
   });
 
   it('fetches, sends the etag back, and accepts 304', async () => {
@@ -50,7 +64,8 @@ describe('catalog refresh', () => {
   });
 
   it('reports a site that answers with its web page, or an error status', async () => {
-    const html = (async () => new Response('<!doctype html><title>app</title>', { status: 200 })) as unknown as typeof fetch;
+    const html = (async () =>
+      new Response('<!doctype html><title>app</title>', { status: 200 })) as unknown as typeof fetch;
     await expect(fetchCatalog({ fetch: html, apiUrl: API, lang: 'en' })).rejects.toMatchObject({ code: 'NETWORK' });
     const gone = (async () => new Response('', { status: 404 })) as unknown as typeof fetch;
     await expect(fetchCatalog({ fetch: gone, apiUrl: API, lang: 'en' })).rejects.toMatchObject({ code: 'NETWORK' });
@@ -94,7 +109,8 @@ describe('catalog refresh', () => {
       throw new Error('offline');
     }) as unknown as typeof globalThis.fetch;
     expect(catalogOrigin(await loadProjectCatalog(deps(files, { fetch: down })))).toBe('bundled');
-    const older = (async () => json(at('2025-01-01T00:00:00.000Z', 'cccccccccccccccc'))) as unknown as typeof globalThis.fetch;
+    const older = (async () =>
+      json(at('2025-01-01T00:00:00.000Z', 'cccccccccccccccc'))) as unknown as typeof globalThis.fetch;
     expect((await loadProjectCatalog(deps(files, { fetch: older }))).catalogRevision).toBe(bundled.catalogRevision);
   });
 
@@ -106,7 +122,12 @@ describe('catalog refresh', () => {
     const offline = (async () => {
       throw new Error('offline');
     }) as unknown as typeof globalThis.fetch;
-    const other = await loadProjectCatalog({ ...f, fs: f.fs, apiUrl: () => 'https://staging.example.com', fetch: offline });
+    const other = await loadProjectCatalog({
+      ...f,
+      fs: f.fs,
+      apiUrl: () => 'https://staging.example.com',
+      fetch: offline,
+    });
     expect(catalogOrigin(other)).toBe('bundled');
   });
 });
@@ -117,7 +138,13 @@ describe('catalog update', () => {
     const ctx = testContext({});
     ctx.env = { XDG_CACHE_HOME: '/cache' };
     let n = 0;
-    ctx.fetch = (async (_u: string, init: RequestInit) => (n++ === 0 ? json(newer) : new Response(null, { status: 304, headers: { etag: (init.headers as Record<string, string>)['if-none-match'] ?? '' } }))) as unknown as typeof fetch;
+    ctx.fetch = (async (_u: string, init: RequestInit) =>
+      n++ === 0
+        ? json(newer)
+        : new Response(null, {
+            status: 304,
+            headers: { etag: (init.headers as Record<string, string>)['if-none-match'] ?? '' },
+          })) as unknown as typeof fetch;
     const a = (await reg.run(['catalog', 'update'], ctx)).envelope as { data: Record<string, unknown> };
     expect(a.data).toMatchObject({ status: 'updated', nodes: newer.nodes.length, revision: 'bbbbbbbbbbbbbbbb' });
     expect(await ctx.fs.exists(a.data.cache as string)).toBe(true);

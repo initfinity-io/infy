@@ -12,17 +12,27 @@ export interface FlobLimits {
   maxDecompressedBytes: number;
 }
 
-export const DEFAULT_FLOB_LIMITS: FlobLimits = { maxCompressedBytes: 8 * 1024 * 1024, maxDecompressedBytes: 32 * 1024 * 1024 };
+export const DEFAULT_FLOB_LIMITS: FlobLimits = {
+  maxCompressedBytes: 8 * 1024 * 1024,
+  maxDecompressedBytes: 32 * 1024 * 1024,
+};
 
 export class FlobError extends Error {
-  readonly code: 'bad-magic' | 'unsupported-version' | 'too-large' | 'corrupt' | 'invalid-flow' | 'bad-header' | 'checksum' | 'legacy-version';
+  readonly code:
+    | 'bad-magic'
+    | 'unsupported-version'
+    | 'too-large'
+    | 'corrupt'
+    | 'invalid-flow'
+    | 'bad-header'
+    | 'checksum'
+    | 'legacy-version';
   constructor(code: FlobError['code'], message: string) {
     super(message);
     this.name = 'FlobError';
     this.code = code;
   }
 }
-
 
 /** Compresses with raw deflate, the compression FLOB uses. */
 export async function deflate(payload: Uint8Array): Promise<Uint8Array> {
@@ -67,4 +77,3 @@ export async function inflate(data: Uint8Array, maxBytes: number): Promise<Uint8
   }
   return out;
 }
-

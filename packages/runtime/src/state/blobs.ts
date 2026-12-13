@@ -3,7 +3,11 @@
 import { sha256Hex } from '../plan/index.js';
 
 /** A content-addressed handle; bytes never enter events or traces. */
-export interface BlobRef { $blob: string; mime: string; size: number }
+export interface BlobRef {
+  $blob: string;
+  mime: string;
+  size: number;
+}
 
 export interface BlobStore {
   /** Idempotent per hash: equal bytes are stored once. */
@@ -18,7 +22,9 @@ export interface BlobStore {
 /** Thrown when a put would pass the run's blob budget (IF3004). */
 export class BlobLimit extends Error {
   slug = 'blob-limit';
-  constructor(public limit: number) { super(`The run's blob budget of ${limit} bytes is used up.`); }
+  constructor(public limit: number) {
+    super(`The run's blob budget of ${limit} bytes is used up.`);
+  }
 }
 
 export const DEFAULT_BLOB_BYTES = 512 * 1024 * 1024;

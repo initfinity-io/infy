@@ -13,14 +13,21 @@ const diag = z.object({ code: z.string(), severity: z.string(), message: z.strin
 export default defineCommand({
   path: ['bundle'],
   summary: 'Pack a flow with its declaration into a bundle',
-  description: 'Compiles the flow and writes bundle.json: the flow, its hash, the packs and subflows it uses, the permission declaration and the triggers. The same flow always gives the same bundle hash.',
+  description:
+    'Compiles the flow and writes bundle.json: the flow, its hash, the packs and subflows it uses, the permission declaration and the triggers. The same flow always gives the same bundle hash.',
   keywords: ['package', 'deploy', 'declaration', 'hash'],
   examples: [{ cmd: 'initfinity bundle flows/hello.json --out dist/bundle.json', why: 'Write the bundle for a flow' }],
   input: z.object({
     file: z.string().meta({ positional: true, description: 'Flow file (initfinity.flow/1 as JSON, FDL 1 or FLOB 1)' }),
     out: z.string().default('bundle.json').meta({ description: 'Where to write the bundle' }),
   }),
-  output: z.object({ ok: z.boolean(), file: z.string().optional(), hash: z.string().optional(), packs: z.array(z.object({ name: z.string(), version: z.string(), hash: z.string() })), diagnostics: z.array(diag) }),
+  output: z.object({
+    ok: z.boolean(),
+    file: z.string().optional(),
+    hash: z.string().optional(),
+    packs: z.array(z.object({ name: z.string(), version: z.string(), hash: z.string() })),
+    diagnostics: z.array(diag),
+  }),
   errors: ['NOT_FOUND', 'USAGE_INVALID_VALUE'],
   scopes: [],
   effect: 'write',
@@ -36,5 +43,8 @@ export default defineCommand({
     await fs.write(input.out, JSON.stringify(r.bundle, null, 2) + '\n');
     return { ok: true, file: input.out, hash: r.hash, packs: r.bundle.packs, diagnostics };
   },
-  render: (d) => (d.ok ? msg('bundle.written', { file: d.file!, hash: d.hash! }) : d.diagnostics.map((x) => `${x.code} ${x.message}`).join('\n')),
+  render: (d) =>
+    d.ok
+      ? msg('bundle.written', { file: d.file!, hash: d.hash! })
+      : d.diagnostics.map((x) => `${x.code} ${x.message}`).join('\n'),
 });

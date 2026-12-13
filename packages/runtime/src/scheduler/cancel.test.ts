@@ -7,8 +7,15 @@ import { compile, type HostInfo } from '../plan/index.js';
 import { fixtureRegistry } from '../testing/plan-fixtures.js';
 import { initState, step } from './index.js';
 
-const HOST: HostInfo = { executors: ['quickjs', 'inline'], permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] } };
-const plan = compile(JSON.parse(readFileSync(join(__dirname, '../../corpus/cancel/honors-signal/flow.json'), 'utf8')), fixtureRegistry(), HOST).plan!;
+const HOST: HostInfo = {
+  executors: ['quickjs', 'inline'],
+  permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] },
+};
+const plan = compile(
+  JSON.parse(readFileSync(join(__dirname, '../../corpus/cancel/honors-signal/flow.json'), 'utf8')),
+  fixtureRegistry(),
+  HOST,
+).plan!;
 
 function running() {
   return step(plan, initState(plan), { type: 'RunStarted' }).state;
@@ -32,6 +39,8 @@ describe('cancel', () => {
   it('ends a run timeout failed with IF3006', () => {
     const c = step(plan, running(), { type: 'CancelRequested', reason: 'run-timeout' }).state;
     const done = step(plan, c, { type: 'NodeCanceled', activation: 'h@0.0', forced: true });
-    expect(done.commands).toMatchObject([{ type: 'Finish', status: 'failed', error: { code: 'IF3006', slug: 'run-timeout' } }]);
+    expect(done.commands).toMatchObject([
+      { type: 'Finish', status: 'failed', error: { code: 'IF3006', slug: 'run-timeout' } },
+    ]);
   });
 });

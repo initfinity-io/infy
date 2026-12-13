@@ -2,16 +2,22 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import { describe, expect, it } from 'vitest';
 import { createRegistry } from './index.js';
-import { FAKE_FLOW_ID, FAKE_TOKEN, fakeApi, testContext, type FakeApiOptions, type FakeRequest } from './testing.js';
+import { FAKE_FLOW_ID, FAKE_TOKEN, type FakeApiOptions, type FakeRequest, fakeApi, testContext } from './testing.js';
 
 const reg = createRegistry();
 const ID = FAKE_FLOW_ID;
 const EXEC = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const run = (n: number, status: string, over: Record<string, unknown> = {}) => ({
-  id: EXEC(n), status, error: status === 'failed' ? 'Node failed' : null, durationMs: status === 'completed' || status === 'failed' ? 40 + n : null,
-  createdAt: `2026-01-05T10:00:0${n}.000Z`, updatedAt: `2026-01-05T10:00:0${n}.500Z`, ...over,
+  id: EXEC(n),
+  status,
+  error: status === 'failed' ? 'Node failed' : null,
+  durationMs: status === 'completed' || status === 'failed' ? 40 + n : null,
+  createdAt: `2026-01-05T10:00:0${n}.000Z`,
+  updatedAt: `2026-01-05T10:00:0${n}.500Z`,
+  ...over,
 });
-const jsonRes = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const jsonRes = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /** The list endpoint answers `script[poll]` (the last entry repeats); a function entry may throw a Response instead. */
 function setup(script: Array<ReturnType<typeof run>[] | Response>, extra: FakeApiOptions = {}, machine = true) {
@@ -35,14 +41,28 @@ function setup(script: Array<ReturnType<typeof run>[] | Response>, extra: FakeAp
     env: { INITFINITY_TOKEN: FAKE_TOKEN },
     fetch: api.fetch,
     now: () => clock,
-    sleep: async (ms: number) => { sleeps.push(ms); clock += ms; },
+    sleep: async (ms: number) => {
+      sleeps.push(ms);
+      clock += ms;
+    },
     machine,
     stdio: { lines: (async function* () {})(), write: (l: string) => void lines.push(l) },
   });
   ctx.log = (m: string) => void logs.push(m);
   return { ctx, lines, logs, sleeps, listCalls, api };
 }
-const events = (lines: string[]) => lines.map((l) => JSON.parse(l) as { event: string; execution?: { id: string; status: string }; reason?: string; events?: number; flowId?: string; untrusted?: string[] });
+const events = (lines: string[]) =>
+  lines.map(
+    (l) =>
+      JSON.parse(l) as {
+        event: string;
+        execution?: { id: string; status: string };
+        reason?: string;
+        events?: number;
+        flowId?: string;
+        untrusted?: string[];
+      },
+  );
 
 describe('flows logs', () => {
   it('prints the latest runs oldest first and stops', async () => {
@@ -80,7 +100,9 @@ describe('flows logs', () => {
     ]);
     const r = await reg.run(['flows', 'logs', ID, '--follow', '--timeout', '30'], s.ctx);
     expect(r.envelope.ok).toBe(true);
-    const runs = events(s.lines).filter((x) => x.event === 'run').map((x) => `${x.execution!.id.slice(-1)}:${x.execution!.status}`);
+    const runs = events(s.lines)
+      .filter((x) => x.event === 'run')
+      .map((x) => `${x.execution!.id.slice(-1)}:${x.execution!.status}`);
     expect(runs).toEqual(['1:completed', '2:queued', '2:running', '2:completed']);
     expect(events(s.lines).at(-1)).toMatchObject({ event: 'end', reason: 'timeout', events: 4 });
     // 2s, then 3s, 4.5s while idle; back to 2s after a change.
@@ -113,10 +135,17 @@ describe('flows logs', () => {
 
   it('rides out a few dropped connections and rate limits', async () => {
     const down = new Response(JSON.stringify({ error: { code: 'unavailable', message: 'down' } }), { status: 503 });
-    const limited = new Response(JSON.stringify({ error: { code: 'rate_limited', message: 'slow down' } }), { status: 429, headers: { 'retry-after': '5' } });
+    const limited = new Response(JSON.stringify({ error: { code: 'rate_limited', message: 'slow down' } }), {
+      status: 429,
+      headers: { 'retry-after': '5' },
+    });
     const s = setup([[run(1, 'completed')], down, limited, [run(2, 'completed'), run(1, 'completed')]]);
     await reg.run(['flows', 'logs', ID, '--follow', '--timeout', '60'], s.ctx);
-    expect(events(s.lines).filter((x) => x.event === 'run').map((x) => x.execution!.id.slice(-1))).toEqual(['1', '2']);
+    expect(
+      events(s.lines)
+        .filter((x) => x.event === 'run')
+        .map((x) => x.execution!.id.slice(-1)),
+    ).toEqual(['1', '2']);
     expect(s.logs.filter((m) => m.startsWith('warning')).length).toBe(2);
     expect(s.sleeps.slice(0, 3)).toEqual([2000, 4000, 8000]);
   });
@@ -129,7 +158,10 @@ describe('flows logs', () => {
     expect((r.envelope as { error: { code: string } }).error.code).toBe('NETWORK');
     expect(s.listCalls).toHaveLength(1 + 5);
 
-    const gone = setup([[run(1, 'completed')], new Response(JSON.stringify({ error: { code: 'not_found', message: 'Flow not found' } }), { status: 404 })]);
+    const gone = setup([
+      [run(1, 'completed')],
+      new Response(JSON.stringify({ error: { code: 'not_found', message: 'Flow not found' } }), { status: 404 }),
+    ]);
     const r2 = await reg.run(['flows', 'logs', ID, '--follow'], gone.ctx);
     expect((r2.envelope as { error: { code: string } }).error.code).toBe('NOT_FOUND');
     expect(gone.listCalls).toHaveLength(2);
@@ -141,7 +173,12 @@ describe('flows logs', () => {
     const ctx = Object.assign(testContext(), { env: { INITFINITY_TOKEN: FAKE_TOKEN }, fetch: api.fetch });
     const r = await reg.run(['flows', 'logs', ID], ctx);
     expect((r.envelope as { error: { code: string } }).error.code).toBe('AUTH_REQUIRED');
-    for (const bad of [['--limit', '0'], ['--limit', '51'], ['--timeout', '0'], ['--timeout', '3601']]) {
+    for (const bad of [
+      ['--limit', '0'],
+      ['--limit', '51'],
+      ['--timeout', '0'],
+      ['--timeout', '3601'],
+    ]) {
       const x = await reg.run(['flows', 'logs', ID, ...bad], setup([[]]).ctx);
       expect(x.envelope.ok, bad.join(' ')).toBe(false);
     }
@@ -151,7 +188,9 @@ describe('flows logs', () => {
     const { mcpTools } = await import('./mcp.js');
     await reg.ready();
     for (const profile of ['read', 'all', 'cloud-read'] as const) {
-      expect(mcpTools(reg, profile, ['executions:read', 'flows:read', 'account:read']).map((t) => t.tool.name)).not.toContain('flows_logs');
+      expect(
+        mcpTools(reg, profile, ['executions:read', 'flows:read', 'account:read']).map((t) => t.tool.name),
+      ).not.toContain('flows_logs');
     }
   });
 });
@@ -164,11 +203,17 @@ describe('flows schedules', () => {
     return { api, ctx };
   };
 
-  it('lists a live flow\'s schedule with its next run, and marks flow text untrusted', async () => {
+  it("lists a live flow's schedule with its next run, and marks flow text untrusted", async () => {
     const { ctx, api } = ctxFor(true);
     const r = await reg.run(['flows', 'schedules'], ctx);
-    expect(r.envelope).toMatchObject({ ok: true, data: { schedules: [{ flowId: ID, cron: '0 9 * * *', nextRunAt: '2026-01-06T09:00:00.000Z', lastRunAt: null }] } });
-    expect((r.envelope as unknown as { untrusted: string[] }).untrusted).toEqual(['schedules[].flowName', 'schedules[].nodeId']);
+    expect(r.envelope).toMatchObject({
+      ok: true,
+      data: { schedules: [{ flowId: ID, cron: '0 9 * * *', nextRunAt: '2026-01-06T09:00:00.000Z', lastRunAt: null }] },
+    });
+    expect((r.envelope as unknown as { untrusted: string[] }).untrusted).toEqual([
+      'schedules[].flowName',
+      'schedules[].nodeId',
+    ]);
     expect(api.requests.at(-1)!.query.get('limit')).toBe('50');
     expect(api.requests.at(-1)!.query.has('flow')).toBe(false);
   });
@@ -196,7 +241,9 @@ describe('flows schedules', () => {
   it('is a cloud-read MCP tool', async () => {
     const { mcpTools } = await import('./mcp.js');
     await reg.ready();
-    expect(mcpTools(reg, 'cloud-read', ['flows:read', 'account:read']).map((t) => t.tool.name)).toContain('flows_schedules');
+    expect(mcpTools(reg, 'cloud-read', ['flows:read', 'account:read']).map((t) => t.tool.name)).toContain(
+      'flows_schedules',
+    );
     expect(mcpTools(reg, 'cloud-read', ['account:read']).map((t) => t.tool.name)).not.toContain('flows_schedules');
     expect(mcpTools(reg, 'read').map((t) => t.tool.name)).not.toContain('flows_schedules');
   });

@@ -15,12 +15,20 @@ export function testClock(start = 0): TestClock {
   let timers: Array<{ at: number; fire: (ok: boolean) => void }> = [];
   return {
     now: () => t,
-    sleep: (ms, signal) => new Promise<boolean>((resolve) => {
-      if (signal?.aborted) return resolve(false);
-      const timer = { at: t + ms, fire: resolve };
-      timers.push(timer);
-      signal?.addEventListener('abort', () => { timers = timers.filter((x) => x !== timer); resolve(false); }, { once: true });
-    }),
+    sleep: (ms, signal) =>
+      new Promise<boolean>((resolve) => {
+        if (signal?.aborted) return resolve(false);
+        const timer = { at: t + ms, fire: resolve };
+        timers.push(timer);
+        signal?.addEventListener(
+          'abort',
+          () => {
+            timers = timers.filter((x) => x !== timer);
+            resolve(false);
+          },
+          { once: true },
+        );
+      }),
     async advance(ms) {
       const end = t + ms;
       await turn();

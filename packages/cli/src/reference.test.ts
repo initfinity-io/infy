@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import { describe, expect, it } from 'vitest';
-import { EXIT_CODES } from './docs.js';
 import { RUN_EXIT } from './commands/run.js';
+import { EXIT_CODES } from './docs.js';
 
 /** The documented exit table must agree with the code. */
 describe('generated reference stays honest', () => {

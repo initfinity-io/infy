@@ -7,10 +7,16 @@ import run from './run.js';
 /** `trigger fire` is `run --on`: the same dispatcher mapping the hosted runtime uses, on this machine. */
 export default defineCommand({
   path: ['trigger', 'fire'],
-  summary: 'Fire one of a flow\'s triggers with a payload and run it locally',
-  description: 'Maps the payload through the trigger\'s input mapping, exactly as the dispatcher does, and runs the flow. Output and exit codes match `run`.',
+  summary: "Fire one of a flow's triggers with a payload and run it locally",
+  description:
+    "Maps the payload through the trigger's input mapping, exactly as the dispatcher does, and runs the flow. Output and exit codes match `run`.",
   keywords: ['webhook', 'cron', 'payload', 'simulate', 'event'],
-  examples: [{ cmd: 'initfinity trigger fire flows/hooked.json hook --payload {}', why: 'Fire a trigger as the dispatcher would, then see the run' }],
+  examples: [
+    {
+      cmd: 'initfinity trigger fire flows/hooked.json hook --payload {}',
+      why: 'Fire a trigger as the dispatcher would, then see the run',
+    },
+  ],
   input: z.object({
     file: z.string().meta({ positional: true, description: 'Flow file' }),
     trigger: z.string().meta({ positional: true, description: 'Trigger id' }),
@@ -26,6 +32,18 @@ export default defineCommand({
   idempotent: false,
   untrusted: run.untrusted,
   exitCode: run.exitCode,
-  handler: (input, ctx) => run.handler({ file: input.file, on: input.trigger, payload: input.payload, runId: input.runId, resume: false, allowNet: input.allowNet, allowFs: input.allowFs } as never, ctx),
+  handler: (input, ctx) =>
+    run.handler(
+      {
+        file: input.file,
+        on: input.trigger,
+        payload: input.payload,
+        runId: input.runId,
+        resume: false,
+        allowNet: input.allowNet,
+        allowFs: input.allowFs,
+      } as never,
+      ctx,
+    ),
   render: run.render,
 });

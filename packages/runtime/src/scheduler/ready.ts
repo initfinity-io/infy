@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Json } from '../events/index.js';
-import { edgeKey, type Act, type Delivery, type RunState, type Taint } from './state.js';
+import { type Act, type Delivery, edgeKey, type RunState, type Taint } from './state.js';
 import { sourceWave, type Topology, type TopoNode } from './topology.js';
 
 export type Readiness = 'wait' | 'skip' | { inputs: { [port: string]: Json | Json[] | undefined }; taint?: Taint };
@@ -10,7 +10,8 @@ export type Readiness = 'wait' | 'skip' | { inputs: { [port: string]: Json | Jso
 export function readiness(topo: Topology, state: RunState, act: Act): Readiness {
   const node = topo.nodes.get(act.node)!;
   const byPort = new Map<string, number[]>();
-  for (const ei of node.inEdges) byPort.set(topo.edges[ei]!.toPort, [...(byPort.get(topo.edges[ei]!.toPort) ?? []), ei]);
+  for (const ei of node.inEdges)
+    byPort.set(topo.edges[ei]!.toPort, [...(byPort.get(topo.edges[ei]!.toPort) ?? []), ei]);
   const inputs: { [port: string]: Json | Json[] | undefined } = {};
   const taints: Taint[] = [];
   let total = 0;
@@ -31,7 +32,9 @@ export function readiness(topo: Topology, state: RunState, act: Act): Readiness 
 
 /** Deliveries for one port in edge order, or undefined while any is still missing. */
 function collect(topo: Topology, state: RunState, node: TopoNode, act: Act, edgeIdx: number[]): Delivery[] | undefined {
-  const loopFed = edgeIdx.filter((i) => topo.edges[i]!.kind === 'loop' && act.iteration[topo.loops[topo.edges[i]!.loop!]!.depth]! >= 1);
+  const loopFed = edgeIdx.filter(
+    (i) => topo.edges[i]!.kind === 'loop' && act.iteration[topo.loops[topo.edges[i]!.loop!]!.depth]! >= 1,
+  );
   const scalar = node.plan.inputs[topo.edges[edgeIdx[0]!]!.toPort]?.kind !== 'array';
   const out: Delivery[] = [];
   for (const i of edgeIdx) {

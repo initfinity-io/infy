@@ -14,7 +14,14 @@ export default defineCommand({
     limit: z.number().int().positive().max(20).default(5).meta({ description: 'Maximum results' }),
   }),
   output: z.object({
-    matches: z.array(z.object({ command: z.string(), summary: z.string(), scopes: z.array(z.string()), example: z.string().optional() })),
+    matches: z.array(
+      z.object({
+        command: z.string(),
+        summary: z.string(),
+        scopes: z.array(z.string()),
+        example: z.string().optional(),
+      }),
+    ),
   }),
   errors: [],
   scopes: [],
@@ -46,5 +53,8 @@ export default defineCommand({
       })),
     };
   },
-  render: (d) => (d.matches.length ? d.matches.map((m) => `${m.command}\n    ${m.summary}${m.example ? `\n    e.g. ${m.example}` : ''}`).join('\n') : 'No matching command'),
+  render: (d) =>
+    d.matches.length
+      ? d.matches.map((m) => `${m.command}\n    ${m.summary}${m.example ? `\n    e.g. ${m.example}` : ''}`).join('\n')
+      : 'No matching command',
 });

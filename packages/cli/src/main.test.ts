@@ -1,17 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import { describe, expect, it } from 'vitest';
-import { main, splitGlobalFlags, type MainIo } from './main.js';
+import { type MainIo, main, splitGlobalFlags } from './main.js';
 import { CLI_VERSION } from './version.js';
 
 function io(isTTY = false): MainIo & { out: string; err: string } {
-  const o = { out: '', err: '', isTTY, env: {}, cwd: process.cwd(), stdout: (t: string) => void (o.out += t), stderr: (t: string) => void (o.err += t) };
+  const o = {
+    out: '',
+    err: '',
+    isTTY,
+    env: {},
+    cwd: process.cwd(),
+    stdout: (t: string) => void (o.out += t),
+    stderr: (t: string) => void (o.err += t),
+  };
   return o;
 }
 
 describe('main', () => {
   it('splits global flags and keeps arguments after --', () => {
-    expect(splitGlobalFlags(['check', '--json', '-q', '--', '--json'])).toMatchObject({ json: true, quiet: true, rest: ['check', '--', '--json'] });
+    expect(splitGlobalFlags(['check', '--json', '-q', '--', '--json'])).toMatchObject({
+      json: true,
+      quiet: true,
+      rest: ['check', '--', '--json'],
+    });
     expect(splitGlobalFlags(['--version']).version).toBe(true);
   });
 

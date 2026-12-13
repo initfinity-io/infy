@@ -3,8 +3,8 @@
 import path from 'node:path';
 import { describeInput, kebab } from './argv.js';
 import { findConfig } from './config.js';
-import { DIAGNOSTIC_DOCS } from './diagnostics-docs.js';
 import type { CommandContext } from './define.js';
+import { DIAGNOSTIC_DOCS } from './diagnostics-docs.js';
 import { buildDocs } from './docs.js';
 import { expandPaths, formatOf } from './flowpaths.js';
 
@@ -23,7 +23,9 @@ const FLOW_FILE_ARGS = new Set(['paths', 'file', 'a', 'b', 'base', 'ours', 'thei
 async function flowFiles(ctx: CommandContext): Promise<string[]> {
   try {
     // .json is skipped: package.json and friends are not flows, and flows saved as JSON use .flow.
-    return (await expandPaths(ctx, [])).filter((f) => formatOf(f) && path.extname(f).toLowerCase() !== '.json').map((f) => path.relative(ctx.cwd, f).split(path.sep).join('/'));
+    return (await expandPaths(ctx, []))
+      .filter((f) => formatOf(f) && path.extname(f).toLowerCase() !== '.json')
+      .map((f) => path.relative(ctx.cwd, f).split(path.sep).join('/'));
   } catch {
     return [];
   }
@@ -47,7 +49,9 @@ export async function completeWords(ctx: CommandContext, words: readonly string[
   const starts = (list: Iterable<string>) => [...new Set(list)].filter((w) => w.startsWith(cur)).sort();
 
   // The command is the longest known path made of the words before the cursor, skipping flags.
-  const bareIdx = before.map((_, i) => i).filter((i) => !(before[i] ?? '').startsWith('-') && !(i > 0 && before[i - 1] === '--profile'));
+  const bareIdx = before
+    .map((_, i) => i)
+    .filter((i) => !(before[i] ?? '').startsWith('-') && !(i > 0 && before[i - 1] === '--profile'));
   const bare = bareIdx.map((i) => before[i] ?? '');
   const paths = registry.summaries().map((s) => s.path);
   let command: ReturnType<NonNullable<typeof registry.resolve>>['command'] | undefined;
@@ -63,14 +67,17 @@ export async function completeWords(ctx: CommandContext, words: readonly string[
 
   if (!command) {
     if (cur.startsWith('-')) return { words: starts(GLOBAL_FLAGS), files: false };
-    const next = paths.filter((p) => p.length > bare.length && bare.every((w, i) => p[i] === w)).flatMap((p) => at(p, bare.length));
+    const next = paths
+      .filter((p) => p.length > bare.length && bare.every((w, i) => p[i] === w))
+      .flatMap((p) => at(p, bare.length));
     return { words: starts(next), files: false };
   }
   // A command that also has subcommands (`git`, `plugin`...) offers them first.
   const deeper = paths.filter((p) => p.length > used && bare.slice(0, used).every((w, i) => p[i] === w));
   const afterCommand = before.slice((bareIdx[used - 1] ?? -1) + 1);
   const hasPositional = afterCommand.some((w) => !w.startsWith('-'));
-  if (deeper.length && !hasPositional && !cur.startsWith('-')) return { words: starts(deeper.flatMap((p) => at(p, used))), files: false };
+  if (deeper.length && !hasPositional && !cur.startsWith('-'))
+    return { words: starts(deeper.flatMap((p) => at(p, used))), files: false };
 
   const infos = describeInput(command.input);
   const flags = infos.filter((i) => !i.positional && !i.hidden);
@@ -88,7 +95,7 @@ export async function completeWords(ctx: CommandContext, words: readonly string[
         return { words: [], files: false };
       }
     }
-    const flag = flags.find((f) => (`--${f.name}` === prev || `--${kebab(f.name)}` === prev));
+    const flag = flags.find((f) => `--${f.name}` === prev || `--${kebab(f.name)}` === prev);
     if (flag && flag.kind !== 'boolean') return { words: starts(flag.enumValues ?? []), files: !flag.enumValues };
   }
 
@@ -99,7 +106,7 @@ export async function completeWords(ctx: CommandContext, words: readonly string[
     const w = afterCommand[i] ?? '';
     if (w === '--') continue;
     if (w.startsWith('-')) {
-      const f = flags.find((x) => (`--${x.name}` === w || `--${kebab(x.name)}` === w));
+      const f = flags.find((x) => `--${x.name}` === w || `--${kebab(x.name)}` === w);
       if (f && f.kind !== 'boolean' && !w.includes('=')) i++;
       continue;
     }

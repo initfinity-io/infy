@@ -5,7 +5,7 @@
 // hash. Uses the built CLI's own verifier and its built-in key list, so a wrong key or a mis-signed release
 // fails here, before anything is uploaded.
 //   node scripts/release/verify-release.mjs dist/release 0.2.0
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -26,6 +26,12 @@ const fetchLocal = async (url) => {
   }
 };
 for (const asset of files) {
-  await downloadVerified({ fetch: fetchLocal, releaseBase: 'https://release.local', version, asset, keys: RELEASE_PUBLIC_KEYS });
+  await downloadVerified({
+    fetch: fetchLocal,
+    releaseBase: 'https://release.local',
+    version,
+    asset,
+    keys: RELEASE_PUBLIC_KEYS,
+  });
   console.log(`ok  ${asset}`);
 }

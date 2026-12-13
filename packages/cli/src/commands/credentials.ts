@@ -1,15 +1,30 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import { z } from 'zod/v4';
-import { DEFAULT_API_URL, apiRequest, resolveApiUrl, resolveCredential } from '../api.js';
-import { defineCommand, type CommandContext } from '../define.js';
+import { apiRequest, DEFAULT_API_URL, resolveApiUrl, resolveCredential } from '../api.js';
+import { type CommandContext, defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
 
-const apiUrlInput = z.string().optional().meta({ description: `API address (default ${DEFAULT_API_URL}, or INITFINITY_API_URL)` });
+const apiUrlInput = z
+  .string()
+  .optional()
+  .meta({ description: `API address (default ${DEFAULT_API_URL}, or INITFINITY_API_URL)` });
 const idInput = z.string().meta({ positional: true, description: 'Credential id from `credentials list` (cred_...)' });
 
-const credential = z.object({ id: z.string(), name: z.string().nullable(), provider: z.string().nullable(), createdAt: z.string(), updatedAt: z.string() });
-const shape = (c: { id: string; name: string | null; provider: string | null; createdAt: unknown; updatedAt: unknown }) => ({
+const credential = z.object({
+  id: z.string(),
+  name: z.string().nullable(),
+  provider: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+const shape = (c: {
+  id: string;
+  name: string | null;
+  provider: string | null;
+  createdAt: unknown;
+  updatedAt: unknown;
+}) => ({
   id: c.id,
   name: c.name,
   provider: c.provider,
@@ -22,9 +37,15 @@ const shape = (c: { id: string; name: string | null; provider: string | null; cr
  * It is sent once, never printed, and no command returns it.
  */
 async function secretValue(ctx: CommandContext, prompt: string): Promise<string> {
-  if (!ctx.readSecret) throw new CliError('USAGE_MISSING_VALUE', 'A secret cannot be entered here', { hint: 'Run `initfinity credentials` in a terminal, or pipe the value on stdin.' });
+  if (!ctx.readSecret)
+    throw new CliError('USAGE_MISSING_VALUE', 'A secret cannot be entered here', {
+      hint: 'Run `initfinity credentials` in a terminal, or pipe the value on stdin.',
+    });
   const value = await ctx.readSecret(prompt);
-  if (value.length === 0) throw new CliError('USAGE_MISSING_VALUE', 'No value was given', { hint: 'Pipe the value on stdin, or type it at the prompt.' });
+  if (value.length === 0)
+    throw new CliError('USAGE_MISSING_VALUE', 'No value was given', {
+      hint: 'Pipe the value on stdin, or type it at the prompt.',
+    });
   return value;
 }
 
@@ -33,11 +54,18 @@ const COMMON_ERRORS = ['AUTH_REQUIRED', 'NETWORK', 'RATE_LIMITED', 'USAGE_INVALI
 export const credentialsList = defineCommand({
   path: ['credentials', 'list'],
   summary: 'List your stored credentials (names only)',
-  description: 'Lists the credentials stored for your hosted flows: id, name and provider. Values are write-only and are never shown. Needs the credentials:manage scope, which no login preset includes. Not offered over MCP.',
+  description:
+    'Lists the credentials stored for your hosted flows: id, name and provider. Values are write-only and are never shown. Needs the credentials:manage scope, which no login preset includes. Not offered over MCP.',
   keywords: ['secrets', 'keys', 'tokens', 'vault', 'api key', 'cloud'],
   examples: [{ cmd: 'initfinity credentials list', why: 'See which credentials exist and their ids' }],
   input: z.object({
-    limit: z.coerce.number().int().min(1).max(200).default(100).meta({ description: 'Most credentials to list (1 to 200)' }),
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(200)
+      .default(100)
+      .meta({ description: 'Most credentials to list (1 to 200)' }),
     'api-url': apiUrlInput,
   }),
   output: z.object({ credentials: z.array(credential) }),
@@ -49,19 +77,32 @@ export const credentialsList = defineCommand({
   handler: async (input, ctx) => {
     const apiUrl = resolveApiUrl(ctx, input['api-url']);
     const cred = await resolveCredential(ctx, apiUrl);
-    const { data } = await apiRequest(ctx, apiUrl, 'get', '/credentials', { params: { query: { limit: input.limit } }, token: cred.token });
+    const { data } = await apiRequest(ctx, apiUrl, 'get', '/credentials', {
+      params: { query: { limit: input.limit } },
+      token: cred.token,
+    });
     return { credentials: data.credentials.map(shape) };
   },
-  render: (d) => (d.credentials.length === 0 ? 'No stored credentials' : d.credentials.map((c) => `${c.id}  ${c.name ?? '(unnamed)'}${c.provider ? `  [${c.provider}]` : ''}`).join('\n')),
+  render: (d) =>
+    d.credentials.length === 0
+      ? 'No stored credentials'
+      : d.credentials
+          .map((c) => `${c.id}  ${c.name ?? '(unnamed)'}${c.provider ? `  [${c.provider}]` : ''}`)
+          .join('\n'),
 });
 
 export const credentialsCreate = defineCommand({
   path: ['credentials', 'create'],
   summary: 'Store a new credential (the value is read from stdin or a hidden prompt)',
   description:
-    'Stores a secret for your hosted flows and prints its id; put that id in a flow\'s credential field. The value is read from stdin when piped, or typed at a hidden prompt in a terminal. It is never accepted as an argument, never printed and never returned by the API, so a lost value cannot be recovered: replace it with `credentials replace`. Up to 200 credentials per account. Creating is not retried automatically, so after a network error run `credentials list` before trying again. Running or deploying a flow that uses a credential with a token also needs the credentials:use scope. Needs credentials:manage. Not offered over MCP, so a secret never passes through an agent.',
+    "Stores a secret for your hosted flows and prints its id; put that id in a flow's credential field. The value is read from stdin when piped, or typed at a hidden prompt in a terminal. It is never accepted as an argument, never printed and never returned by the API, so a lost value cannot be recovered: replace it with `credentials replace`. Up to 200 credentials per account. Creating is not retried automatically, so after a network error run `credentials list` before trying again. Running or deploying a flow that uses a credential with a token also needs the credentials:use scope. Needs credentials:manage. Not offered over MCP, so a secret never passes through an agent.",
   keywords: ['secrets', 'add', 'new', 'api key', 'webhook', 'vault', 'cloud'],
-  examples: [{ cmd: 'initfinity credentials create --name "Slack webhook" --provider slack', why: 'Store a secret; type or pipe the value' }],
+  examples: [
+    {
+      cmd: 'initfinity credentials create --name "Slack webhook" --provider slack',
+      why: 'Store a secret; type or pipe the value',
+    },
+  ],
   input: z.object({
     name: z.string().min(1).max(200).meta({ description: 'A name to recognise it by' }),
     provider: z.string().max(200).optional().meta({ description: 'Service it belongs to, for example slack' }),
@@ -81,7 +122,7 @@ export const credentialsCreate = defineCommand({
       body: { name: input.name, ...(input.provider ? { provider: input.provider } : {}), value },
       token: cred.token,
     });
-    ctx.log('note: the value is stored encrypted and cannot be read back. Use the id in a flow\'s credential field.');
+    ctx.log("note: the value is stored encrypted and cannot be read back. Use the id in a flow's credential field.");
     return shape(data);
   },
   render: (d) => `Stored "${d.name}" as ${d.id}`,
@@ -89,10 +130,16 @@ export const credentialsCreate = defineCommand({
 
 export const credentialsReplace = defineCommand({
   path: ['credentials', 'replace'],
-  summary: 'Replace a credential\'s value (read from stdin or a hidden prompt)',
-  description: 'Replaces the stored value, keeping the id so every flow that uses it keeps working. The new value is read from stdin when piped, or typed at a hidden prompt. Optionally rename it or change its provider at the same time. Needs credentials:manage. Not offered over MCP.',
+  summary: "Replace a credential's value (read from stdin or a hidden prompt)",
+  description:
+    'Replaces the stored value, keeping the id so every flow that uses it keeps working. The new value is read from stdin when piped, or typed at a hidden prompt. Optionally rename it or change its provider at the same time. Needs credentials:manage. Not offered over MCP.',
   keywords: ['rotate', 'update', 'secrets', 'change', 'api key', 'cloud'],
-  examples: [{ cmd: 'initfinity credentials replace cred_11111111-2222-4333-8444-555555555555', why: 'Rotate a secret; type or pipe the new value' }],
+  examples: [
+    {
+      cmd: 'initfinity credentials replace cred_11111111-2222-4333-8444-555555555555',
+      why: 'Rotate a secret; type or pipe the new value',
+    },
+  ],
   input: z.object({
     id: idInput,
     name: z.string().min(1).max(200).optional().meta({ description: 'Also rename it' }),
@@ -111,7 +158,11 @@ export const credentialsReplace = defineCommand({
     const value = await secretValue(ctx, 'New credential value (hidden): ');
     const { data } = await apiRequest(ctx, apiUrl, 'put', '/credentials/{id}', {
       params: { path: { id: input.id } },
-      body: { value, ...(input.name ? { name: input.name } : {}), ...(input.provider ? { provider: input.provider } : {}) },
+      body: {
+        value,
+        ...(input.name ? { name: input.name } : {}),
+        ...(input.provider ? { provider: input.provider } : {}),
+      },
       token: cred.token,
     });
     return shape(data);
@@ -122,9 +173,15 @@ export const credentialsReplace = defineCommand({
 export const credentialsDelete = defineCommand({
   path: ['credentials', 'delete'],
   summary: 'Delete a stored credential',
-  description: 'Deletes the credential. Refused with exit 6 while a live flow uses it, because that flow would then silently skip it; switch those flows off, or pass --force. Needs credentials:manage. Not offered over MCP.',
+  description:
+    'Deletes the credential. Refused with exit 6 while a live flow uses it, because that flow would then silently skip it; switch those flows off, or pass --force. Needs credentials:manage. Not offered over MCP.',
   keywords: ['remove', 'revoke', 'secrets', 'cloud'],
-  examples: [{ cmd: 'initfinity credentials delete cred_11111111-2222-4333-8444-555555555555', why: 'Remove a credential that nothing live uses' }],
+  examples: [
+    {
+      cmd: 'initfinity credentials delete cred_11111111-2222-4333-8444-555555555555',
+      why: 'Remove a credential that nothing live uses',
+    },
+  ],
   input: z.object({
     id: idInput,
     force: z.boolean().default(false).meta({ description: 'Delete even if live flows use it' }),

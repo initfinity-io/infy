@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import { describe, expect, it } from 'vitest';
-import { catalogJsonSchema, parseCatalog, CATALOG_SCHEMA_VERSION } from './index.js';
+import { CATALOG_SCHEMA_VERSION, catalogJsonSchema, parseCatalog } from './index.js';
 
 const node = {
   typeKey: 'math',
@@ -16,7 +16,14 @@ const node = {
   ],
   credentials: [],
 };
-const catalog = { catalogSchema: CATALOG_SCHEMA_VERSION, catalogRevision: '0123456789abcdef', appVersion: '1.0.0', generatedAt: '2026-01-01T00:00:00Z', lang: 'en', nodes: [node] };
+const catalog = {
+  catalogSchema: CATALOG_SCHEMA_VERSION,
+  catalogRevision: '0123456789abcdef',
+  appVersion: '1.0.0',
+  generatedAt: '2026-01-01T00:00:00Z',
+  lang: 'en',
+  nodes: [node],
+};
 
 describe('catalog schema', () => {
   it('accepts a valid catalog', () => {

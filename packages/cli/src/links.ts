@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import path from 'node:path';
-import type { CommandContext } from './define.js';
 import { findConfig } from './config.js';
+import type { CommandContext } from './define.js';
 
 /**
  * Which local file is which hosted flow. Flow ids are per account, so the map is local state kept per API

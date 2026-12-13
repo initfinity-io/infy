@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { encodeFlowFlob } from '@initfinity/fdl';
 import { z } from 'zod/v4';
-import { DEFAULT_API_URL, apiRequest, resolveApiUrl, resolveCredential } from '../api.js';
+import { apiRequest, DEFAULT_API_URL, resolveApiUrl, resolveCredential } from '../api.js';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
 import { v1KindOf } from '../flowmerge-v1.js';
@@ -40,7 +40,10 @@ export default defineCommand({
     file: z.string().meta({ positional: true, description: 'Flow file (.fdl, .flow, .json or .flob)' }),
     'app-url': z.string().default(DEFAULT_APP_URL).meta({ description: 'Editor address, for a local dev server' }),
     'print-url': z.boolean().default(false).meta({ description: 'Print the link and do not launch a browser' }),
-    'api-url': z.string().optional().meta({ description: `API address for a handoff (default ${DEFAULT_API_URL}, or INITFINITY_API_URL)` }),
+    'api-url': z
+      .string()
+      .optional()
+      .meta({ description: `API address for a handoff (default ${DEFAULT_API_URL}, or INITFINITY_API_URL)` }),
   }),
   output,
   errors: ['NOT_FOUND', 'USAGE_INVALID_VALUE', 'FDL_PARSE', 'AUTH_REQUIRED', 'NETWORK', 'RATE_LIMITED'],
@@ -52,30 +55,49 @@ export default defineCommand({
     try {
       base = new URL(input['app-url']);
     } catch {
-      throw new CliError('USAGE_INVALID_VALUE', `--app-url is not a URL: ${input['app-url']}`, { pointer: '--app-url' });
+      throw new CliError('USAGE_INVALID_VALUE', `--app-url is not a URL: ${input['app-url']}`, {
+        pointer: '--app-url',
+      });
     }
-    if (base.protocol !== 'https:' && !(base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))) {
-      throw new CliError('USAGE_INVALID_VALUE', '--app-url must be https (http only for localhost)', { pointer: '--app-url' });
+    if (
+      base.protocol !== 'https:' &&
+      !(base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))
+    ) {
+      throw new CliError('USAGE_INVALID_VALUE', '--app-url must be https (http only for localhost)', {
+        pointer: '--app-url',
+      });
     }
     base.hash = '';
 
     const src = path.resolve(ctx.cwd, input.file);
-    if (!(await ctx.fs.exists(src))) throw new CliError('NOT_FOUND', `No such file: ${input.file}`, { pointer: input.file });
+    if (!(await ctx.fs.exists(src)))
+      throw new CliError('NOT_FOUND', `No such file: ${input.file}`, { pointer: input.file });
     if (!v1KindOf(await ctx.fs.readFile(src), new Uint8Array())) throw oldFormatError(input.file);
     const { flow } = await loadFlowV1(ctx, input.file);
     // A link to someone's hosted flow is theirs, not the editor's: it never travels in the link.
     const layout = (flow as { layout?: Record<string, unknown> }).layout;
-    if (layout && 'hostedFlowId' in layout) { const { hostedFlowId: _link, ...rest } = layout; (flow as { layout?: unknown }).layout = rest; }
+    if (layout && 'hostedFlowId' in layout) {
+      const { hostedFlowId: _link, ...rest } = layout;
+      (flow as { layout?: unknown }).layout = rest;
+    }
     const bytes = await encodeFlowFlob(flow as never);
     const encoded = Buffer.from(bytes).toString('base64url');
     const launching = !input['print-url'] && ctx.openUrl !== undefined;
-    const limit = launching ? (process.platform === 'win32' ? LAUNCH_MAX_ENCODED.win32 : LAUNCH_MAX_ENCODED.other) : APP_MAX_ENCODED;
+    const limit = launching
+      ? process.platform === 'win32'
+        ? LAUNCH_MAX_ENCODED.win32
+        : LAUNCH_MAX_ENCODED.other
+      : APP_MAX_ENCODED;
     let url = `${base.toString()}#open=v1.${encoded}`;
     let method: 'fragment' | 'handoff' = 'fragment';
     let expiresAt: string | undefined;
     if (encoded.length > limit) {
       const tooLarge = (hint: string) =>
-        new CliError('USAGE_INVALID_VALUE', `${input.file} is too large for a link (${encoded.length} characters, limit ${limit})`, { pointer: input.file, hint });
+        new CliError(
+          'USAGE_INVALID_VALUE',
+          `${input.file} is too large for a link (${encoded.length} characters, limit ${limit})`,
+          { pointer: input.file, hint },
+        );
       const drag = `Write a file with \`initfinity convert ${input.file} --out flow.flob\` and drag it into the editor.`;
       // Only a terminal can reach the network (MCP's offline tools cannot), and only a signed-in one can hand off.
       if (!ctx.fetch) throw tooLarge(drag);
@@ -85,7 +107,10 @@ export default defineCommand({
       try {
         token = (await resolveCredential(ctx, apiUrl)).token;
       } catch (err) {
-        if (err instanceof CliError && err.code === 'AUTH_REQUIRED') throw tooLarge(`Sign in with \`initfinity login\` to hand a large flow to the editor through your account, or: ${drag.charAt(0).toLowerCase()}${drag.slice(1)}`);
+        if (err instanceof CliError && err.code === 'AUTH_REQUIRED')
+          throw tooLarge(
+            `Sign in with \`initfinity login\` to hand a large flow to the editor through your account, or: ${drag.charAt(0).toLowerCase()}${drag.slice(1)}`,
+          );
         throw err;
       }
       const { data } = await apiRequest(ctx, apiUrl, 'post', '/handoffs', { body: { payload: encoded }, token });

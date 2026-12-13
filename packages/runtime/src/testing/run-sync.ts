@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Command, ErrorInfo, Json, RunEvent } from '../events/index.js';
 import { hashJson, nodeAt, nodePathOf, type Plan } from '../plan/index.js';
-import { findAct, initState, resume, step, type Limits, type RunState } from '../scheduler/index.js';
+import { findAct, initState, type Limits, type RunState, resume, step } from '../scheduler/index.js';
 import { BEHAVIORS, EFFECT_LABELS, FixtureError, streamPlan } from './fixture-nodes.js';
 
 export interface SyncRun {
@@ -43,8 +43,20 @@ export interface SyncOptions {
 
 /** Minimal sequential driver for reducer tests: runs fixture behaviors in the order Invoke commands arrive. */
 export function runSync(plan: Plan, options: SyncOptions | Partial<Limits> = {}): SyncRun {
-  const opts: SyncOptions = 'limits' in options || 'resume' in options || 'advanceMsAfterSuspend' in options || 'cancelAfter' in options || 'cancelAfterSuspend' in options || 'interactive' in options || 'cache' in options ? (options as SyncOptions) : { limits: options as Partial<Limits> };
-  let state = initState(plan, { ...opts.limits, ...(opts.interactive === undefined ? {} : { interactive: opts.interactive }) });
+  const opts: SyncOptions =
+    'limits' in options ||
+    'resume' in options ||
+    'advanceMsAfterSuspend' in options ||
+    'cancelAfter' in options ||
+    'cancelAfterSuspend' in options ||
+    'interactive' in options ||
+    'cache' in options
+      ? (options as SyncOptions)
+      : { limits: options as Partial<Limits> };
+  let state = initState(plan, {
+    ...opts.limits,
+    ...(opts.interactive === undefined ? {} : { interactive: opts.interactive }),
+  });
   const log: RunEvent[] = [];
   const started: string[] = [];
   let finish: SyncRun['finish'];
@@ -56,43 +68,77 @@ export function runSync(plan: Plan, options: SyncOptions | Partial<Limits> = {})
   let now = 0;
   const queue: Command[] = [];
   /** Stream invocations: remaining emits, resumed when the driver sees Admit. */
-  const streams = new Map<string, { emits: Array<Record<string, never>>; final: Record<string, never>; failAfter?: number; sent: number }>();
+  const streams = new Map<
+    string,
+    { emits: Array<Record<string, never>>; final: Record<string, never>; failAfter?: number; sent: number }
+  >();
   let cancelNow = false;
   const executions: { [node: string]: number } = {};
   const cached: string[] = [];
   const absorb = (r: { state: RunState; events: RunEvent[]; commands: Command[] }): void => {
     state = r.state;
     for (const e of r.events) {
-      if (opts.cancelAfter && state.status !== 'canceling' && ((e.type === 'NodeStarted' && `${e.activation} started` === opts.cancelAfter) || (e.type === 'NodeRetried' && `${e.activation} retried` === opts.cancelAfter))) cancelNow = true;
-      log.push(e); if ((e.type === 'NodeStarted' && e.attempt === 1) || e.type === 'NodeSkipped' || (e.type === 'NodeFailed' && !e.supersedes)) started.push(e.activation); }
+      if (
+        opts.cancelAfter &&
+        state.status !== 'canceling' &&
+        ((e.type === 'NodeStarted' && `${e.activation} started` === opts.cancelAfter) ||
+          (e.type === 'NodeRetried' && `${e.activation} retried` === opts.cancelAfter))
+      )
+        cancelNow = true;
+      log.push(e);
+      if (
+        (e.type === 'NodeStarted' && e.attempt === 1) ||
+        e.type === 'NodeSkipped' ||
+        (e.type === 'NodeFailed' && !e.supersedes)
+      )
+        started.push(e.activation);
+    }
     queue.push(...r.commands);
   };
   const feed = (ev: RunEvent): void => {
     log.push(ev);
-    if (ev.type === 'NodeEmitted' && state.status !== 'canceling' && `${ev.activation} emitted` === opts.cancelAfter) cancelNow = true; absorb(step(plan, state, ev)); };
+    if (ev.type === 'NodeEmitted' && state.status !== 'canceling' && `${ev.activation} emitted` === opts.cancelAfter)
+      cancelNow = true;
+    absorb(step(plan, state, ev));
+  };
   /** Sends the next emit, or the final return once all emits were admitted. */
   const pump = (id: string): void => {
     const s = streams.get(id);
     if (!s) return;
     if (s.failAfter !== undefined && s.sent >= s.failAfter) {
       streams.delete(id);
-      feed({ type: 'NodeFailed', activation: id, error: { slug: 'node-error', code: 'IF2001', message: 'stream failed' } });
+      feed({
+        type: 'NodeFailed',
+        activation: id,
+        error: { slug: 'node-error', code: 'IF2001', message: 'stream failed' },
+      });
     } else if (s.sent < s.emits.length) feed({ type: 'NodeEmitted', activation: id, outputs: s.emits[s.sent++]! });
-    else { streams.delete(id); feed({ type: 'NodeCompleted', activation: id, outputs: s.final }); }
+    else {
+      streams.delete(id);
+      feed({ type: 'NodeCompleted', activation: id, outputs: s.final });
+    }
   };
   const suspend = (id: string, node: Plan['nodes'][number], owner: Plan, input: Json | undefined): void => {
     const approve = node.type === 't.approve';
     const sec = node.config.timeoutSec;
     const hasEdge = owner.edges.some((e) => e.from.node === node.id && e.from.port === 'timeout');
     feed({
-      type: 'NodeSuspended', activation: id, kind: approve ? 'approve' : 'ask',
+      type: 'NodeSuspended',
+      activation: id,
+      kind: approve ? 'approve' : 'ask',
       ...(approve ? { prompt: { title: node.config.title ?? null } } : {}),
-      ...(approve && typeof sec === 'number' ? { timeout: { ms: sec * 1000, ...(hasEdge ? { outputs: { timeout: input } } : {}) } } : {}),
+      ...(approve && typeof sec === 'number'
+        ? { timeout: { ms: sec * 1000, ...(hasEdge ? { outputs: { timeout: input } } : {}) } }
+        : {}),
     });
   };
   const drain = (): void => {
     while (queue.length > 0 || cancelNow) {
-      if (cancelNow) { cancelNow = false; feed({ type: 'CancelRequested', reason: 'user' }); continue; }
+      if (cancelNow) {
+        cancelNow = false;
+        feed({ type: 'CancelRequested', reason: 'user' });
+        continue;
+      }
       const cmd = queue.shift()!;
       if (cmd.type === 'Cancel') {
         const n = nodeAt(plan, nodePathOf(cmd.activation))!.node;
@@ -100,17 +146,29 @@ export function runSync(plan: Plan, options: SyncOptions | Partial<Limits> = {})
         continue;
       }
       if (state.status === 'canceling' && cmd.type !== 'Finish') continue;
-      if (cmd.type === 'Finish') { finish = cmd; firstFinish ??= cmd; continue; }
-      if (cmd.type === 'Admit') { pump(cmd.activation); continue; }
+      if (cmd.type === 'Finish') {
+        finish = cmd;
+        firstFinish ??= cmd;
+        continue;
+      }
+      if (cmd.type === 'Admit') {
+        pump(cmd.activation);
+        continue;
+      }
       if (cmd.type === 'Sleep') {
         if (findAct(state, cmd.activation)?.status === 'suspended') deadlines.set(cmd.activation, now + cmd.ms);
-        else { retryDelaysMs.push(cmd.ms); feed({ type: 'TimerFired', activation: cmd.activation }); }
+        else {
+          retryDelaysMs.push(cmd.ms);
+          feed({ type: 'TimerFired', activation: cmd.activation });
+        }
         continue;
       }
       if (cmd.type !== 'Invoke') continue;
       const { node, plan: owner } = nodeAt(plan, cmd.activation.node)!;
       const effects = EFFECT_LABELS[node.type] ?? [];
-      const store = (outputs: { [port: string]: Json | undefined }): void => { if (cmd.cache && opts.cache) opts.cache.set(cmd.cache.key, { outputs, hash: hashJson(outputs), effects }); };
+      const store = (outputs: { [port: string]: Json | undefined }): void => {
+        if (cmd.cache && opts.cache) opts.cache.set(cmd.cache.key, { outputs, hash: hashJson(outputs), effects });
+      };
       if (cmd.cache) {
         const hit = opts.cache?.get(cmd.cache.key);
         if (hit && hashJson(hit.outputs) === hit.hash) {
@@ -128,31 +186,56 @@ export function runSync(plan: Plan, options: SyncOptions | Partial<Limits> = {})
         pump(cmd.activation.id);
         continue;
       }
-      if (node.type === 't.ask' || node.type === 't.approve') { suspend(cmd.activation.id, node, owner, cmd.inputs.in as Json | undefined); continue; }
+      if (node.type === 't.ask' || node.type === 't.approve') {
+        suspend(cmd.activation.id, node, owner, cmd.inputs.in as Json | undefined);
+        continue;
+      }
       const attempt = findAct(state, cmd.activation.id)!.attempt ?? 1;
       if (node.type === 't.hang') {
         // Virtual clock: a hung attempt times out at once when the node has a timeout.
         const done = typeof node.config.completeOnAttempt === 'number' && attempt >= node.config.completeOnAttempt;
         if (done) feed({ type: 'NodeCompleted', activation: cmd.activation.id, outputs: { out: 1 } });
-        else if (node.node.timeoutMs !== undefined) feed({ type: 'NodeFailed', activation: cmd.activation.id, error: { slug: 'timeout', code: 'IF3005', message: 'Node timed out.' } });
+        else if (node.node.timeoutMs !== undefined)
+          feed({
+            type: 'NodeFailed',
+            activation: cmd.activation.id,
+            error: { slug: 'timeout', code: 'IF3005', message: 'Node timed out.' },
+          });
         continue;
       }
       try {
-        if (node.type === 't.failn' && attempt <= Number(node.config.times)) throw new FixtureError(String(node.config.code), 'failed');
-        if (node.type === 't.failn') { feed({ type: 'NodeCompleted', activation: cmd.activation.id, outputs: { out: 1 } }); continue; }
+        if (node.type === 't.failn' && attempt <= Number(node.config.times))
+          throw new FixtureError(String(node.config.code), 'failed');
+        if (node.type === 't.failn') {
+          feed({ type: 'NodeCompleted', activation: cmd.activation.id, outputs: { out: 1 } });
+          continue;
+        }
         const outputs = BEHAVIORS[node.type.slice(2)]!(cmd.inputs, node.config);
-        feed({ type: 'NodeCompleted', activation: cmd.activation.id, outputs, ...(effects.length > 0 ? { effects } : {}) });
+        feed({
+          type: 'NodeCompleted',
+          activation: cmd.activation.id,
+          outputs,
+          ...(effects.length > 0 ? { effects } : {}),
+        });
         store(outputs);
       } catch (err) {
         const e = err as Error & { code?: string };
-        const error: ErrorInfo = { slug: err instanceof FixtureError ? e.code! : 'node-error', code: 'IF2001', message: e.message };
+        const error: ErrorInfo = {
+          slug: err instanceof FixtureError ? e.code! : 'node-error',
+          code: 'IF2001',
+          message: e.message,
+        };
         feed({ type: 'NodeFailed', activation: cmd.activation.id, error });
       }
     }
   };
   feed({ type: 'RunStarted' });
   drain();
-  if (finish?.status === 'suspended' && opts.cancelAfterSuspend) { cancelNow = true; finish = undefined; drain(); }
+  if (finish?.status === 'suspended' && opts.cancelAfterSuspend) {
+    cancelNow = true;
+    finish = undefined;
+    drain();
+  }
   if (finish?.status === 'suspended' && opts.advanceMsAfterSuspend !== undefined) {
     now += opts.advanceMsAfterSuspend;
     for (const [id, at] of [...deadlines].sort((a, b) => a[1] - b[1])) {
@@ -163,20 +246,55 @@ export function runSync(plan: Plan, options: SyncOptions | Partial<Limits> = {})
     }
   }
   for (const input of opts.resume ?? []) {
-    if (state.status === 'canceled') { const r = resume(plan, log, { activation: input.activation, outputs: {} }); if (!r.ok) resumeError = r.error; break; }
+    if (state.status === 'canceled') {
+      const r = resume(plan, log, { activation: input.activation, outputs: {} });
+      if (!r.ok) resumeError = r.error;
+      break;
+    }
     if (finish?.status !== 'suspended') break;
     const node = nodeAt(plan, nodePathOf(input.activation))?.node;
     const answer = input.answer;
-    const outputs: { [port: string]: Json | undefined } = node?.type === 't.approve' ? { [answer === 'approve' ? 'approved' : 'rejected']: approveValue(plan, state, input.activation) } : { out: answer };
-    if (node?.type === 't.approve' && answer !== 'approve' && answer !== 'reject') { resumeError = { slug: 'answer-rejected', code: 'IF4301', message: 'The answer must be approve or reject.' }; break; }
-    const r = resume(plan, log, { activation: input.activation, outputs, ...(answer === undefined ? {} : { answer }), ...(input.by === undefined ? {} : { by: input.by }) }, plan.hash, { ...opts.limits, ...(opts.interactive === undefined ? {} : { interactive: opts.interactive }) });
-    if (!r.ok) { resumeError = r.error; break; }
+    const outputs: { [port: string]: Json | undefined } =
+      node?.type === 't.approve'
+        ? { [answer === 'approve' ? 'approved' : 'rejected']: approveValue(plan, state, input.activation) }
+        : { out: answer };
+    if (node?.type === 't.approve' && answer !== 'approve' && answer !== 'reject') {
+      resumeError = { slug: 'answer-rejected', code: 'IF4301', message: 'The answer must be approve or reject.' };
+      break;
+    }
+    const r = resume(
+      plan,
+      log,
+      {
+        activation: input.activation,
+        outputs,
+        ...(answer === undefined ? {} : { answer }),
+        ...(input.by === undefined ? {} : { by: input.by }),
+      },
+      plan.hash,
+      { ...opts.limits, ...(opts.interactive === undefined ? {} : { interactive: opts.interactive }) },
+    );
+    if (!r.ok) {
+      resumeError = r.error;
+      break;
+    }
     log.push(r.resumed);
     finish = undefined;
     absorb(r);
     drain();
   }
-  return { state, executions, cached, retryDelaysMs, attempts: Object.fromEntries(Object.values(state.acts).map((a) => [a.id, a.attempt ?? 1])), order: started.map((id) => `${id} ${findAct(state, id)!.status}`), events: log, finish, ...(firstFinish ? { firstFinish } : {}), ...(resumeError ? { resumeError } : {}) };
+  return {
+    state,
+    executions,
+    cached,
+    retryDelaysMs,
+    attempts: Object.fromEntries(Object.values(state.acts).map((a) => [a.id, a.attempt ?? 1])),
+    order: started.map((id) => `${id} ${findAct(state, id)!.status}`),
+    events: log,
+    finish,
+    ...(firstFinish ? { firstFinish } : {}),
+    ...(resumeError ? { resumeError } : {}),
+  };
 }
 
 /** The value an approve node passes on: its `in` input, read from the deliveries that fed it. */

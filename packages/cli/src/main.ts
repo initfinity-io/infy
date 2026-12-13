@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import path from 'node:path';
+import type { Catalog } from '@initfinity/catalog';
 import { topHelp } from './commands/manifest.js';
-import { CLI_VERSION } from './version.js';
 import type { CommandContext } from './define.js';
 import { CliError } from './errors.js';
 import { nodeFs } from './fs.js';
-import type { Catalog } from '@initfinity/catalog';
 import type { Registry } from './registry.js';
+import { CLI_VERSION } from './version.js';
 
 export interface MainIo {
   stdout: (text: string) => void;
@@ -89,12 +89,20 @@ export async function main(argv: readonly string[], io: MainIo = defaultIo(), in
       (catalogPromise ??= (async () => {
         const { loadProjectCatalog } = await import('./catalog.js');
         const { resolveApiUrl } = await import('./api.js');
-        return loadProjectCatalog({ fs, env: io.env, cwd: io.cwd, fetch: ctx.fetch, signal: abort.signal, apiUrl: () => resolveApiUrl(ctx) });
+        return loadProjectCatalog({
+          fs,
+          env: io.env,
+          cwd: io.cwd,
+          fetch: ctx.fetch,
+          signal: abort.signal,
+          apiUrl: () => resolveApiUrl(ctx),
+        });
       })()),
     confirm: async () => false,
     machine: flags.json || (!io.isTTY && !flags.text),
     signal: abort.signal,
-    readSecret: async (prompt) => (await import('./secret-input.js')).readSecret({ input: process.stdin, write: (t) => void io.stderr(t) }, prompt),
+    readSecret: async (prompt) =>
+      (await import('./secret-input.js')).readSecret({ input: process.stdin, write: (t) => void io.stderr(t) }, prompt),
     openUrl: async (url) => (await import('./launch.js')).launchUrl(url, io.env),
     fetch: (input, init) => fetch(input, init),
     install: (await import('./install.js')).currentInstallInfo(),

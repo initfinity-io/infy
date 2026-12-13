@@ -6,7 +6,12 @@ import type { Ctx, FieldType, Json } from '@initfinity/node-api';
  * The inputs object the dataframe bodies expect: configured fields (with their defaults, which the host does not apply),
  * then wired values on top. Unwired and null ports are left out, so the body sees them as `undefined`.
  */
-export function frame(ctx: Ctx, ports: { [k: string]: Json | undefined }, config: { [k: string]: FieldType }, body: (inputs: { [k: string]: unknown }) => { [k: string]: Json | undefined }): { [k: string]: Json | undefined } {
+export function frame(
+  ctx: Ctx,
+  ports: { [k: string]: Json | undefined },
+  config: { [k: string]: FieldType },
+  body: (inputs: { [k: string]: unknown }) => { [k: string]: Json | undefined },
+): { [k: string]: Json | undefined } {
   const inputs: { [k: string]: unknown } = {};
   for (const [k, f] of Object.entries(config)) if ('default' in f && f.default !== undefined) inputs[k] = f.default;
   Object.assign(inputs, ctx.config);

@@ -10,6 +10,7 @@ export function flowJsonSchema(): Record<string, unknown> {
   return {
     ...(flow1Schema as unknown as Record<string, unknown>),
     $id: FLOW_SCHEMA_URL,
-    description: 'An initfinity.flow/1 flow saved as JSON. For version control prefer FDL 1 (.fdl); `initfinity convert` goes both ways.',
+    description:
+      'An initfinity.flow/1 flow saved as JSON. For version control prefer FDL 1 (.fdl); `initfinity convert` goes both ways.',
   };
 }

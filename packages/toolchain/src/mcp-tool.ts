@@ -3,11 +3,24 @@
 import type { Diagnostic, Flow } from '@initfinity/flow-schema';
 import { contractOf } from './contract.js';
 
-export interface McpTool { name: string; description?: string; inputSchema: Record<string, unknown>; outputSchema: Record<string, unknown> }
+export interface McpTool {
+  name: string;
+  description?: string;
+  inputSchema: Record<string, unknown>;
+  outputSchema: Record<string, unknown>;
+}
 
 const objectSchema = (props: Record<string, unknown>): Record<string, unknown> => {
-  const clean = Object.fromEntries(Object.entries(props).map(([k, v]) => { const { required: _r, ...rest } = v as Record<string, unknown>; return [k, rest]; }));
-  const required = Object.entries(props).filter(([, v]) => (v as { required?: unknown }).required === true).map(([k]) => k).sort();
+  const clean = Object.fromEntries(
+    Object.entries(props).map(([k, v]) => {
+      const { required: _r, ...rest } = v as Record<string, unknown>;
+      return [k, rest];
+    }),
+  );
+  const required = Object.entries(props)
+    .filter(([, v]) => (v as { required?: unknown }).required === true)
+    .map(([k]) => k)
+    .sort();
   return { type: 'object', properties: clean, ...(required.length ? { required } : {}), additionalProperties: false };
 };
 
@@ -18,7 +31,25 @@ const objectSchema = (props: Record<string, unknown>): Record<string, unknown> =
 export function mcpToolOf(flow: Flow): { tool?: McpTool; diagnostics: Diagnostic[] } {
   const c = contractOf(flow);
   if (!c.inputs && !c.outputs) {
-    return { diagnostics: [{ code: 'IF1407', slug: 'flow-untyped', severity: 'error', message: `Flow ${flow.id} declares no inputs or outputs, so it cannot be served as an MCP tool. Declare both in the flow.`, path: '/inputs' }] };
+    return {
+      diagnostics: [
+        {
+          code: 'IF1407',
+          slug: 'flow-untyped',
+          severity: 'error',
+          message: `Flow ${flow.id} declares no inputs or outputs, so it cannot be served as an MCP tool. Declare both in the flow.`,
+          path: '/inputs',
+        },
+      ],
+    };
   }
-  return { tool: { name: flow.id, ...(flow.name ? { description: flow.name } : {}), inputSchema: objectSchema(c.inputs ?? {}), outputSchema: objectSchema(c.outputs ?? {}) }, diagnostics: [] };
+  return {
+    tool: {
+      name: flow.id,
+      ...(flow.name ? { description: flow.name } : {}),
+      inputSchema: objectSchema(c.inputs ?? {}),
+      outputSchema: objectSchema(c.outputs ?? {}),
+    },
+    diagnostics: [],
+  };
 }

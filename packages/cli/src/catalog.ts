@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseCatalog, type Catalog } from '@initfinity/catalog';
+import { type Catalog, parseCatalog } from '@initfinity/catalog';
 import { CliError } from './errors.js';
 import type { FileSystem } from './fs.js';
 
@@ -17,7 +17,9 @@ export const EMBEDDED_CATALOGS = '__INITFINITY_CATALOGS__';
 function catalogDirs(): string[] {
   const dirs: string[] = [];
   try {
-    dirs.push(path.join(path.dirname(createRequire(import.meta.url).resolve('@initfinity/catalog/package.json')), 'data'));
+    dirs.push(
+      path.join(path.dirname(createRequire(import.meta.url).resolve('@initfinity/catalog/package.json')), 'data'),
+    );
   } catch {
     /* not installed as a package; the published CLI ships its own copy */
   }
@@ -32,15 +34,17 @@ export async function loadInstalledCatalog(fs: FileSystem, lang = 'en'): Promise
   if (hit) return hit;
   const dirs = catalogDirs();
   const candidates = lang === 'en' ? ['catalog.json'] : [`catalog.${lang}.json`, 'catalog.json'];
-  for (const name of candidates) for (const dir of dirs) {
-    const file = path.join(dir, name);
-    if (!(await fs.exists(file))) continue;
-    // The shipped catalog is generated and validated when the catalog package is built, so start-up only
-    // checks its shape; full validation (about 10 ms) is kept for files users bring (`extraCatalogs`).
-    const raw = JSON.parse(await fs.readText(file)) as Catalog;
-    if (raw?.catalogSchema !== 1 || !Array.isArray(raw.nodes)) throw new CliError('CATALOG_MISSING', `Catalog ${name} has an unexpected shape`);
-    return raw;
-  }
+  for (const name of candidates)
+    for (const dir of dirs) {
+      const file = path.join(dir, name);
+      if (!(await fs.exists(file))) continue;
+      // The shipped catalog is generated and validated when the catalog package is built, so start-up only
+      // checks its shape; full validation (about 10 ms) is kept for files users bring (`extraCatalogs`).
+      const raw = JSON.parse(await fs.readText(file)) as Catalog;
+      if (raw?.catalogSchema !== 1 || !Array.isArray(raw.nodes))
+        throw new CliError('CATALOG_MISSING', `Catalog ${name} has an unexpected shape`);
+      return raw;
+    }
   throw new CliError('CATALOG_MISSING', 'No catalog.json found in @initfinity/catalog', {
     hint: 'Reinstall the CLI.',
   });
@@ -49,7 +53,8 @@ export async function loadInstalledCatalog(fs: FileSystem, lang = 'en'): Promise
 const EXTRA_KEYS = new WeakMap<Catalog, ReadonlySet<string>>();
 
 /** True when the node type came from a project-local catalog (`extraCatalogs`) rather than the shipped one. */
-export const isExtraNode = (catalog: Catalog, typeKey: string): boolean => EXTRA_KEYS.get(catalog)?.has(typeKey) ?? false;
+export const isExtraNode = (catalog: Catalog, typeKey: string): boolean =>
+  EXTRA_KEYS.get(catalog)?.has(typeKey) ?? false;
 
 /** Adds project-local catalogs (plugin or custom nodes). A type key that already exists is an error. */
 export async function loadExtraCatalogs(fs: FileSystem, base: Catalog, files: readonly string[]): Promise<Catalog> {
@@ -66,7 +71,10 @@ export async function loadExtraCatalogs(fs: FileSystem, base: Catalog, files: re
     const parsed = parseCatalog(raw);
     if (!parsed.ok) throw new CliError('CONFIG_INVALID', `${file}: ${parsed.errors[0]}`, { pointer: file });
     for (const n of parsed.catalog.nodes) {
-      if (seen.has(n.typeKey)) throw new CliError('CONFIG_INVALID', `${file}: node type "${n.typeKey}" already exists in the catalog`, { pointer: file });
+      if (seen.has(n.typeKey))
+        throw new CliError('CONFIG_INVALID', `${file}: node type "${n.typeKey}" already exists in the catalog`, {
+          pointer: file,
+        });
       seen.add(n.typeKey);
       extra.add(n.typeKey);
       nodes.push(n);
@@ -107,17 +115,34 @@ export async function loadProjectCatalog(deps: LoadCatalogDeps): Promise<Catalog
     const now = (deps.now ?? Date.now)();
     if (deps.fetch && (!entry || now - Date.parse(entry.fetchedAt) > cache.CATALOG_MAX_AGE_MS)) {
       try {
-        const got = await cache.fetchCatalog({ fetch: deps.fetch, apiUrl, lang: base.lang, etag: entry?.etag, signal: deps.signal, timeoutMs: 3000 });
-        const next = { apiUrl, etag: got.status === 'updated' ? got.etag : entry?.etag, fetchedAt: new Date(now).toISOString(), catalog: got.status === 'updated' ? got.catalog : entry!.catalog };
+        const got = await cache.fetchCatalog({
+          fetch: deps.fetch,
+          apiUrl,
+          lang: base.lang,
+          etag: entry?.etag,
+          signal: deps.signal,
+          timeoutMs: 3000,
+        });
+        const next = {
+          apiUrl,
+          etag: got.status === 'updated' ? got.etag : entry?.etag,
+          fetchedAt: new Date(now).toISOString(),
+          catalog: got.status === 'updated' ? got.catalog : entry!.catalog,
+        };
         await cache.writeCatalogCache(deps.fs, file, next);
         entry = next;
       } catch {
         /* offline or the server publishes no catalog: keep what we have */
       }
     }
-    if (entry && Date.parse(entry.catalog.generatedAt) >= Date.parse(base.generatedAt)) base = cache.markCatalogOrigin(entry.catalog, 'cache');
+    if (entry && Date.parse(entry.catalog.generatedAt) >= Date.parse(base.generatedAt))
+      base = cache.markCatalogOrigin(entry.catalog, 'cache');
   }
   if (!found.config.extraCatalogs?.length) return base;
-  const merged = await loadExtraCatalogs(deps.fs, base, found.config.extraCatalogs.map((f) => path.resolve(found.dir, f)));
+  const merged = await loadExtraCatalogs(
+    deps.fs,
+    base,
+    found.config.extraCatalogs.map((f) => path.resolve(found.dir, f)),
+  );
   return cache.markCatalogOrigin(merged, cache.catalogOrigin(base));
 }

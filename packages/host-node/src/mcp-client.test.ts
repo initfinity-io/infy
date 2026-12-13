@@ -7,24 +7,32 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { guardedFetch, mcpConnector } from './mcp-client.js';
 import { schemaHash } from './mcp.js';
+import { guardedFetch, mcpConnector } from './mcp-client.js';
 
 let http: Server;
 let url: string;
 beforeAll(async () => {
   http = createServer(async (req, res) => {
     const s = new McpServer({ name: 'h', version: '1' });
-    s.registerTool('echo', { description: 'Echo text', inputSchema: { text: z.string() } }, async ({ text }) => ({ content: [{ type: 'text', text }], structuredContent: { text } }));
+    s.registerTool('echo', { description: 'Echo text', inputSchema: { text: z.string() } }, async ({ text }) => ({
+      content: [{ type: 'text', text }],
+      structuredContent: { text },
+    }));
     const t = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-    res.on('close', () => { void t.close(); void s.close(); });
+    res.on('close', () => {
+      void t.close();
+      void s.close();
+    });
     await s.connect(t);
     await t.handleRequest(req, res);
   });
   await new Promise<void>((r) => http.listen(0, r));
   url = `http://localhost:${(http.address() as AddressInfo).port}/mcp`;
 });
-afterAll(() => { http.close(); });
+afterAll(() => {
+  http.close();
+});
 
 const sig = () => new AbortController().signal;
 
@@ -34,7 +42,10 @@ describe('mcpConnector', () => {
     const tools = await c.listTools();
     expect(tools.map((t) => t.name)).toEqual(['echo']);
     expect(schemaHash(tools[0]!)).toMatch(/^sha256:/);
-    expect(await c.callTool('echo', { text: 'hi' }, sig())).toMatchObject({ isError: false, structured: { text: 'hi' } });
+    expect(await c.callTool('echo', { text: 'hi' }, sig())).toMatchObject({
+      isError: false,
+      structured: { text: 'hi' },
+    });
     await c.close?.();
   });
 
@@ -49,13 +60,21 @@ describe('mcpConnector', () => {
   it('refuses a private address and redirects', async () => {
     await expect(mcpConnector()({ transport: 'http', url }, 'h')).rejects.toMatchObject({ slug: 'mcp-connect-failed' });
     const f = guardedFetch({ allowPrivate: true });
-    const redirect = createServer((_q, r) => { r.statusCode = 302; r.setHeader('location', 'http://example.com/'); r.end(); });
+    const redirect = createServer((_q, r) => {
+      r.statusCode = 302;
+      r.setHeader('location', 'http://example.com/');
+      r.end();
+    });
     await new Promise<void>((r) => redirect.listen(0, r));
-    await expect(f(`http://localhost:${(redirect.address() as AddressInfo).port}/`)).rejects.toMatchObject({ slug: 'egress-blocked' });
+    await expect(f(`http://localhost:${(redirect.address() as AddressInfo).port}/`)).rejects.toMatchObject({
+      slug: 'egress-blocked',
+    });
     redirect.close();
   });
 
   it('a failed connect gives mcp-connect-failed', async () => {
-    await expect(mcpConnector()({ transport: 'stdio', command: '/nonexistent/bin' }, 'x')).rejects.toMatchObject({ slug: 'mcp-connect-failed' });
+    await expect(mcpConnector()({ transport: 'stdio', command: '/nonexistent/bin' }, 'x')).rejects.toMatchObject({
+      slug: 'mcp-connect-failed',
+    });
   });
 });

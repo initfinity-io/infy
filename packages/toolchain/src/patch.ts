@@ -13,27 +13,50 @@ export function applyPatch<T>(doc: T, ops: readonly PatchOp[]): T {
     for (const part of parts.slice(0, -1)) {
       // Own properties only, so a path cannot walk onto Object.prototype through `constructor` or `__proto__`.
       const next = Object.hasOwn(cur, part) ? (cur as Record<string, unknown>)[part] : undefined;
-      if (next === undefined || next === null || typeof next !== 'object') throw new Error(`patch path ${path} does not exist`);
+      if (next === undefined || next === null || typeof next !== 'object')
+        throw new Error(`patch path ${path} does not exist`);
       cur = next as Record<string, unknown>;
     }
     return { parent: cur, key: parts[parts.length - 1]! };
   };
-  const get = (path: string): unknown => { const { parent, key } = walk(path); return Object.hasOwn(parent, key) ? (parent as Record<string, unknown>)[key] : undefined; };
-  const put = (path: string, value: unknown, insert: boolean): void => {
-    if (path === '') { root = value; return; }
+  const get = (path: string): unknown => {
     const { parent, key } = walk(path);
-    if (Array.isArray(parent)) { const i = key === '-' ? parent.length : Number(key); if (insert) parent.splice(i, 0, value); else parent[i] = value; }
+    return Object.hasOwn(parent, key) ? (parent as Record<string, unknown>)[key] : undefined;
+  };
+  const put = (path: string, value: unknown, insert: boolean): void => {
+    if (path === '') {
+      root = value;
+      return;
+    }
+    const { parent, key } = walk(path);
+    if (Array.isArray(parent)) {
+      const i = key === '-' ? parent.length : Number(key);
+      if (insert) parent.splice(i, 0, value);
+      else parent[i] = value;
+    }
     // defineProperty, so a key named `__proto__` becomes a plain property instead of changing the prototype.
     else Object.defineProperty(parent, key, { value, writable: true, enumerable: true, configurable: true });
   };
-  const del = (path: string): void => { const { parent, key } = walk(path); if (Array.isArray(parent)) parent.splice(Number(key), 1); else delete parent[key]; };
+  const del = (path: string): void => {
+    const { parent, key } = walk(path);
+    if (Array.isArray(parent)) parent.splice(Number(key), 1);
+    else delete parent[key];
+  };
   for (const op of ops) {
     if (op.op === 'add') put(op.path, structuredClone(op.value), true);
-    else if (op.op === 'replace') { if (get(op.path) === undefined) throw new Error(`patch path ${op.path} does not exist`); put(op.path, structuredClone(op.value), false); }
-    else if (op.op === 'remove') { if (get(op.path) === undefined) throw new Error(`patch path ${op.path} does not exist`); del(op.path); }
-    else if (op.op === 'copy') put(op.path, structuredClone(get(op.from)), true);
-    else if (op.op === 'move') { const v = get(op.from); del(op.from); put(op.path, v, true); }
-    else if (op.op === 'test' && JSON.stringify(get(op.path)) !== JSON.stringify(op.value)) throw new Error(`patch test failed at ${op.path}`);
+    else if (op.op === 'replace') {
+      if (get(op.path) === undefined) throw new Error(`patch path ${op.path} does not exist`);
+      put(op.path, structuredClone(op.value), false);
+    } else if (op.op === 'remove') {
+      if (get(op.path) === undefined) throw new Error(`patch path ${op.path} does not exist`);
+      del(op.path);
+    } else if (op.op === 'copy') put(op.path, structuredClone(get(op.from)), true);
+    else if (op.op === 'move') {
+      const v = get(op.from);
+      del(op.from);
+      put(op.path, v, true);
+    } else if (op.op === 'test' && JSON.stringify(get(op.path)) !== JSON.stringify(op.value))
+      throw new Error(`patch test failed at ${op.path}`);
   }
   return root as T;
 }

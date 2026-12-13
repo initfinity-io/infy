@@ -3,9 +3,17 @@
 import type { Json } from '../events/index.js';
 
 /** A redacted, size-capped view of a value; `bytes` is the full serialized size. */
-export interface Preview { value?: Json; bytes: number; truncated?: boolean }
+export interface Preview {
+  value?: Json;
+  bytes: number;
+  truncated?: boolean;
+}
 
-export interface LogLine { at: number; level: string; message: string }
+export interface LogLine {
+  at: number;
+  level: string;
+  message: string;
+}
 
 export type TraceStatus = 'succeeded' | 'failed' | 'skipped' | 'suspended' | 'canceled' | 'replayed';
 

@@ -1,16 +1,30 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import { describe, expect, it } from 'vitest';
-import { PackageError, canonicalStatement, packFiles, readPackage, signPackage, unpackFiles, verifyPackage, type TrustedKey } from './package.js';
+import {
+  canonicalStatement,
+  PackageError,
+  packFiles,
+  readPackage,
+  signPackage,
+  type TrustedKey,
+  unpackFiles,
+  verifyPackage,
+} from './package.js';
 
 const te = new TextEncoder();
 const manifest = { name: 'demo-plugin', version: '1.2.0', capabilities: ['ui', 'rooms'], network: ['api.example.com'] };
-const files = () => ({ 'manifest.json': te.encode(JSON.stringify(manifest)), 'index.js': te.encode('export async function register(){}') });
+const files = () => ({
+  'manifest.json': te.encode(JSON.stringify(manifest)),
+  'index.js': te.encode('export async function register(){}'),
+});
 
 async function keys() {
   const pair = (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair;
   const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
-  const trusted: TrustedKey[] = [{ keyId: 'k1', publicKey: btoa(String.fromCharCode(...raw)), notAfter: '2027-01-01T00:00:00Z' }];
+  const trusted: TrustedKey[] = [
+    { keyId: 'k1', publicKey: btoa(String.fromCharCode(...raw)), notAfter: '2027-01-01T00:00:00Z' },
+  ];
   return { pair, trusted };
 }
 
@@ -85,7 +99,10 @@ describe('signature', () => {
     const bytes = packFiles(files());
     const sig = await signPackage(bytes, pair.privateKey, 'k1', '2026-11-20T00:00:00Z');
     // Same statement text but a package whose manifest asks for more.
-    const sneaky = packFiles({ ...files(), 'manifest.json': te.encode(JSON.stringify({ ...manifest, capabilities: ['ui', 'rooms', 'fs'] })) });
+    const sneaky = packFiles({
+      ...files(),
+      'manifest.json': te.encode(JSON.stringify({ ...manifest, capabilities: ['ui', 'rooms', 'fs'] })),
+    });
     await expect(verifyPackage(sneaky, sig, trusted)).rejects.toThrow(/does not match/);
   });
 

@@ -122,7 +122,16 @@ export interface ExecutionStateSnapshot {
 
 export type FieldType = 'string' | 'number' | 'boolean' | 'select' | 'json' | 'code' | 'color' | 'credential';
 export type FieldControl =
-  | 'input' | 'textarea' | 'toggle' | 'dropdown' | 'multiselect' | 'code' | 'json' | 'color' | 'credential' | 'emoji';
+  | 'input'
+  | 'textarea'
+  | 'toggle'
+  | 'dropdown'
+  | 'multiselect'
+  | 'code'
+  | 'json'
+  | 'color'
+  | 'credential'
+  | 'emoji';
 
 export interface NodeFieldDefinition {
   key: string;
@@ -180,7 +189,12 @@ export interface PluginHooks {
    * Just before a node runs; may return `{ inputs }` to replace its inputs. Waits up to 250 ms for every node,
    * so the manifest must list `'beforeNodeExecute'` under `hooks`.
    */
-  beforeNodeExecute: HookTap<(ctx: { nodeId: string; inputs: Record<string, unknown> }) => { inputs?: Record<string, unknown> } | void | Promise<{ inputs?: Record<string, unknown> } | void>>;
+  beforeNodeExecute: HookTap<
+    (ctx: {
+      nodeId: string;
+      inputs: Record<string, unknown>;
+    }) => { inputs?: Record<string, unknown> } | void | Promise<{ inputs?: Record<string, unknown> } | void>
+  >;
   /** After a node ran. Observe only. */
   afterNodeExecute: HookTap<(ctx: { nodeId: string; outputs: Record<string, unknown> }) => void | Promise<void>>;
   /** The settings you may read changed. Receives only those settings. */
@@ -397,7 +411,11 @@ export interface NodeDefinition {
   /** Milliseconds a run may take, 100 to 120000 (default 30000; none for stream nodes). */
   timeoutMs?: number;
   /** Receives the node's inputs and field values. Return the outputs, keyed by port id. */
-  run(inputs: Record<string, unknown>, fields: Record<string, unknown>, ctx: NodeRunContext): unknown | Promise<unknown>;
+  run(
+    inputs: Record<string, unknown>,
+    fields: Record<string, unknown>,
+    ctx: NodeRunContext,
+  ): unknown | Promise<unknown>;
 }
 
 // ---------------------------------------------------------------------------
@@ -437,7 +455,11 @@ export interface PluginAPI {
     unpatch(typeKey: string): Promise<void>;
   };
   commands: {
-    register(name: string, handler: (...args: string[]) => void | Promise<void>, description?: string): Promise<Cleanup>;
+    register(
+      name: string,
+      handler: (...args: string[]) => void | Promise<void>,
+      description?: string,
+    ): Promise<Cleanup>;
   };
   settings: {
     get(): Promise<SafeSettings>;

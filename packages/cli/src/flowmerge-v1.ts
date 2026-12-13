@@ -16,8 +16,16 @@ export function wholeFileConflict(ours: string, theirs: string, size = 7): strin
  * edges by their two ends, every other field one by one. Moving a node or reordering lines never conflicts; a
  * conflict is two sides changing the same thing in different ways. The layout section never conflicts: ours wins.
  */
-export interface V1Conflict { kind: 'flow-field' | 'node-field' | 'node-added' | 'node-removed' | 'trigger' | 'edge-dangling'; id: string; field?: string; message: string }
-export interface V1Merge { flow: Flow; conflicts: V1Conflict[] }
+export interface V1Conflict {
+  kind: 'flow-field' | 'node-field' | 'node-added' | 'node-removed' | 'trigger' | 'edge-dangling';
+  id: string;
+  field?: string;
+  message: string;
+}
+export interface V1Merge {
+  flow: Flow;
+  conflicts: V1Conflict[];
+}
 
 type Obj = Record<string, unknown>;
 const same = (a: unknown, b: unknown) => stable(a) === stable(b);
@@ -33,7 +41,12 @@ function pick3(b: unknown, o: unknown, t: unknown): { value: unknown; conflict: 
 }
 
 /** Merges objects field by field, going one level into `config` so two sides editing different config keys both land. */
-function mergeFields(b: Obj | undefined, o: Obj, t: Obj, onConflict: (field: string, ours: unknown, theirs: unknown) => void): Obj {
+function mergeFields(
+  b: Obj | undefined,
+  o: Obj,
+  t: Obj,
+  onConflict: (field: string, ours: unknown, theirs: unknown) => void,
+): Obj {
   const out: Obj = {};
   for (const k of new Set([...Object.keys(o), ...Object.keys(t), ...Object.keys(b ?? {})])) {
     let r: { value: unknown; conflict: boolean };
@@ -56,7 +69,13 @@ function mergeFields(b: Obj | undefined, o: Obj, t: Obj, onConflict: (field: str
 }
 
 /** Merges a list of entities that have an `id`: added, removed and changed by either side. Ours keeps its order, then theirs' additions. */
-function mergeById<T extends { id: string }>(base: T[] = [], ours: T[] = [], theirs: T[] = [], what: 'node' | 'trigger', conflicts: V1Conflict[]): T[] {
+function mergeById<T extends { id: string }>(
+  base: T[] = [],
+  ours: T[] = [],
+  theirs: T[] = [],
+  what: 'node' | 'trigger',
+  conflicts: V1Conflict[],
+): T[] {
   const index = (l: T[]) => new Map(l.map((x) => [x.id, x]));
   const [b, o, t] = [index(base), index(ours), index(theirs)];
   const ids = [...o.keys(), ...[...t.keys()].filter((id) => !o.has(id))];
@@ -65,15 +84,42 @@ function mergeById<T extends { id: string }>(base: T[] = [], ours: T[] = [], the
   for (const id of ids) {
     const [bn, on, tn] = [b.get(id), o.get(id), t.get(id)];
     if (on && tn) {
-      if (!bn && !same(on, tn)) conflicts.push({ kind: what === 'node' ? 'node-added' : 'trigger', id, message: `${what} ${id} was added on both sides with different contents` });
-      out.push(bn ? (mergeFields(bn as Obj, on as Obj, tn as Obj, (field, a, c) => conflicts.push({ kind, id, field, message: `${what} ${id}: ${field} is ${show(a)} on ours and ${show(c)} on theirs` })) as T) : on);
+      if (!bn && !same(on, tn))
+        conflicts.push({
+          kind: what === 'node' ? 'node-added' : 'trigger',
+          id,
+          message: `${what} ${id} was added on both sides with different contents`,
+        });
+      out.push(
+        bn
+          ? (mergeFields(bn as Obj, on as Obj, tn as Obj, (field, a, c) =>
+              conflicts.push({
+                kind,
+                id,
+                field,
+                message: `${what} ${id}: ${field} is ${show(a)} on ours and ${show(c)} on theirs`,
+              }),
+            ) as T)
+          : on,
+      );
     } else if (on) {
       // Theirs removed it: fine when ours left it alone, a conflict when ours changed it.
-      if (bn && !same(bn, on)) conflicts.push({ kind: 'node-removed', id, message: `${what} ${id} was removed on theirs and changed on ours` });
+      if (bn && !same(bn, on))
+        conflicts.push({
+          kind: 'node-removed',
+          id,
+          message: `${what} ${id} was removed on theirs and changed on ours`,
+        });
       if (!bn || !same(bn, on)) out.push(on);
     } else if (tn) {
-      if (bn && !same(bn, tn)) { conflicts.push({ kind: 'node-removed', id, message: `${what} ${id} was removed on ours and changed on theirs` }); out.push(tn); }
-      else if (!bn) out.push(tn);
+      if (bn && !same(bn, tn)) {
+        conflicts.push({
+          kind: 'node-removed',
+          id,
+          message: `${what} ${id} was removed on ours and changed on theirs`,
+        });
+        out.push(tn);
+      } else if (!bn) out.push(tn);
     }
   }
   return out;
@@ -81,25 +127,48 @@ function mergeById<T extends { id: string }>(base: T[] = [], ours: T[] = [], the
 
 export function mergeFlowsV1(base: Flow, ours: Flow, theirs: Flow): V1Merge {
   const conflicts: V1Conflict[] = [];
-  const top = (f: Flow): Obj => { const { nodes: _n, edges: _e, triggers: _t, layout: _l, ...rest } = f as unknown as Obj; return rest; };
-  const merged = mergeFields(top(base), top(ours), top(theirs), (field, a, c) => conflicts.push({ kind: 'flow-field', id: field, field, message: `${field} is ${show(a)} on ours and ${show(c)} on theirs` }));
+  const top = (f: Flow): Obj => {
+    const { nodes: _n, edges: _e, triggers: _t, layout: _l, ...rest } = f as unknown as Obj;
+    return rest;
+  };
+  const merged = mergeFields(top(base), top(ours), top(theirs), (field, a, c) =>
+    conflicts.push({
+      kind: 'flow-field',
+      id: field,
+      field,
+      message: `${field} is ${show(a)} on ours and ${show(c)} on theirs`,
+    }),
+  );
   const nodes = mergeById(base.nodes, ours.nodes, theirs.nodes, 'node', conflicts);
   const triggers = mergeById(base.triggers ?? [], ours.triggers ?? [], theirs.triggers ?? [], 'trigger', conflicts);
 
   const key = (e: { from: string; to: string; kind?: string }) => `${e.from} ${e.kind ?? 'data'} ${e.to}`;
   const set = (l: Flow['edges']) => new Map(l.map((e) => [key(e), e]));
   const [b, o, t] = [set(base.edges), set(ours.edges), set(theirs.edges)];
-  const edges = [...o.values(), ...[...t.entries()].filter(([k]) => !o.has(k)).map(([, e]) => e)]
-    .filter((e) => { const k = key(e); return !(b.has(k) && (!o.has(k) || !t.has(k))); });
+  const edges = [...o.values(), ...[...t.entries()].filter(([k]) => !o.has(k)).map(([, e]) => e)].filter((e) => {
+    const k = key(e);
+    return !(b.has(k) && (!o.has(k) || !t.has(k)));
+  });
   const ids = new Set(nodes.map((n) => n.id));
   for (const e of edges) {
     for (const end of [e.from, e.to]) {
       const n = end.slice(0, end.indexOf('.'));
-      if (!n.startsWith('$') && !ids.has(n)) conflicts.push({ kind: 'edge-dangling', id: key(e), message: `edge ${e.from} -> ${e.to} points at ${n}, which no longer exists` });
+      if (!n.startsWith('$') && !ids.has(n))
+        conflicts.push({
+          kind: 'edge-dangling',
+          id: key(e),
+          message: `edge ${e.from} -> ${e.to} points at ${n}, which no longer exists`,
+        });
     }
   }
   const layout = ours.layout ?? theirs.layout;
-  const flow = { ...merged, nodes, edges, ...(triggers.length ? { triggers } : {}), ...(layout ? { layout } : {}) } as unknown as Flow;
+  const flow = {
+    ...merged,
+    nodes,
+    edges,
+    ...(triggers.length ? { triggers } : {}),
+    ...(layout ? { layout } : {}),
+  } as unknown as Flow;
   return { flow, conflicts };
 }
 
@@ -119,20 +188,36 @@ async function readV1(kind: V1Kind, side: string | Uint8Array): Promise<{ flow: 
     const p = parseFlowFdl(text);
     if (!p.ok) return { error: p.diagnostics.find((d) => d.severity === 'error')?.message ?? 'not valid FDL 1' };
     return { flow: p.flow as Flow };
-  } catch (e) { return { error: e instanceof Error ? e.message : String(e) }; }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 /** Merges three versions of one flow/1 file in the same form (`fdl`, `json` or `flob`). A conflicted text file comes back as one whole-file conflict. */
-export async function mergeFlowFilesV1(input: { kind: V1Kind; base: string | Uint8Array; ours: string | Uint8Array; theirs: string | Uint8Array; markerSize?: number }): Promise<V1FileMerge> {
+export async function mergeFlowFilesV1(input: {
+  kind: V1Kind;
+  base: string | Uint8Array;
+  ours: string | Uint8Array;
+  theirs: string | Uint8Array;
+  markerSize?: number;
+}): Promise<V1FileMerge> {
   const [o, t] = [await readV1(input.kind, input.ours), await readV1(input.kind, input.theirs)];
   const bad = ('error' in o && `ours: ${o.error}`) || ('error' in t && `theirs: ${t.error}`);
-  const whole = () => (input.kind === 'flob' ? undefined : wholeFileConflict(input.ours as string, input.theirs as string, input.markerSize));
-  if (bad) return { status: 'unreadable', problem: bad, ...(whole() !== undefined ? { text: whole()! } : {}), conflicts: [] };
-  const ours = (o as { flow: Flow }).flow, theirs = (t as { flow: Flow }).flow;
-  const baseRead = (input.kind === 'flob' ? (input.base as Uint8Array).length : (input.base as string).trim().length) ? await readV1(input.kind, input.base) : { error: 'empty' };
+  const whole = () =>
+    input.kind === 'flob'
+      ? undefined
+      : wholeFileConflict(input.ours as string, input.theirs as string, input.markerSize);
+  if (bad)
+    return { status: 'unreadable', problem: bad, ...(whole() !== undefined ? { text: whole()! } : {}), conflicts: [] };
+  const ours = (o as { flow: Flow }).flow,
+    theirs = (t as { flow: Flow }).flow;
+  const baseRead = (input.kind === 'flob' ? (input.base as Uint8Array).length : (input.base as string).trim().length)
+    ? await readV1(input.kind, input.base)
+    : { error: 'empty' };
   const base = 'flow' in baseRead ? baseRead.flow : emptyFlow(ours);
   const m = mergeFlowsV1(base, ours, theirs);
-  if (m.conflicts.length) return { status: 'conflict', ...(whole() !== undefined ? { text: whole()! } : {}), conflicts: m.conflicts };
+  if (m.conflicts.length)
+    return { status: 'conflict', ...(whole() !== undefined ? { text: whole()! } : {}), conflicts: m.conflicts };
   if (input.kind === 'flob') return { status: 'merged', bytes: await encodeFlowFlob(m.flow), conflicts: [] };
   if (input.kind === 'json') return { status: 'merged', text: JSON.stringify(m.flow, null, 2) + '\n', conflicts: [] };
   return { status: 'merged', text: writeFlowFdl(m.flow, { canonical: true }).text, conflicts: [] };
@@ -151,4 +236,8 @@ export function v1KindOf(ours: Uint8Array, theirs: Uint8Array): V1Kind | undefin
   return undefined;
 }
 
-export const describeV1Conflicts = (c: V1Conflict[]): string => `${c.length} conflict(s): ${c.slice(0, 5).map((x) => x.message).join('; ')}${c.length > 5 ? `; and ${c.length - 5} more` : ''}`;
+export const describeV1Conflicts = (c: V1Conflict[]): string =>
+  `${c.length} conflict(s): ${c
+    .slice(0, 5)
+    .map((x) => x.message)
+    .join('; ')}${c.length > 5 ? `; and ${c.length - 5} more` : ''}`;

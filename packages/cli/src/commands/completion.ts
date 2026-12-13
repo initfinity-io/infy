@@ -8,7 +8,8 @@ const SHELLS = ['bash', 'zsh', 'fish', 'powershell'] as const;
 export default defineCommand({
   path: ['completion'],
   summary: 'Print a shell completion script',
-  description: 'Completes commands, flags and flag values, node types, diagnostic codes, doc slugs and flow files, asking `initfinity complete` each time (no network). Install with, for example, `initfinity completion zsh > ~/.zfunc/_initfinity`.',
+  description:
+    'Completes commands, flags and flag values, node types, diagnostic codes, doc slugs and flow files, asking `initfinity complete` each time (no network). Install with, for example, `initfinity completion zsh > ~/.zfunc/_initfinity`.',
   examples: [{ cmd: 'initfinity completion bash', why: 'Print the bash script' }],
   input: z.object({ shell: z.enum(SHELLS).meta({ positional: true, description: SHELLS.join(', ') }) }),
   output: z.object({ shell: z.enum(SHELLS), script: z.string() }),

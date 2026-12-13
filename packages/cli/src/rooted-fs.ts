@@ -10,7 +10,11 @@ import type { FileSystem } from './fs.js';
  * the file. Reads and writes outside throw; `exists` and `isDirectory` answer false, so a search that walks
  * up from the working directory for a config file stops at the edge instead of failing.
  */
-export function rootedFs(base: FileSystem, roots: readonly string[] | (() => readonly string[]), cwd: string): FileSystem {
+export function rootedFs(
+  base: FileSystem,
+  roots: readonly string[] | (() => readonly string[]),
+  cwd: string,
+): FileSystem {
   // A function lets the allowed folders change while the server runs (folders a client declares after it connects).
   const current = () => (typeof roots === 'function' ? roots() : roots).map((r) => path.resolve(cwd, r));
 
@@ -31,7 +35,8 @@ export function rootedFs(base: FileSystem, roots: readonly string[] | (() => rea
     }
   }
 
-  const within = (file: string, root: string) => file === root || file.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
+  const within = (file: string, root: string) =>
+    file === root || file.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
 
   async function allowed(file: string): Promise<boolean> {
     const abs = path.resolve(cwd, file);
@@ -63,7 +68,10 @@ export function rootedFs(base: FileSystem, roots: readonly string[] | (() => rea
     ...(base.watch
       ? {
           watch: (dir: string, onChange: (file: string) => void) => {
-            if (!current().some((r) => within(path.resolve(cwd, dir), r))) throw new CliError('USAGE_INVALID_VALUE', `${dir} is outside the folders this MCP server may use`, { pointer: dir });
+            if (!current().some((r) => within(path.resolve(cwd, dir), r)))
+              throw new CliError('USAGE_INVALID_VALUE', `${dir} is outside the folders this MCP server may use`, {
+                pointer: dir,
+              });
             return base.watch!(abs(dir), onChange);
           },
         }

@@ -6,7 +6,12 @@ import { createAccess } from './access.js';
 
 const access = (root: string) => createAccess({ fs: { read: [root], write: [root] } } as unknown as Permissions);
 const allowed = (root: string, path: string) => {
-  try { access(root).fs(path, 'read'); return true; } catch { return false; }
+  try {
+    access(root).fs(path, 'read');
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 describe('file path permissions', () => {

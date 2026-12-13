@@ -43,10 +43,19 @@ export type RunTool = (cmd: string, args: readonly string[], input?: string) => 
 export function nodeRun(timeoutMs = 5000): RunTool {
   return (cmd, args, input) =>
     new Promise((resolve) => {
-      const child = execFile(cmd, [...args], { timeout: timeoutMs, maxBuffer: 1024 * 1024, windowsHide: true }, (err, stdout) => {
-        const code = err ? (typeof (err as NodeJS.ErrnoException & { code?: unknown }).code === 'number' ? ((err as unknown as { code: number }).code) : 1) : 0;
-        resolve({ code, stdout: String(stdout ?? '') });
-      });
+      const child = execFile(
+        cmd,
+        [...args],
+        { timeout: timeoutMs, maxBuffer: 1024 * 1024, windowsHide: true },
+        (err, stdout) => {
+          const code = err
+            ? typeof (err as NodeJS.ErrnoException & { code?: unknown }).code === 'number'
+              ? (err as unknown as { code: number }).code
+              : 1
+            : 0;
+          resolve({ code, stdout: String(stdout ?? '') });
+        },
+      );
       child.stdin?.on('error', () => undefined);
       child.stdin?.end(input ?? '');
     });
@@ -59,7 +68,9 @@ const encode = (c: StoredCredential) => Buffer.from(JSON.stringify(c)).toString(
 function decode(raw: string): StoredCredential | null {
   try {
     const v = JSON.parse(Buffer.from(raw.trim(), 'base64').toString('utf8')) as Partial<StoredCredential>;
-    return typeof v.token === 'string' && typeof v.expiresAt === 'string' && Array.isArray(v.scopes) ? (v as StoredCredential) : null;
+    return typeof v.token === 'string' && typeof v.expiresAt === 'string' && Array.isArray(v.scopes)
+      ? (v as StoredCredential)
+      : null;
   } catch {
     return null;
   }
@@ -79,8 +90,11 @@ function macKeychain(run: RunTool): Keychain {
       const r = await run('security', ['find-generic-password', '-s', SERVICE, '-a', account, '-w']);
       return r.code === 0 && r.stdout.trim() ? r.stdout.trim() : null;
     },
-    set: async (account, secret) => (await run('security', ['-i'], `add-generic-password -U -s ${q(SERVICE)} -a ${q(account)} -w ${q(secret)}\n`)).code === 0,
-    del: async (account) => (await run('security', ['delete-generic-password', '-s', SERVICE, '-a', account])).code === 0,
+    set: async (account, secret) =>
+      (await run('security', ['-i'], `add-generic-password -U -s ${q(SERVICE)} -a ${q(account)} -w ${q(secret)}\n`))
+        .code === 0,
+    del: async (account) =>
+      (await run('security', ['delete-generic-password', '-s', SERVICE, '-a', account])).code === 0,
   };
 }
 
@@ -90,12 +104,18 @@ function linuxKeychain(run: RunTool): Keychain {
       const r = await run('secret-tool', ['lookup', 'service', SERVICE, 'account', account]);
       return r.code === 0 && r.stdout.trim() ? r.stdout.trim() : null;
     },
-    set: async (account, secret) => (await run('secret-tool', ['store', '--label', 'Initfinity CLI', 'service', SERVICE, 'account', account], secret)).code === 0,
+    set: async (account, secret) =>
+      (await run('secret-tool', ['store', '--label', 'Initfinity CLI', 'service', SERVICE, 'account', account], secret))
+        .code === 0,
     del: async (account) => (await run('secret-tool', ['clear', 'service', SERVICE, 'account', account])).code === 0,
   };
 }
 
-export function credentialsFile(env: Readonly<Record<string, string | undefined>>, platform: NodeJS.Platform, home = os.homedir()): string {
+export function credentialsFile(
+  env: Readonly<Record<string, string | undefined>>,
+  platform: NodeJS.Platform,
+  home = os.homedir(),
+): string {
   const base =
     platform === 'win32'
       ? (env.APPDATA ?? path.join(home, 'AppData', 'Roaming'))
@@ -116,7 +136,13 @@ export function createCredentialStore(options: StoreOptions): CredentialStore {
   const run = options.run ?? nodeRun();
   const file = credentialsFile(options.env, platform, options.home);
   const useKeychain = options.env.INITFINITY_NO_KEYCHAIN !== '1';
-  const keychain: Keychain | null = !useKeychain ? null : platform === 'darwin' ? macKeychain(run) : platform === 'linux' ? linuxKeychain(run) : null;
+  const keychain: Keychain | null = !useKeychain
+    ? null
+    : platform === 'darwin'
+      ? macKeychain(run)
+      : platform === 'linux'
+        ? linuxKeychain(run)
+        : null;
 
   const readFile = async (): Promise<Record<string, StoredCredential>> => {
     if (!(await options.fs.exists(file))) return {};
@@ -125,14 +151,16 @@ export function createCredentialStore(options: StoreOptions): CredentialStore {
       const out: Record<string, StoredCredential> = {};
       for (const [k, raw] of Object.entries(v)) {
         const c = raw as Partial<StoredCredential>;
-        if (typeof c?.token === 'string' && typeof c.expiresAt === 'string' && Array.isArray(c.scopes)) out[k] = c as StoredCredential;
+        if (typeof c?.token === 'string' && typeof c.expiresAt === 'string' && Array.isArray(c.scopes))
+          out[k] = c as StoredCredential;
       }
       return out;
     } catch {
       return {};
     }
   };
-  const writeFile = (all: Record<string, StoredCredential>) => options.fs.writeFile(file, JSON.stringify(all, null, 2) + '\n', { mode: 0o600 });
+  const writeFile = (all: Record<string, StoredCredential>) =>
+    options.fs.writeFile(file, JSON.stringify(all, null, 2) + '\n', { mode: 0o600 });
 
   return {
     async load(apiUrl) {

@@ -13,7 +13,9 @@ export const docsSearch = defineCommand({
   path: ['docs', 'search'],
   summary: 'Search the bundled documentation',
   description: 'FDL syntax, exit codes, error and diagnostic codes, and every command. Works offline.',
-  examples: [{ cmd: 'initfinity docs search "quote a number string"', why: 'Find the FDL rule about number-like strings' }],
+  examples: [
+    { cmd: 'initfinity docs search "quote a number string"', why: 'Find the FDL rule about number-like strings' },
+  ],
   input: z.object({
     question: z.string().meta({ positional: true, description: 'Question or keywords' }),
     limit: z.number().int().positive().max(20).default(5).meta({ description: 'Maximum results' }),
@@ -25,10 +27,23 @@ export const docsSearch = defineCommand({
   idempotent: true,
   handler: (input, ctx) => {
     const docs = buildDocs(ctx);
-    const hits = bm25(docs.map((d) => ({ item: d, fields: [{ text: d.title, weight: 4 }, { text: d.body, weight: 1 }] })), input.question, input.limit);
+    const hits = bm25(
+      docs.map((d) => ({
+        item: d,
+        fields: [
+          { text: d.title, weight: 4 },
+          { text: d.body, weight: 1 },
+        ],
+      })),
+      input.question,
+      input.limit,
+    );
     return { results: hits.map(({ item }) => ({ slug: item.slug, title: item.title, snippet: snippet(item.body) })) };
   },
-  render: (d) => (d.results.length ? d.results.map((r) => `${r.slug}  ${r.title}\n    ${r.snippet.replace(/\n/g, ' ')}`).join('\n') : 'No results'),
+  render: (d) =>
+    d.results.length
+      ? d.results.map((r) => `${r.slug}  ${r.title}\n    ${r.snippet.replace(/\n/g, ' ')}`).join('\n')
+      : 'No results',
 });
 
 export const docsGet = defineCommand({
@@ -43,7 +58,11 @@ export const docsGet = defineCommand({
   idempotent: true,
   handler: (input, ctx) => {
     const doc = buildDocs(ctx).find((d) => d.slug === input.slug);
-    if (!doc) throw new CliError('NOT_FOUND', `No page "${input.slug}"`, { pointer: input.slug, hint: 'Run `initfinity docs search <words>` to find a slug.' });
+    if (!doc)
+      throw new CliError('NOT_FOUND', `No page "${input.slug}"`, {
+        pointer: input.slug,
+        hint: 'Run `initfinity docs search <words>` to find a slug.',
+      });
     return doc;
   },
   render: (d) => `${d.title}\n\n${d.body}`,

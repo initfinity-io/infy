@@ -5,17 +5,23 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compile, type HostInfo } from '../plan/index.js';
 import { fixtureRegistry } from '../testing/plan-fixtures.js';
-import { reinvoke, fold } from './index.js';
 import { runSync } from '../testing/run-sync.js';
+import { fold, reinvoke } from './index.js';
 
-const HOST: HostInfo = { executors: ['quickjs', 'inline'], permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] } };
-const load = (name: string) => JSON.parse(readFileSync(join(__dirname, '../../corpus/subflows', name, 'flow.json'), 'utf8'));
+const HOST: HostInfo = {
+  executors: ['quickjs', 'inline'],
+  permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] },
+};
+const load = (name: string) =>
+  JSON.parse(readFileSync(join(__dirname, '../../corpus/subflows', name, 'flow.json'), 'utf8'));
 const plan = (f: object) => compile(f, fixtureRegistry(), HOST).plan!;
 
 describe('subflows', () => {
   it('child events carry the parent activation and a path id (nested-trace)', () => {
     const run = runSync(plan(load('nested-trace')));
-    const inner = run.events.find((e) => 'activation' in e && e.activation === 's@0.0/inner@0.0' && e.type === 'NodeStarted');
+    const inner = run.events.find(
+      (e) => 'activation' in e && e.activation === 's@0.0/inner@0.0' && e.type === 'NodeStarted',
+    );
     expect(inner?.parent).toBe('s@0.0');
     expect(run.events.some((e) => 'activation' in e && e.activation.startsWith('__'))).toBe(false);
     expect(run.events.filter((e) => e.type === 'RunFinished')).toHaveLength(1);
@@ -24,7 +30,16 @@ describe('subflows', () => {
   it('a child nested in a child gets a full path', () => {
     const f = load('nested-trace');
     const inner = f.nodes[1].config.flow;
-    f.nodes[1].config.flow = { name: 'outer', inputs: { x: {} }, outputs: { y: {} }, nodes: [{ id: 't', type: 't.sub', version: 1, config: { flow: inner } }], edges: [{ from: '$input.x', to: 't.x' }, { from: 't.y', to: '$output.y' }] };
+    f.nodes[1].config.flow = {
+      name: 'outer',
+      inputs: { x: {} },
+      outputs: { y: {} },
+      nodes: [{ id: 't', type: 't.sub', version: 1, config: { flow: inner } }],
+      edges: [
+        { from: '$input.x', to: 't.x' },
+        { from: 't.y', to: '$output.y' },
+      ],
+    };
     const run = runSync(plan(f));
     expect(run.state.outputs['p.out']).toBe(11);
     expect(run.events.some((e) => 'activation' in e && e.activation === 's@0.0/t@0.0/inner@0.0')).toBe(true);

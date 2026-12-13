@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Diagnostic } from '../types.js';
-import { parseFlowFdl, type FlowParseOptions, type FlowParseResult } from './parse.js';
-import { writeFlowFdl, type FlowWriteOptions } from './write.js';
+import { type FlowParseOptions, type FlowParseResult, parseFlowFdl } from './parse.js';
+import { type FlowWriteOptions, writeFlowFdl } from './write.js';
 
 export interface FlowFormatResult {
   text: string;
@@ -25,5 +25,11 @@ export function formatFlowFdl(source: string, options: FlowFormatOptions = {}): 
   if (!parsed.ok) return { text: source, changed: false, diagnostics: parsed.diagnostics, ok: false, parsed };
   const flow = options.stripLayout ? { ...parsed.flow, layout: undefined } : parsed.flow;
   const w = writeFlowFdl(flow, { canonical: true, fieldOrder: options.fieldOrder, meta: parsed.meta });
-  return { text: w.text, changed: w.text !== source, diagnostics: [...parsed.diagnostics, ...w.diagnostics], ok: true, parsed };
+  return {
+    text: w.text,
+    changed: w.text !== source,
+    diagnostics: [...parsed.diagnostics, ...w.diagnostics],
+    ok: true,
+    parsed,
+  };
 }

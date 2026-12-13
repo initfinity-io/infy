@@ -20,7 +20,15 @@ export interface OpenAiCompatibleOptions extends Pick<McpClientOptions, 'allowPr
 export function openAiMessage(m: LlmMessage): { [k: string]: unknown } {
   if (m.role === 'tool') return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
   if (m.role === 'assistant' && m.toolCalls?.length) {
-    return { role: 'assistant', content: m.content || null, tool_calls: m.toolCalls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args) } })) };
+    return {
+      role: 'assistant',
+      content: m.content || null,
+      tool_calls: m.toolCalls.map((c) => ({
+        id: c.id,
+        type: 'function',
+        function: { name: c.name, arguments: JSON.stringify(c.args) },
+      })),
+    };
   }
   return { role: m.role, content: m.content };
 }
@@ -30,8 +38,13 @@ export function openAiToolCalls(raw: unknown): LlmToolCall[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((c: { id?: string; function?: { name?: string; arguments?: string } }) => {
     let args: unknown;
-    try { args = JSON.parse(c.function?.arguments || '{}'); } catch { args = undefined; }
-    if (!c.id || !c.function?.name || args === null || typeof args !== 'object' || Array.isArray(args)) throw new NodeError('llm-failed', 'The model returned a tool call that could not be read.');
+    try {
+      args = JSON.parse(c.function?.arguments || '{}');
+    } catch {
+      args = undefined;
+    }
+    if (!c.id || !c.function?.name || args === null || typeof args !== 'object' || Array.isArray(args))
+      throw new NodeError('llm-failed', 'The model returned a tool call that could not be read.');
     return { id: c.id, name: c.function.name, args: args as { [k: string]: unknown } };
   });
 }
@@ -50,8 +63,30 @@ export function openAiCompatible(o: OpenAiCompatibleOptions): LlmProvider {
       try {
         res = await f(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}), ...o.headers },
-          body: JSON.stringify({ ...(req.model ? { model: req.model } : {}), messages: req.messages.map(openAiMessage), ...(req.tools?.length ? { tools: req.tools.map((t) => ({ type: 'function', function: { name: t.name, ...(t.description ? { description: t.description } : {}), parameters: t.inputSchema ?? { type: 'object', properties: {} } } })) } : {}), ...(req.temperature === undefined ? {} : { temperature: req.temperature }), ...(req.maxTokens === undefined ? {} : { max_tokens: req.maxTokens }), ...(req.json ? { response_format: { type: 'json_object' } } : {}) }),
+          headers: {
+            'content-type': 'application/json',
+            ...(key ? { authorization: `Bearer ${key}` } : {}),
+            ...o.headers,
+          },
+          body: JSON.stringify({
+            ...(req.model ? { model: req.model } : {}),
+            messages: req.messages.map(openAiMessage),
+            ...(req.tools?.length
+              ? {
+                  tools: req.tools.map((t) => ({
+                    type: 'function',
+                    function: {
+                      name: t.name,
+                      ...(t.description ? { description: t.description } : {}),
+                      parameters: t.inputSchema ?? { type: 'object', properties: {} },
+                    },
+                  })),
+                }
+              : {}),
+            ...(req.temperature === undefined ? {} : { temperature: req.temperature }),
+            ...(req.maxTokens === undefined ? {} : { max_tokens: req.maxTokens }),
+            ...(req.json ? { response_format: { type: 'json_object' } } : {}),
+          }),
           ...(req.signal ? { signal: req.signal } : {}),
         });
       } catch (e) {
@@ -60,17 +95,29 @@ export function openAiCompatible(o: OpenAiCompatibleOptions): LlmProvider {
       }
       if (!res.ok) {
         const text = (await res.text().catch(() => '')).slice(0, 200);
-        throw new NodeError(res.status >= 500 || res.status === 429 ? 'net-error' : 'llm-failed', `The model server answered ${res.status}${text ? `: ${text}` : ''}`);
+        throw new NodeError(
+          res.status >= 500 || res.status === 429 ? 'net-error' : 'llm-failed',
+          `The model server answered ${res.status}${text ? `: ${text}` : ''}`,
+        );
       }
-      const body = (await res.json().catch(() => undefined)) as { choices?: Array<{ message?: { content?: unknown; tool_calls?: unknown }; finish_reason?: string }>; usage?: { prompt_tokens?: number; completion_tokens?: number }; model?: string } | undefined;
+      const body = (await res.json().catch(() => undefined)) as
+        | {
+            choices?: Array<{ message?: { content?: unknown; tool_calls?: unknown }; finish_reason?: string }>;
+            usage?: { prompt_tokens?: number; completion_tokens?: number };
+            model?: string;
+          }
+        | undefined;
       const choice = body?.choices?.[0];
       const toolCalls = openAiToolCalls(choice?.message?.tool_calls);
       const content = choice?.message?.content;
-      if (typeof content !== 'string' && !toolCalls.length) throw new NodeError('llm-failed', 'The model server returned no text.');
+      if (typeof content !== 'string' && !toolCalls.length)
+        throw new NodeError('llm-failed', 'The model server returned no text.');
       return {
         text: typeof content === 'string' ? content : '',
         ...(toolCalls.length ? { toolCalls } : {}),
-        ...(body?.usage ? { usage: { inputTokens: body.usage.prompt_tokens ?? 0, outputTokens: body.usage.completion_tokens ?? 0 } } : {}),
+        ...(body?.usage
+          ? { usage: { inputTokens: body.usage.prompt_tokens ?? 0, outputTokens: body.usage.completion_tokens ?? 0 } }
+          : {}),
         ...(body?.model ? { model: body.model } : {}),
         ...(choice?.finish_reason ? { finishReason: choice.finish_reason } : {}),
       };

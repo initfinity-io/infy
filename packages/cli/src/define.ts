@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-import type { z } from 'zod/v4';
+
 import type { Catalog } from '@initfinity/catalog';
+import type { z } from 'zod/v4';
+import type { CredentialStore } from './credentials.js';
 import type { ErrorCode } from './errors.js';
 import type { FileSystem } from './fs.js';
 import type { InstallInfo } from './install.js';
-import type { CredentialStore } from './credentials.js';
 
 export type Effect = 'read' | 'write' | 'destructive';
 
@@ -31,7 +32,10 @@ export interface CommandContext {
     summaries?(): Array<{ path: readonly string[]; summary: string }>;
     load?(argv: readonly string[]): Promise<void>;
     resolve?(argv: readonly string[]): { command: AnyCommand; rest: string[] };
-    run(argv: readonly string[], ctx: CommandContext): Promise<{ envelope: { ok: boolean; data?: unknown; error?: unknown }; command?: AnyCommand; exit: number }>;
+    run(
+      argv: readonly string[],
+      ctx: CommandContext,
+    ): Promise<{ envelope: { ok: boolean; data?: unknown; error?: unknown }; command?: AnyCommand; exit: number }>;
   };
   /** True when stdout carries JSON (`--json` or not a terminal); commands that stream use it to pick NDJSON or text. */
   machine?: boolean;
@@ -112,7 +116,10 @@ export interface CommandDef<I extends z.ZodType = z.ZodType, O = unknown> {
 }
 
 /** The untrusted output paths for one result. */
-export function untrustedPaths<O>(def: { untrusted?: readonly string[] | ((data: O) => readonly string[]) }, data: O): readonly string[] {
+export function untrustedPaths<O>(
+  def: { untrusted?: readonly string[] | ((data: O) => readonly string[]) },
+  data: O,
+): readonly string[] {
   return typeof def.untrusted === 'function' ? def.untrusted(data) : (def.untrusted ?? []);
 }
 

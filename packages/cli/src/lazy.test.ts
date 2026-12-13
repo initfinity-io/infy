@@ -40,10 +40,19 @@ describe('lazy command table', () => {
   it('gives the same help and unknown-command hint without loading everything', async () => {
     const lazy = createLazyRegistry();
     const bad = await lazy.run(['chek'], testContext());
-    expect(bad.envelope).toMatchObject({ ok: false, error: { code: 'USAGE_UNKNOWN_COMMAND', hint: 'Did you mean "check"?' } });
+    expect(bad.envelope).toMatchObject({
+      ok: false,
+      error: { code: 'USAGE_UNKNOWN_COMMAND', hint: 'Did you mean "check"?' },
+    });
     expect(lazy.helpTop()).toBe(createRegistry().helpTop());
     let out = '';
-    await main(['nodes', 'list', '--help'], { stdout: (t) => void (out += t), stderr: () => {}, isTTY: false, env: {}, cwd: '/work' });
+    await main(['nodes', 'list', '--help'], {
+      stdout: (t) => void (out += t),
+      stderr: () => {},
+      isTTY: false,
+      env: {},
+      cwd: '/work',
+    });
     expect(out).toContain('Usage: initfinity nodes list');
   });
 });

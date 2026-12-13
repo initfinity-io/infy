@@ -8,7 +8,11 @@ export const systemClock: Clock = {
   sleep(ms, signal) {
     return new Promise<boolean>((resolve) => {
       if (signal?.aborted) return resolve(false);
-      const done = (ok: boolean) => { clearTimeout(t); signal?.removeEventListener('abort', onAbort); resolve(ok); };
+      const done = (ok: boolean) => {
+        clearTimeout(t);
+        signal?.removeEventListener('abort', onAbort);
+        resolve(ok);
+      };
       const onAbort = () => done(false);
       const t = setTimeout(() => done(true), ms);
       signal?.addEventListener('abort', onAbort, { once: true });

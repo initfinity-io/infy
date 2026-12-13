@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
-import { describe, expect, it } from 'vitest';
+
 import type { Flow } from '@initfinity/flow-schema';
+import { describe, expect, it } from 'vitest';
 import { checkAgainst } from './contract.js';
 import { mcpToolOf } from './mcp-tool.js';
 import { applyPatch } from './patch.js';
@@ -36,19 +37,32 @@ describe('isSubschema', () => {
 
 describe('checkAgainst', () => {
   const prev = { version: '1.0.0', inputs: { x: { type: 'number' } }, outputs: { y: { type: 'number' } } };
-  const run = (patch: object[], version = '1.1.0') => checkAgainst(prev, applyPatch({ version, inputs: prev.inputs, outputs: prev.outputs }, patch as never));
+  const run = (patch: object[], version = '1.1.0') =>
+    checkAgainst(prev, applyPatch({ version, inputs: prev.inputs, outputs: prev.outputs }, patch as never));
   it('lets additions through', () => {
-    expect(run([{ op: 'add', path: '/inputs/k', value: { type: 'number' } }])).toMatchObject({ breaking: false, diagnostics: [] });
-    expect(run([{ op: 'add', path: '/outputs/w', value: { type: 'number' } }])).toMatchObject({ breaking: false, diagnostics: [] });
+    expect(run([{ op: 'add', path: '/inputs/k', value: { type: 'number' } }])).toMatchObject({
+      breaking: false,
+      diagnostics: [],
+    });
+    expect(run([{ op: 'add', path: '/outputs/w', value: { type: 'number' } }])).toMatchObject({
+      breaking: false,
+      diagnostics: [],
+    });
   });
   it('names each breaking change, asks for a major bump, and passes once it is made', () => {
     const r = run([{ op: 'remove', path: '/outputs/y' }]);
     expect(r).toMatchObject({ breaking: true, requiresMajor: true, changes: [{ kind: 'output-removed', name: 'y' }] });
     expect(r.diagnostics[0]).toMatchObject({ code: 'IF1402', severity: 'error', path: '/outputs/y' });
     expect(run([{ op: 'remove', path: '/outputs/y' }], '2.0.0').diagnostics).toEqual([]);
-    expect(run([{ op: 'add', path: '/inputs/x/minimum', value: 0 }]).changes).toEqual([{ kind: 'input-narrowed', name: 'x' }]);
-    expect(run([{ op: 'add', path: '/inputs/k', value: { type: 'number', required: true } }]).changes).toEqual([{ kind: 'input-added-required', name: 'k' }]);
-    expect(run([{ op: 'replace', path: '/outputs/y/type', value: 'string' }]).changes).toEqual([{ kind: 'output-widened', name: 'y' }]);
+    expect(run([{ op: 'add', path: '/inputs/x/minimum', value: 0 }]).changes).toEqual([
+      { kind: 'input-narrowed', name: 'x' },
+    ]);
+    expect(run([{ op: 'add', path: '/inputs/k', value: { type: 'number', required: true } }]).changes).toEqual([
+      { kind: 'input-added-required', name: 'k' },
+    ]);
+    expect(run([{ op: 'replace', path: '/outputs/y/type', value: 'string' }]).changes).toEqual([
+      { kind: 'output-widened', name: 'y' },
+    ]);
   });
   it('needs a version to count as bumped', () => {
     expect(checkAgainst(prev, { inputs: prev.inputs }).diagnostics).toHaveLength(1);
@@ -56,10 +70,22 @@ describe('checkAgainst', () => {
 });
 
 describe('mcpToolOf', () => {
-  const flow = { format: 'initfinity.flow/1', id: 'f', name: 'F', inputs: { x: { type: 'number', required: true }, o: { type: 'string' } }, outputs: { y: { type: 'number' } }, nodes: [], edges: [] } as unknown as Flow;
+  const flow = {
+    format: 'initfinity.flow/1',
+    id: 'f',
+    name: 'F',
+    inputs: { x: { type: 'number', required: true }, o: { type: 'string' } },
+    outputs: { y: { type: 'number' } },
+    nodes: [],
+    edges: [],
+  } as unknown as Flow;
   it('builds the tool schemas from the declared inputs and outputs', () => {
     const { tool } = mcpToolOf(flow);
-    expect(tool).toMatchObject({ name: 'f', inputSchema: { type: 'object', properties: { x: { type: 'number' }, o: { type: 'string' } }, required: ['x'] }, outputSchema: { properties: { y: { type: 'number' } } } });
+    expect(tool).toMatchObject({
+      name: 'f',
+      inputSchema: { type: 'object', properties: { x: { type: 'number' }, o: { type: 'string' } }, required: ['x'] },
+      outputSchema: { properties: { y: { type: 'number' } } },
+    });
   });
   it('refuses a flow with no declarations', () => {
     const r = mcpToolOf({ ...flow, inputs: undefined, outputs: undefined });
@@ -71,7 +97,13 @@ describe('mcpToolOf', () => {
 describe('applyPatch', () => {
   it('adds, replaces, removes and does not touch the input', () => {
     const doc = { a: { b: 1 }, l: [1, 2] };
-    expect(applyPatch(doc, [{ op: 'add', path: '/a/c', value: 2 }, { op: 'replace', path: '/a/b', value: 3 }, { op: 'remove', path: '/l/0' }])).toEqual({ a: { b: 3, c: 2 }, l: [2] });
+    expect(
+      applyPatch(doc, [
+        { op: 'add', path: '/a/c', value: 2 },
+        { op: 'replace', path: '/a/b', value: 3 },
+        { op: 'remove', path: '/l/0' },
+      ]),
+    ).toEqual({ a: { b: 3, c: 2 }, l: [2] });
     expect(doc).toEqual({ a: { b: 1 }, l: [1, 2] });
     expect(() => applyPatch(doc, [{ op: 'remove', path: '/zz' }])).toThrow();
   });

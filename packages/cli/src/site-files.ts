@@ -25,7 +25,10 @@ export function configJsonSchema(): Record<string, unknown> {
     title: CONFIG_FILE,
     description: 'Project configuration for the Initfinity CLI, language server and GitHub Action.',
     ...rest,
-    properties: { $schema: { type: 'string', description: 'Address of this schema, for editor completion.' }, ...properties },
+    properties: {
+      $schema: { type: 'string', description: 'Address of this schema, for editor completion.' },
+      ...properties,
+    },
   };
 }
 

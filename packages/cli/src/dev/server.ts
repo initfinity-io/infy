@@ -17,13 +17,27 @@ const MAX_BODY = 1024 * 1024;
 /** A request the caller can fix; its message is safe to send back. */
 class RequestError extends Error {}
 
-const readBody = (req: IncomingMessage): Promise<unknown> => new Promise((resolve, reject) => {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  req.on('data', (c: Buffer) => { size += c.length; if (size > MAX_BODY) { reject(new RequestError('too large')); req.destroy(); } else chunks.push(c); });
-  req.on('end', () => { const t = Buffer.concat(chunks).toString('utf8'); try { resolve(t ? JSON.parse(t) : null); } catch { reject(new RequestError('body is not valid JSON')); } });
-  req.on('error', reject);
-});
+const readBody = (req: IncomingMessage): Promise<unknown> =>
+  new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        reject(new RequestError('too large'));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => {
+      const t = Buffer.concat(chunks).toString('utf8');
+      try {
+        resolve(t ? JSON.parse(t) : null);
+      } catch {
+        reject(new RequestError('body is not valid JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
 
 const send = (res: ServerResponse, status: number, body: unknown, type = 'application/json'): void => {
   res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
@@ -34,14 +48,18 @@ const send = (res: ServerResponse, status: number, body: unknown, type = 'applic
  * Starts the loopback-only dev server. Every request needs the token (header or query) and a `Host` that names
  * this machine, so a web page on another origin cannot reach it (DNS rebinding).
  */
-export async function startDevServer(api: DevApi, o: { port: number; token: string }): Promise<{ url: string; close(): Promise<void>; server: Server }> {
+export async function startDevServer(
+  api: DevApi,
+  o: { port: number; token: string },
+): Promise<{ url: string; close(): Promise<void>; server: Server }> {
   const server = createServer((req, res) => {
     void (async () => {
       try {
         const url = new URL(req.url ?? '/', 'http://localhost');
         const host = (req.headers.host ?? '').replace(/:\d+$/, '');
         if (host !== '127.0.0.1' && host !== 'localhost') return send(res, 403, { error: 'bad host' });
-        if ((req.headers['x-infy-token'] ?? url.searchParams.get('token')) !== o.token) return send(res, 401, { error: 'token needed' });
+        if ((req.headers['x-infy-token'] ?? url.searchParams.get('token')) !== o.token)
+          return send(res, 401, { error: 'token needed' });
         const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
         if (req.method === 'GET' && parts.length === 0) return send(res, 200, PAGE, 'text/html; charset=utf-8');
         if (req.method === 'GET' && parts[0] === 'api' && parts[1] === 'state') return send(res, 200, api.state());
@@ -49,7 +67,11 @@ export async function startDevServer(api: DevApi, o: { port: number; token: stri
           const r = api.run(parts[2]);
           return r ? send(res, 200, r) : send(res, 404, { error: 'no such run' });
         }
-        if (req.method === 'POST' && (parts[0] === 'api' && parts[1] === 'fire' || parts[0] === 'hook') && parts.at(-1)) {
+        if (
+          req.method === 'POST' &&
+          ((parts[0] === 'api' && parts[1] === 'fire') || parts[0] === 'hook') &&
+          parts.at(-1)
+        ) {
           const r = api.fire(parts.at(-1)!, await readBody(req));
           return send(res, r.status, r.body);
         }
@@ -66,7 +88,18 @@ export async function startDevServer(api: DevApi, o: { port: number; token: stri
       }
     })();
   });
-  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(o.port, '127.0.0.1', resolve); });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(o.port, '127.0.0.1', resolve);
+  });
   const port = (server.address() as AddressInfo).port;
-  return { url: `http://127.0.0.1:${port}/?token=${o.token}`, server, close: () => new Promise((resolve) => { server.close(() => resolve()); server.closeAllConnections?.(); }) };
+  return {
+    url: `http://127.0.0.1:${port}/?token=${o.token}`,
+    server,
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections?.();
+      }),
+  };
 }

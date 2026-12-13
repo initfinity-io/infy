@@ -12,7 +12,10 @@ function nearest(name: string, options: string[]): string | undefined {
   let bestD = Infinity;
   for (const o of options) {
     const d = distance(name, o);
-    if (d < bestD) { bestD = d; best = o; }
+    if (d < bestD) {
+      bestD = d;
+      best = o;
+    }
   }
   return best !== undefined && bestD <= Math.max(2, Math.floor(name.length / 2)) ? best : undefined;
 }
@@ -70,27 +73,52 @@ export function checkPorts(flow: Flow, types: Types): Diagnostic[] {
         scalarIn.set(key, [...(scalarIn.get(key) ?? []), i]);
       }
     }
-    if (srcPort && dstPort && srcPort.kind !== dstPort.kind && CONCRETE.has(srcPort.kind) && CONCRETE.has(dstPort.kind)) {
+    if (
+      srcPort &&
+      dstPort &&
+      srcPort.kind !== dstPort.kind &&
+      CONCRETE.has(srcPort.kind) &&
+      CONCRETE.has(dstPort.kind)
+    ) {
       out.push({
-        code: 'IF1006', slug: 'kind-mismatch', severity: 'error', path: `/edges/${i}/to`,
+        code: 'IF1006',
+        slug: 'kind-mismatch',
+        severity: 'error',
+        path: `/edges/${i}/to`,
         message: `Edge ${edge.from} to ${edge.to} sends a ${srcPort.kind} into a port that takes a ${dstPort.kind}.`,
-        expected: dstPort.kind, found: srcPort.kind,
+        expected: dstPort.kind,
+        found: srcPort.kind,
       });
     }
-    if (srcPort?.kind === 'blob' && dstPort?.kind === 'blob' && srcPort.mime && dstPort.mime && !mimeAccepts(dstPort.mime, srcPort.mime)) {
+    if (
+      srcPort?.kind === 'blob' &&
+      dstPort?.kind === 'blob' &&
+      srcPort.mime &&
+      dstPort.mime &&
+      !mimeAccepts(dstPort.mime, srcPort.mime)
+    ) {
       out.push({
-        code: 'IF1005', slug: 'blob-mime', severity: 'error', path: `/edges/${i}/to`,
+        code: 'IF1005',
+        slug: 'blob-mime',
+        severity: 'error',
+        path: `/edges/${i}/to`,
         message: `Edge ${edge.from} to ${edge.to} sends ${srcPort.mime} into a port that accepts ${dstPort.mime}.`,
-        expected: dstPort.mime, found: srcPort.mime,
+        expected: dstPort.mime,
+        found: srcPort.mime,
       });
     }
   });
   for (const [key, idx] of scalarIn) {
     if (idx.length < 2) continue;
     out.push({
-      code: 'IF1004', slug: 'scalar-fan-in', severity: 'error', node: key.split('.')[0]!, path: `/edges/${idx[1]}/to`,
+      code: 'IF1004',
+      slug: 'scalar-fan-in',
+      severity: 'error',
+      node: key.split('.')[0]!,
+      path: `/edges/${idx[1]}/to`,
       message: `Port ${key} takes one value but ${idx.length} edges feed it. Use an array port or a join node.`,
-      expected: 1, found: idx.length,
+      expected: 1,
+      found: idx.length,
     });
   }
   return out;
@@ -99,10 +127,18 @@ export function checkPorts(flow: Flow, types: Types): Diagnostic[] {
 function unknownPort(path: string, node: string, port: string, names: string[], side: string): Diagnostic {
   const close = nearest(port, names);
   const d: Diagnostic = {
-    code: 'IF1002', slug: 'unknown-port', severity: 'error', node, path,
+    code: 'IF1002',
+    slug: 'unknown-port',
+    severity: 'error',
+    node,
+    path,
     message: `Node ${node} has no ${side.slice(0, -1)} port "${port}". Available ${side}: ${names.join(', ') || 'none'}.`,
-    expected: names, found: port,
+    expected: names,
+    found: port,
   };
-  if (close) d.fixes = [{ title: `Rename port to ${close}`, safe: false, patch: [{ op: 'replace', path, value: `${node}.${close}` }] }];
+  if (close)
+    d.fixes = [
+      { title: `Rename port to ${close}`, safe: false, patch: [{ op: 'replace', path, value: `${node}.${close}` }] },
+    ];
   return d;
 }

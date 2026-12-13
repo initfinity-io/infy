@@ -12,5 +12,6 @@ const m = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(tag);
 if (!m) throw new Error(`Tag "${tag}" must look like v1.2.3 or v1.2.3-rc.1`);
 const pkg = JSON.parse(readFileSync(`${root}packages/cli/package.json`, 'utf8')).version;
 const constant = /CLI_VERSION = '([^']+)'/.exec(readFileSync(`${root}packages/cli/src/version.ts`, 'utf8'))?.[1];
-if (pkg !== m[1] || constant !== m[1]) throw new Error(`Version mismatch: tag ${m[1]}, package.json ${pkg}, src/version.ts ${constant}`);
+if (pkg !== m[1] || constant !== m[1])
+  throw new Error(`Version mismatch: tag ${m[1]}, package.json ${pkg}, src/version.ts ${constant}`);
 console.log(m[1]);

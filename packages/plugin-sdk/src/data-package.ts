@@ -5,8 +5,9 @@
  * CLI, the registry and the app run the same rules. Reading a flow needs the FDL parser and the node catalog, which
  * this package does not depend on, so the caller passes a `FlowInspector` that parses one flow and reports what it holds.
  */
-import type { TemplateEntry } from './types.js';
+
 import { FLOW_FILE, MAX_FLOW_FILES } from './package.js';
+import type { TemplateEntry } from './types.js';
 
 /**
  * Node types that run author code or a module, or hold another flow that could; a template may not use them.
@@ -49,7 +50,11 @@ export interface Flow1Like {
  * What a flow/1 template holds, for a caller that has parsed it: node types, hosts and embedded secrets from each
  * node's config, and a problem for every type that is not built in. `problems` carries what the parser reported.
  */
-export function summarizeFlow1(flow: Flow1Like, isBuiltIn: (type: string) => boolean, problems: string[] = []): FlowSummary {
+export function summarizeFlow1(
+  flow: Flow1Like,
+  isBuiltIn: (type: string) => boolean,
+  problems: string[] = [],
+): FlowSummary {
   const all = [...problems];
   const nodeTypes: string[] = [];
   const hosts = new Set<string>();
@@ -81,7 +86,8 @@ const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typ
 function localizedProblems(value: unknown, what: string, max: number, all: boolean): string[] {
   if (!isObject(value)) return [`${what} must be an object with an en text`];
   const out: string[] = [];
-  for (const key of Object.keys(value)) if (!(LOCALES as readonly string[]).includes(key)) out.push(`${what} has an unknown language "${key}"`);
+  for (const key of Object.keys(value))
+    if (!(LOCALES as readonly string[]).includes(key)) out.push(`${what} has an unknown language "${key}"`);
   for (const loc of LOCALES) {
     const t = (value as Record<string, unknown>)[loc];
     if (t === undefined) {
@@ -90,7 +96,8 @@ function localizedProblems(value: unknown, what: string, max: number, all: boole
     }
     if (typeof t !== 'string' || t.trim() === '') out.push(`${what}.${loc} must be text`);
     else if (t.length > max) out.push(`${what}.${loc} is longer than ${max} characters`);
-    else if (/[\u0000-\u001f\u007f<>]/.test(t)) out.push(`${what}.${loc} may not contain control characters or angle brackets`);
+    else if (/[\u0000-\u001f\u007f<>]/.test(t))
+      out.push(`${what}.${loc} may not contain control characters or angle brackets`);
   }
   return out;
 }
@@ -110,10 +117,14 @@ export function templateEntryProblems(manifest: Record<string, unknown>, options
   const files = new Set<string>();
   list.forEach((raw, i) => {
     const at = `templates[${i}]`;
-    if (!isObject(raw)) { out.push(`${at} must be an object`); return; }
+    if (!isObject(raw)) {
+      out.push(`${at} must be an object`);
+      return;
+    }
     for (const k of Object.keys(raw)) if (!ENTRY_KEYS.includes(k)) out.push(`${at} has an unknown field "${k}"`);
     const e = raw as unknown as TemplateEntry;
-    if (typeof e.id !== 'string' || !TEMPLATE_ID.test(e.id)) out.push(`${at}.id must be lowercase letters, digits, dash or underscore, up to 40`);
+    if (typeof e.id !== 'string' || !TEMPLATE_ID.test(e.id))
+      out.push(`${at}.id must be lowercase letters, digits, dash or underscore, up to 40`);
     else if (ids.has(e.id)) out.push(`${at}.id "${e.id}" is used twice`);
     else ids.add(e.id);
     if (typeof e.file !== 'string' || !FLOW_FILE.test(e.file)) out.push(`${at}.file must look like flows/name.fdl`);
@@ -121,8 +132,10 @@ export function templateEntryProblems(manifest: Record<string, unknown>, options
     else files.add(e.file);
     if (!CATEGORIES.includes(e.category as string)) out.push(`${at}.category must be one of ${CATEGORIES.join(', ')}`);
     if (!TRIGGERS.includes(e.trigger as string)) out.push(`${at}.trigger must be one of ${TRIGGERS.join(', ')}`);
-    if (!Array.isArray(e.credentials) || e.credentials.some((c) => !CREDENTIALS.includes(c))) out.push(`${at}.credentials must be a list of ${CREDENTIALS.join(', ')}`);
-    if (e.schedule !== undefined && !SCHEDULES.includes(e.schedule)) out.push(`${at}.schedule must be one of ${SCHEDULES.join(', ')}`);
+    if (!Array.isArray(e.credentials) || e.credentials.some((c) => !CREDENTIALS.includes(c)))
+      out.push(`${at}.credentials must be a list of ${CREDENTIALS.join(', ')}`);
+    if (e.schedule !== undefined && !SCHEDULES.includes(e.schedule))
+      out.push(`${at}.schedule must be one of ${SCHEDULES.join(', ')}`);
     if (e.trigger === 'cron' && e.schedule === undefined) out.push(`${at} is a cron template and needs a schedule`);
     if (e.trigger !== 'cron' && e.schedule !== undefined) out.push(`${at}.schedule applies only to cron templates`);
     if (e.local !== undefined && typeof e.local !== 'boolean') out.push(`${at}.local must be true or false`);
@@ -137,29 +150,52 @@ export function templateEntryProblems(manifest: Record<string, unknown>, options
  * listed, and, for each flow, what `inspect` reports plus the rules that need no parser (forbidden node types, node
  * count, embedded secrets). A flow that fails does not stop the others from being checked.
  */
-export function dataPackageProblems(manifest: Record<string, unknown>, files: Record<string, Uint8Array>, inspect: FlowInspector, options: DataPackageOptions = {}): DataPackageReport {
+export function dataPackageProblems(
+  manifest: Record<string, unknown>,
+  files: Record<string, Uint8Array>,
+  inspect: FlowInspector,
+  options: DataPackageOptions = {},
+): DataPackageReport {
   const problems = templateEntryProblems(manifest, options);
   const hosts = new Set<string>();
-  const entries = Array.isArray(manifest.templates) ? (manifest.templates as unknown[]).filter((e): e is TemplateEntry => isObject(e) && typeof e.file === 'string') : [];
+  const entries = Array.isArray(manifest.templates)
+    ? (manifest.templates as unknown[]).filter((e): e is TemplateEntry => isObject(e) && typeof e.file === 'string')
+    : [];
   const listed = new Set(entries.map((e) => e.file));
 
   for (const name of Object.keys(files)) {
-    if (FLOW_FILE.test(name) && !listed.has(name)) problems.push(`${name} is in the package but not listed in templates`);
+    if (FLOW_FILE.test(name) && !listed.has(name))
+      problems.push(`${name} is in the package but not listed in templates`);
   }
   for (const e of entries) {
     const label = e.file;
     const bytes = files[e.file];
-    if (!bytes) { problems.push(`${label} is listed in templates but missing from the package`); continue; }
+    if (!bytes) {
+      problems.push(`${label} is listed in templates but missing from the package`);
+      continue;
+    }
     let text: string;
-    try { text = dec.decode(bytes); } catch { problems.push(`${label} is not valid UTF-8 text`); continue; }
+    try {
+      text = dec.decode(bytes);
+    } catch {
+      problems.push(`${label} is not valid UTF-8 text`);
+      continue;
+    }
     let summary: FlowSummary;
-    try { summary = inspect(text); } catch (err) { problems.push(`${label} could not be read: ${err instanceof Error ? err.message : 'unknown error'}`); continue; }
+    try {
+      summary = inspect(text);
+    } catch (err) {
+      problems.push(`${label} could not be read: ${err instanceof Error ? err.message : 'unknown error'}`);
+      continue;
+    }
     for (const m of summary.problems) problems.push(`${label}: ${m}`);
     const bad = [...new Set(summary.nodeTypes.filter((t) => FORBIDDEN_TEMPLATE_NODES.includes(t)))];
     if (bad.length) problems.push(`${label} uses ${bad.join(', ')}, which a template may not use because it runs code`);
-    if (summary.nodeCount > MAX_TEMPLATE_NODES) problems.push(`${label} has ${summary.nodeCount} nodes; the limit is ${MAX_TEMPLATE_NODES}`);
+    if (summary.nodeCount > MAX_TEMPLATE_NODES)
+      problems.push(`${label} has ${summary.nodeCount} nodes; the limit is ${MAX_TEMPLATE_NODES}`);
     if (summary.nodeCount === 0) problems.push(`${label} has no nodes`);
-    for (const s of summary.secrets) problems.push(`${label} appears to contain a secret at ${s}; templates hold no credentials`);
+    for (const s of summary.secrets)
+      problems.push(`${label} appears to contain a secret at ${s}; templates hold no credentials`);
     for (const h of summary.hosts) hosts.add(h.toLowerCase());
   }
   return { problems, hosts: [...hosts].sort() };
@@ -189,14 +225,23 @@ export function scanNodeData(data: unknown, id: string): { hosts: string[]; secr
     if (depth > MAX_DEPTH) return;
     if (typeof value === 'string') {
       for (const m of value.match(URL_IN_TEXT) ?? []) {
-        try { hosts.add(new URL(m).hostname.toLowerCase()); } catch { /* not a URL */ }
+        try {
+          hosts.add(new URL(m).hostname.toLowerCase());
+        } catch {
+          /* not a URL */
+        }
       }
       if (SECRET_VALUE.some((re) => re.test(value))) secrets.push(path);
-      else if (SECRET_KEY.test(key) && value.trim() !== '' && !value.includes('{{') && !/^\$?\{/.test(value)) secrets.push(path);
+      else if (SECRET_KEY.test(key) && value.trim() !== '' && !value.includes('{{') && !/^\$?\{/.test(value))
+        secrets.push(path);
       return;
     }
-    if (Array.isArray(value)) { value.forEach((v, i) => walk(v, `${path}[${i}]`, key, depth + 1)); return; }
-    if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) walk(v, `${path}.${k}`, k, depth + 1);
+    if (Array.isArray(value)) {
+      value.forEach((v, i) => walk(v, `${path}[${i}]`, key, depth + 1));
+      return;
+    }
+    if (value && typeof value === 'object')
+      for (const [k, v] of Object.entries(value)) walk(v, `${path}.${k}`, k, depth + 1);
   };
   walk(data, id, '', 0);
   return { hosts: [...hosts], secrets };

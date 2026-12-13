@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { BlobLimit, DEFAULT_BLOB_BYTES, sha256Hex, type BlobStore } from '@initfinity/runtime';
+import { BlobLimit, type BlobStore, DEFAULT_BLOB_BYTES, sha256Hex } from '@initfinity/runtime';
 
 /** Content-addressed blobs in a directory, with the run's byte budget over distinct contents. */
 export function fileBlobs(dir: string, budget = DEFAULT_BLOB_BYTES): BlobStore {
@@ -19,7 +19,16 @@ export function fileBlobs(dir: string, budget = DEFAULT_BLOB_BYTES): BlobStore {
         // Reserve the bytes before the first await so concurrent puts cannot overshoot the budget.
         sizes.set(hash, data.length);
         used += data.length;
-        writes.set(hash, mkdir(dir, { recursive: true }).then(() => writeFile(path(hash), data)).catch((e: unknown) => { sizes.delete(hash); used -= data.length; throw e; }));
+        writes.set(
+          hash,
+          mkdir(dir, { recursive: true })
+            .then(() => writeFile(path(hash), data))
+            .catch((e: unknown) => {
+              sizes.delete(hash);
+              used -= data.length;
+              throw e;
+            }),
+        );
       }
       await writes.get(hash);
       return { $blob: hash, mime, size: data.length };
@@ -39,4 +48,3 @@ export function fileBlobs(dir: string, budget = DEFAULT_BLOB_BYTES): BlobStore {
     count: () => sizes.size,
   };
 }
-

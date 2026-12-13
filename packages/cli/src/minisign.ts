@@ -41,7 +41,8 @@ export function parsePublicKey(text: string): MinisignKey {
 
 export function parseSignature(text: string): MinisignSignature {
   const lines = text.split(/\r?\n/);
-  if (!lines[0]?.startsWith('untrusted comment:')) throw new Error('Signature file does not start with an untrusted comment');
+  if (!lines[0]?.startsWith('untrusted comment:'))
+    throw new Error('Signature file does not start with an untrusted comment');
   const raw = decode(lines[1] ?? '', 74, 'Signature');
   const algorithm = raw.subarray(0, 2).toString('latin1');
   if (algorithm !== 'ED' && algorithm !== 'Ed') throw new Error('Unsupported signature algorithm');
@@ -74,8 +75,10 @@ export function verifyMinisign(data: Uint8Array, signatureText: string, keys: re
   const key = keys.find((k) => k.keyId.equals(sig.keyId));
   if (!key) return { ok: false, reason: 'The signature was made by a key this CLI does not trust' };
   const message = sig.prehashed ? createHash('blake2b512').update(data).digest() : data;
-  if (!ed25519Verify(key.key, message, sig.signature)) return { ok: false, reason: 'The signature does not match the file' };
+  if (!ed25519Verify(key.key, message, sig.signature))
+    return { ok: false, reason: 'The signature does not match the file' };
   const global = Buffer.concat([sig.signature, Buffer.from(sig.trustedComment, 'utf8')]);
-  if (!ed25519Verify(key.key, global, sig.globalSignature)) return { ok: false, reason: 'The signature comment was altered' };
+  if (!ed25519Verify(key.key, global, sig.globalSignature))
+    return { ok: false, reason: 'The signature comment was altered' };
   return { ok: true, trustedComment: sig.trustedComment, keyId: key.keyId.toString('hex') };
 }

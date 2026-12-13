@@ -1,14 +1,27 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 import path from 'node:path';
-import { orgsList } from './commands/orgs.js';
 import { describe, expect, it, vi } from 'vitest';
-import { createRegistry } from './index.js';
-import { credentialsFile, createCredentialStore, type RunResult, type RunTool } from './credentials.js';
 import { resolveApiUrl } from './api.js';
 import { flowsRuns, slugify } from './commands/flows.js';
+import { orgsList } from './commands/orgs.js';
+import { createCredentialStore, credentialsFile, type RunResult, type RunTool } from './credentials.js';
 import { memoryFs } from './fs.js';
-import { FAKE_CREDENTIAL_ID, FAKE_EXECUTION_ID, FAKE_FLOW_ID, FAKE_HANDOFF_ID, FAKE_NEW_FLOW_ID, FAKE_SCRATCH_ID, FAKE_TOKEN, HELLO_FDL, fakeApi, memoryCredentials, testContext, type FakeApiOptions } from './testing.js';
+import { createRegistry } from './index.js';
+import {
+  FAKE_CREDENTIAL_ID,
+  FAKE_EXECUTION_ID,
+  FAKE_FLOW_ID,
+  FAKE_HANDOFF_ID,
+  FAKE_NEW_FLOW_ID,
+  FAKE_SCRATCH_ID,
+  FAKE_TOKEN,
+  type FakeApiOptions,
+  fakeApi,
+  HELLO_FDL,
+  memoryCredentials,
+  testContext,
+} from './testing.js';
 
 const API = 'https://initfinity.io';
 const reg = createRegistry();
@@ -29,7 +42,8 @@ function cloud(options: FakeApiOptions = {}, env: Record<string, string> = {}, f
   return { ctx, api, credentials, sleeps };
 }
 const run = (c: ReturnType<typeof cloud>, argv: string[]) => reg.run(argv, c.ctx);
-const err = (r: Awaited<ReturnType<typeof run>>) => (r.envelope as { error: { code: string; message: string; hint: string } }).error;
+const err = (r: Awaited<ReturnType<typeof run>>) =>
+  (r.envelope as { error: { code: string; message: string; hint: string } }).error;
 
 describe('credential store', () => {
   function runner(handlers: Record<string, (args: readonly string[], input?: string) => RunResult>) {
@@ -50,13 +64,17 @@ describe('credential store', () => {
           stored = /-w "([^"]+)"/.exec(input ?? '')![1]!;
           return { code: 0, stdout: '' };
         }
-        return args[0] === 'find-generic-password' && stored ? { code: 0, stdout: stored + '\n' } : { code: 44, stdout: '' };
+        return args[0] === 'find-generic-password' && stored
+          ? { code: 0, stdout: stored + '\n' }
+          : { code: 44, stdout: '' };
       },
     });
     const store = createCredentialStore({ fs: memoryFs(), env: {}, platform: 'darwin', run: r.run });
     expect(await store.save(API, cred)).toBe('keychain');
     expect(r.calls.every((c) => !c.args.join(' ').includes(FAKE_TOKEN))).toBe(true);
-    expect(JSON.stringify(r.calls.map((c) => c.args))).not.toContain(Buffer.from(JSON.stringify(cred)).toString('base64'));
+    expect(JSON.stringify(r.calls.map((c) => c.args))).not.toContain(
+      Buffer.from(JSON.stringify(cred)).toString('base64'),
+    );
     expect(await store.load(API)).toEqual({ credential: cred, store: 'keychain' });
   });
 
@@ -80,7 +98,12 @@ describe('credential store', () => {
 
   it('falls back to a private file when the keychain fails, and reads it back', async () => {
     const fs = memoryFs();
-    const store = createCredentialStore({ fs, env: { XDG_CONFIG_HOME: '/cfg' }, platform: 'linux', run: runner({}).run });
+    const store = createCredentialStore({
+      fs,
+      env: { XDG_CONFIG_HOME: '/cfg' },
+      platform: 'linux',
+      run: runner({}).run,
+    });
     expect(await store.save(API, cred)).toBe('file');
     expect(fs.modes.get('/cfg/initfinity/credentials.json')).toBe(0o600);
     expect(await store.load(API)).toEqual({ credential: cred, store: 'file' });
@@ -88,14 +111,23 @@ describe('credential store', () => {
 
   it('uses the file when INITFINITY_NO_KEYCHAIN=1, without calling any tool', async () => {
     const r = runner({ security: () => ({ code: 0, stdout: '' }) });
-    const store = createCredentialStore({ fs: memoryFs(), env: { INITFINITY_NO_KEYCHAIN: '1' }, platform: 'darwin', run: r.run, home: '/home/u' });
+    const store = createCredentialStore({
+      fs: memoryFs(),
+      env: { INITFINITY_NO_KEYCHAIN: '1' },
+      platform: 'darwin',
+      run: r.run,
+      home: '/home/u',
+    });
     expect(await store.save(API, cred)).toBe('file');
     expect(r.calls).toHaveLength(0);
   });
 
   it('removes the file copy once a keychain save succeeds, and removes from both on logout', async () => {
     const fs = memoryFs();
-    await createCredentialStore({ fs, env: { XDG_CONFIG_HOME: '/cfg' }, platform: 'linux', run: runner({}).run }).save(API, cred);
+    await createCredentialStore({ fs, env: { XDG_CONFIG_HOME: '/cfg' }, platform: 'linux', run: runner({}).run }).save(
+      API,
+      cred,
+    );
     let stored = '';
     const r = runner({
       'secret-tool': (args, input) => {
@@ -113,13 +145,19 @@ describe('credential store', () => {
   });
 
   it('picks the per-platform file location', () => {
-    expect(credentialsFile({ APPDATA: 'C:\\Users\\u\\AppData\\Roaming' }, 'win32', 'C:\\Users\\u')).toContain('initfinity');
+    expect(credentialsFile({ APPDATA: 'C:\\Users\\u\\AppData\\Roaming' }, 'win32', 'C:\\Users\\u')).toContain(
+      'initfinity',
+    );
     expect(credentialsFile({}, 'linux', '/home/u')).toBe(path.join('/home/u/.config/initfinity/credentials.json'));
   });
 
   it('ignores a damaged file', async () => {
     const fs = memoryFs({ '/cfg/initfinity/credentials.json': '{nope' });
-    const store = createCredentialStore({ fs, env: { XDG_CONFIG_HOME: '/cfg', INITFINITY_NO_KEYCHAIN: '1' }, platform: 'linux' });
+    const store = createCredentialStore({
+      fs,
+      env: { XDG_CONFIG_HOME: '/cfg', INITFINITY_NO_KEYCHAIN: '1' },
+      platform: 'linux',
+    });
     expect(await store.load(API)).toBeNull();
   });
 });
@@ -128,8 +166,17 @@ describe('api address', () => {
   it('accepts https and local http, and nothing that could carry a path or credentials', () => {
     expect(resolveApiUrl({ env: {} })).toBe(API);
     expect(resolveApiUrl({ env: {} }, 'http://localhost:8787')).toBe('http://localhost:8787');
-    expect(resolveApiUrl({ env: { INITFINITY_API_URL: 'https://staging.example.com/' } })).toBe('https://staging.example.com');
-    for (const bad of ['http://example.com', 'ftp://x', 'https://user:pw@example.com', 'https://example.com/x', 'https://example.com/?a=1', 'nope']) {
+    expect(resolveApiUrl({ env: { INITFINITY_API_URL: 'https://staging.example.com/' } })).toBe(
+      'https://staging.example.com',
+    );
+    for (const bad of [
+      'http://example.com',
+      'ftp://x',
+      'https://user:pw@example.com',
+      'https://example.com/x',
+      'https://example.com/?a=1',
+      'nope',
+    ]) {
       expect(() => resolveApiUrl({ env: {} }, bad), bad).toThrow();
     }
   });
@@ -138,7 +185,11 @@ describe('api address', () => {
 describe('org use', () => {
   it('signs in again for the organization with the scopes of the current sign-in, and replaces the token', async () => {
     const c = cloud();
-    c.credentials.saved.set(API, { token: OLD_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['account:read', 'flows:read'] });
+    c.credentials.saved.set(API, {
+      token: OLD_TOKEN,
+      expiresAt: '2027-01-01T00:00:00.000Z',
+      scopes: ['account:read', 'flows:read'],
+    });
     const r = await run(c, ['org', 'use', 'acme', '--no-browser']);
     expect(r.exit).toBe(0);
     const start = c.api.requests.find((q) => q.path.endsWith('/auth/device'))!;
@@ -150,18 +201,32 @@ describe('org use', () => {
 
   it('revokes the old token with itself once the new one is saved', async () => {
     const c = cloud();
-    c.credentials.saved.set(API, { token: OLD_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['account:read', 'flows:read'] });
+    c.credentials.saved.set(API, {
+      token: OLD_TOKEN,
+      expiresAt: '2027-01-01T00:00:00.000Z',
+      scopes: ['account:read', 'flows:read'],
+    });
     const r = await run(c, ['org', 'use', 'acme', '--no-browser']);
     expect(r.envelope).toMatchObject({ data: { oldTokenRevoked: true } });
     const revoke = c.api.requests.filter((q) => q.path.endsWith('/token/revoke'));
     expect(revoke).toHaveLength(1);
     expect(revoke[0]!.headers.get('authorization')).toBe(`Bearer ${OLD_TOKEN}`);
-    expect(c.api.requests.indexOf(revoke[0]!)).toBeGreaterThan(c.api.requests.findIndex((q) => q.path.endsWith('/auth/token')));
+    expect(c.api.requests.indexOf(revoke[0]!)).toBeGreaterThan(
+      c.api.requests.findIndex((q) => q.path.endsWith('/auth/token')),
+    );
     expect(c.credentials.saved.get(API)?.token).toBe(FAKE_TOKEN);
   });
 
   it('keeps the new sign-in and says so when the old token cannot be revoked', async () => {
-    const c = cloud({ override: (q) => (q.path.endsWith('/token/revoke') ? new Response(JSON.stringify({ error: { code: 'unavailable', message: 'down' } }), { status: 503, headers: { 'content-type': 'application/json' } }) : undefined) });
+    const c = cloud({
+      override: (q) =>
+        q.path.endsWith('/token/revoke')
+          ? new Response(JSON.stringify({ error: { code: 'unavailable', message: 'down' } }), {
+              status: 503,
+              headers: { 'content-type': 'application/json' },
+            })
+          : undefined,
+    });
     c.credentials.saved.set(API, { token: OLD_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['account:read'] });
     const r = await run(c, ['org', 'use', 'acme', '--no-browser']);
     expect(r.exit).toBe(0);
@@ -190,7 +255,9 @@ describe('login', () => {
     const c = cloud({ pending: 2 });
     const r = await run(c, ['login']);
     expect(r.envelope.ok).toBe(true);
-    expect(r.envelope).toMatchObject({ data: { apiUrl: API, scopes: ['account:read', 'flows:read', 'executions:read'], stored: 'keychain' } });
+    expect(r.envelope).toMatchObject({
+      data: { apiUrl: API, scopes: ['account:read', 'flows:read', 'executions:read'], stored: 'keychain' },
+    });
     expect(c.credentials.saved.get(API)?.token).toBe(FAKE_TOKEN);
     expect(JSON.stringify(r.envelope)).not.toContain(FAKE_TOKEN);
     expect(c.ctx.logs.join('\n')).not.toContain(FAKE_TOKEN);
@@ -210,7 +277,10 @@ describe('login', () => {
     const c = cloud();
     await run(c, ['login', '--preset', 'author']);
     const start = c.api.requests.find((q) => q.path.endsWith('/auth/device'))!;
-    expect(start.body).toMatchObject({ client_name: 'Initfinity CLI', scopes: expect.arrayContaining(['flows:write']) });
+    expect(start.body).toMatchObject({
+      client_name: 'Initfinity CLI',
+      scopes: expect.arrayContaining(['flows:write']),
+    });
     expect((start.body as { hostname: string }).hostname).toBeTruthy();
   });
 
@@ -220,8 +290,15 @@ describe('login', () => {
       await run(c, ['login', ...argv]);
       return (c.api.requests.find((q) => q.path.endsWith('/auth/device'))!.body as { scopes?: string[] }).scopes;
     };
-    expect(await scopesOf(['--preset', 'author', '--scope', 'credentials:manage', '--scope', 'flows:publish'])).toEqual(['account:read', 'flows:read', 'flows:write', 'executions:read', 'credentials:manage', 'flows:publish']);
-    expect(await scopesOf(['--scope', 'credentials:use', '--scope', 'account:read'])).toEqual(['account:read', 'flows:read', 'executions:read', 'credentials:use']);
+    expect(await scopesOf(['--preset', 'author', '--scope', 'credentials:manage', '--scope', 'flows:publish'])).toEqual(
+      ['account:read', 'flows:read', 'flows:write', 'executions:read', 'credentials:manage', 'flows:publish'],
+    );
+    expect(await scopesOf(['--scope', 'credentials:use', '--scope', 'account:read'])).toEqual([
+      'account:read',
+      'flows:read',
+      'executions:read',
+      'credentials:use',
+    ]);
     expect(await scopesOf([])).toBeUndefined();
     const bad = await run(cloud(), ['login', '--scope', 'root']);
     expect(bad.exit).toBe(2);
@@ -283,7 +360,9 @@ describe('credentials in use', () => {
   it('whoami reports the account, access and where the credential came from', async () => {
     const c = cloud({}, { INITFINITY_TOKEN: FAKE_TOKEN });
     const r = await run(c, ['whoami']);
-    expect(r.envelope).toMatchObject({ data: { email: 'dev@example.com', plan: 'pro', auth: 'token', credential: { source: 'env' } } });
+    expect(r.envelope).toMatchObject({
+      data: { email: 'dev@example.com', plan: 'pro', auth: 'token', credential: { source: 'env' } },
+    });
     expect(c.api.requests[0]!.headers.get('authorization')).toBe(`Bearer ${FAKE_TOKEN}`);
     expect(c.api.requests[0]!.headers.get('user-agent')).toMatch(/^initfinity-cli\//);
   });
@@ -297,9 +376,15 @@ describe('credentials in use', () => {
 
   it('uses the saved sign-in', async () => {
     const c = cloud();
-    c.credentials.saved.set(API, { token: FAKE_TOKEN, expiresAt: '2099-01-01T00:00:00.000Z', scopes: ['account:read'] });
+    c.credentials.saved.set(API, {
+      token: FAKE_TOKEN,
+      expiresAt: '2099-01-01T00:00:00.000Z',
+      scopes: ['account:read'],
+    });
     const r = await run(c, ['whoami']);
-    expect(r.envelope).toMatchObject({ data: { credential: { source: 'keychain', expiresAt: '2099-01-01T00:00:00.000Z' } } });
+    expect(r.envelope).toMatchObject({
+      data: { credential: { source: 'keychain', expiresAt: '2099-01-01T00:00:00.000Z' } },
+    });
   });
 
   it('exits 4 and sends nothing when not signed in', async () => {
@@ -328,17 +413,42 @@ describe('credentials in use', () => {
   });
 
   it('maps rate limits, missing flows, conflicts, server errors and network failures to exit codes', async () => {
-    const cases: Array<[number, number]> = [[429, 7], [404, 5], [409, 6], [503, 8], [401, 4]];
+    const cases: Array<[number, number]> = [
+      [429, 7],
+      [404, 5],
+      [409, 6],
+      [503, 8],
+      [401, 4],
+    ];
     for (const [status, exit] of cases) {
-      const c = cloud({ override: () => new Response(JSON.stringify({ error: { code: 'x', message: 'nope' } }), { status, headers: { 'retry-after': '60' } }) }, { INITFINITY_TOKEN: FAKE_TOKEN });
+      const c = cloud(
+        {
+          override: () =>
+            new Response(JSON.stringify({ error: { code: 'x', message: 'nope' } }), {
+              status,
+              headers: { 'retry-after': '60' },
+            }),
+        },
+        { INITFINITY_TOKEN: FAKE_TOKEN },
+      );
       expect((await run(c, ['whoami'])).exit, String(status)).toBe(exit);
     }
-    const down = cloud({ override: () => { throw new TypeError('fetch failed'); } }, { INITFINITY_TOKEN: FAKE_TOKEN });
+    const down = cloud(
+      {
+        override: () => {
+          throw new TypeError('fetch failed');
+        },
+      },
+      { INITFINITY_TOKEN: FAKE_TOKEN },
+    );
     expect((await run(down, ['whoami'])).exit).toBe(8);
   });
 
   it('refuses a redirect instead of following it with the token', async () => {
-    const c = cloud({ override: () => new Response(null, { status: 302, headers: { location: 'https://evil.example.com' } }) }, { INITFINITY_TOKEN: FAKE_TOKEN });
+    const c = cloud(
+      { override: () => new Response(null, { status: 302, headers: { location: 'https://evil.example.com' } }) },
+      { INITFINITY_TOKEN: FAKE_TOKEN },
+    );
     const r = await run(c, ['whoami']);
     expect(r.exit).toBe(8);
     expect(err(r).message).toContain('redirect');
@@ -349,10 +459,16 @@ describe('credentials in use', () => {
     c.credentials.saved.set(API, { token: OLD_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['account:read'] });
     const r = await run(c, ['logout', '--revoke']);
     expect(r.envelope).toMatchObject({ data: { removed: true, revoked: true } });
-    expect(c.api.requests.find((q) => q.path.endsWith('/token/revoke'))!.headers.get('authorization')).toBe(`Bearer ${OLD_TOKEN}`);
+    expect(c.api.requests.find((q) => q.path.endsWith('/token/revoke'))!.headers.get('authorization')).toBe(
+      `Bearer ${OLD_TOKEN}`,
+    );
     expect(c.credentials.saved.has(API)).toBe(false);
     const plain = cloud();
-    plain.credentials.saved.set(API, { token: OLD_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['account:read'] });
+    plain.credentials.saved.set(API, {
+      token: OLD_TOKEN,
+      expiresAt: '2027-01-01T00:00:00.000Z',
+      scopes: ['account:read'],
+    });
     expect((await run(plain, ['logout'])).envelope).toMatchObject({ data: { removed: true, revoked: false } });
     expect(plain.api.requests).toHaveLength(0);
   });
@@ -373,7 +489,11 @@ describe('flows list and pull', () => {
   it('lists flows and marks names as untrusted', async () => {
     const c = cloud({}, signedIn);
     const r = await run(c, ['flows', 'list']);
-    expect(r.envelope).toMatchObject({ ok: true, data: { flows: [{ id: FAKE_FLOW_ID, name: 'Cloud flow' }], nextCursor: null }, untrusted: ['flows[].name'] });
+    expect(r.envelope).toMatchObject({
+      ok: true,
+      data: { flows: [{ id: FAKE_FLOW_ID, name: 'Cloud flow' }], nextCursor: null },
+      untrusted: ['flows[].name'],
+    });
   });
 
   it('follows cursors with --all', async () => {
@@ -384,7 +504,9 @@ describe('flows list and pull', () => {
           req.path === '/api/cli/v1/flows'
             ? new Response(
                 JSON.stringify({
-                  flows: [{ id: `id${page}`, name: `f${page}`, enabled: false, bytes: 1, createdAt: 'a', updatedAt: 'b' }],
+                  flows: [
+                    { id: `id${page}`, name: `f${page}`, enabled: false, bytes: 1, createdAt: 'a', updatedAt: 'b' },
+                  ],
                   nextCursor: ++page < 3 ? `c${page}` : null,
                 }),
                 { status: 200 },
@@ -401,7 +523,11 @@ describe('flows list and pull', () => {
   it('pulls a flow into a named file, records the link, and keeps links out of git', async () => {
     const c = cloud({}, signedIn);
     const r = await run(c, ['flows', 'pull', FAKE_FLOW_ID]);
-    expect(r.envelope).toMatchObject({ ok: true, data: { id: FAKE_FLOW_ID, file: 'cloud-flow.fdl', etag: '"abc123"' }, untrusted: ['name', 'text', 'file'] });
+    expect(r.envelope).toMatchObject({
+      ok: true,
+      data: { id: FAKE_FLOW_ID, file: 'cloud-flow.fdl', etag: '"abc123"' },
+      untrusted: ['name', 'text', 'file'],
+    });
     expect(await c.ctx.fs.readText('/work/cloud-flow.fdl')).toContain('flow "Hello"');
     const links = JSON.parse(await c.ctx.fs.readText('/work/.initfinity/links.json'));
     expect(links.links[API]['cloud-flow.fdl']).toEqual({ id: FAKE_FLOW_ID, etag: '"abc123"' });
@@ -450,7 +576,15 @@ describe('flows list and pull', () => {
       {
         override: (req) =>
           req.path === `/api/cli/v1/flows/${FAKE_FLOW_ID}`
-            ? new Response(JSON.stringify({ id: FAKE_FLOW_ID, name: '../../escape', definition: JSON.stringify({ format: 'initfinity.flow/1', nodes: [], edges: [] }), etag: '"e"' }), { status: 200 })
+            ? new Response(
+                JSON.stringify({
+                  id: FAKE_FLOW_ID,
+                  name: '../../escape',
+                  definition: JSON.stringify({ format: 'initfinity.flow/1', nodes: [], edges: [] }),
+                  etag: '"e"',
+                }),
+                { status: 200 },
+              )
             : undefined,
       },
       signedIn,
@@ -461,7 +595,14 @@ describe('flows list and pull', () => {
 
   it('reports a stored flow that cannot be read as exit 3', async () => {
     const c = cloud(
-      { override: (req) => (req.path.endsWith(FAKE_FLOW_ID) ? new Response(JSON.stringify({ id: FAKE_FLOW_ID, name: 'x', definition: '{"nodes": 1}', etag: '"e"' }), { status: 200 }) : undefined) },
+      {
+        override: (req) =>
+          req.path.endsWith(FAKE_FLOW_ID)
+            ? new Response(JSON.stringify({ id: FAKE_FLOW_ID, name: 'x', definition: '{"nodes": 1}', etag: '"e"' }), {
+                status: 200,
+              })
+            : undefined,
+      },
       signedIn,
     );
     expect((await run(c, ['flows', 'pull', FAKE_FLOW_ID])).exit).toBe(3);
@@ -471,12 +612,20 @@ describe('flows list and pull', () => {
 describe('flows push, diff, versions, link and unlink', () => {
   const write = ['account:read', 'flows:read', 'flows:write'];
   const base = { '/work/flows/hello.fdl': HELLO_FDL, '/work/.git/HEAD': 'ref: refs/heads/main\n' };
-  const linked = (etag = '"abc123"') => ({ ...base, '/work/.initfinity/links.json': JSON.stringify({ version: 1, links: { [API]: { 'flows/hello.fdl': { id: FAKE_FLOW_ID, etag } } } }) });
+  const linked = (etag = '"abc123"') => ({
+    ...base,
+    '/work/.initfinity/links.json': JSON.stringify({
+      version: 1,
+      links: { [API]: { 'flows/hello.fdl': { id: FAKE_FLOW_ID, etag } } },
+    }),
+  });
   const env = { INITFINITY_TOKEN: FAKE_TOKEN };
-  const setup = (files: Record<string, string>, options: FakeApiOptions = {}) => cloud({ scopes: write, ...options }, env, files);
+  const setup = (files: Record<string, string>, options: FakeApiOptions = {}) =>
+    cloud({ scopes: write, ...options }, env, files);
   const sent = (c: ReturnType<typeof cloud>, method: string) => c.api.requests.filter((r) => r.method === method);
   const data = (r: Awaited<ReturnType<typeof run>>) => (r.envelope as { data: Record<string, unknown> }).data;
-  const links = async (c: ReturnType<typeof cloud>) => JSON.parse(await c.ctx.fs.readText('/work/.initfinity/links.json')).links[API];
+  const links = async (c: ReturnType<typeof cloud>) =>
+    JSON.parse(await c.ctx.fs.readText('/work/.initfinity/links.json')).links[API];
 
   it('creates a cloud flow from an unlinked file and links it', async () => {
     const c = setup(base);
@@ -547,7 +696,15 @@ describe('flows push, diff, versions, link and unlink', () => {
 
   it('turns a 412 from a save that raced it into exit 6', async () => {
     const c = setup(linked(), {
-      override: (req) => (req.method === 'PUT' ? new Response(JSON.stringify({ error: { code: 'precondition_failed', message: 'The flow changed since you last read it' } }), { status: 412 }) : undefined),
+      override: (req) =>
+        req.method === 'PUT'
+          ? new Response(
+              JSON.stringify({
+                error: { code: 'precondition_failed', message: 'The flow changed since you last read it' },
+              }),
+              { status: 412 },
+            )
+          : undefined,
     });
     await c.ctx.fs.writeFile('/work/flows/hello.fdl', HELLO_FDL.replace('value=10', 'value=11'));
     const r = await run(c, ['flows', 'push', 'flows/hello.fdl']);
@@ -582,7 +739,10 @@ describe('flows push, diff, versions, link and unlink', () => {
     expect(c.api.requests.every((q) => q.method === 'GET')).toBe(true);
 
     const same = setup(linked());
-    expect(data(await run(same, ['flows', 'diff', 'flows/hello.fdl']))).toMatchObject({ identical: true, remoteChanged: false });
+    expect(data(await run(same, ['flows', 'diff', 'flows/hello.fdl']))).toMatchObject({
+      identical: true,
+      remoteChanged: false,
+    });
   });
 
   it('diff needs a link', async () => {
@@ -625,17 +785,24 @@ describe('flows enable, disable, run, runs and usage', () => {
   const all = ['account:read', 'flows:read', 'flows:write', 'flows:deploy', 'flows:run', 'executions:read'];
   const env = { INITFINITY_TOKEN: FAKE_TOKEN };
   const base = { '/work/flows/hello.fdl': HELLO_FDL, '/work/.git/HEAD': 'ref: refs/heads/main\n' };
-  const linked = (etag = '"abc123"') => ({ ...base, '/work/.initfinity/links.json': JSON.stringify({ version: 1, links: { [API]: { 'flows/hello.fdl': { id: FAKE_FLOW_ID, etag } } } }) });
+  const linked = (etag = '"abc123"') => ({
+    ...base,
+    '/work/.initfinity/links.json': JSON.stringify({
+      version: 1,
+      links: { [API]: { 'flows/hello.fdl': { id: FAKE_FLOW_ID, etag } } },
+    }),
+  });
   /** A context whose clock moves only when the command sleeps, so timeouts are exact. */
   const setup = (files: Record<string, string> = base, options: FakeApiOptions = {}) => {
     const c = cloud({ scopes: all, ...options }, env, files);
     let clock = 1_000_000;
     c.ctx.now = () => clock;
-    c.ctx.sleep = async (ms: number) => void (clock += ms, c.sleeps.push(ms));
+    c.ctx.sleep = async (ms: number) => void ((clock += ms), c.sleeps.push(ms));
     return c;
   };
   const data = (r: Awaited<ReturnType<typeof run>>) => (r.envelope as { data: Record<string, unknown> }).data;
-  const sent = (c: ReturnType<typeof cloud>, m: string, p: string) => c.api.requests.filter((r) => r.method === m && r.path.endsWith(p));
+  const sent = (c: ReturnType<typeof cloud>, m: string, p: string) =>
+    c.api.requests.filter((r) => r.method === m && r.path.endsWith(p));
 
   describe('enable and disable', () => {
     it('switches the flow on and off by id', async () => {
@@ -675,7 +842,11 @@ describe('flows enable, disable, run, runs and usage', () => {
     });
 
     it('needs the flows:deploy scope', async () => {
-      const r = await run(setup(base, { scopes: ['account:read', 'flows:read', 'flows:write'] }), ['flows', 'enable', FAKE_FLOW_ID]);
+      const r = await run(setup(base, { scopes: ['account:read', 'flows:read', 'flows:write'] }), [
+        'flows',
+        'enable',
+        FAKE_FLOW_ID,
+      ]);
       expect(r.exit).toBe(4);
       expect(err(r).hint).toContain('flows:deploy');
     });
@@ -718,7 +889,12 @@ describe('flows enable, disable, run, runs and usage', () => {
     });
 
     it('needs the flows:write scope', async () => {
-      const r = await run(setup(base, { scopes: ['account:read', 'flows:read'] }), ['flows', 'restore', FAKE_FLOW_ID, FAKE_NEW_FLOW_ID]);
+      const r = await run(setup(base, { scopes: ['account:read', 'flows:read'] }), [
+        'flows',
+        'restore',
+        FAKE_FLOW_ID,
+        FAKE_NEW_FLOW_ID,
+      ]);
       expect(r.exit).toBe(4);
       expect(err(r).hint).toContain('flows:write');
     });
@@ -741,7 +917,12 @@ describe('flows enable, disable, run, runs and usage', () => {
       live(c);
       await run(c, ['flows', 'run', FAKE_FLOW_ID, '--payload-file', 'in.json']);
       expect(sent(c, 'POST', '/run')[0]!.body).toEqual({ payload: { a: 1 } });
-      for (const argv of [['--payload', '{}', '--payload-file', 'in.json'], ['--payload', '[1]'], ['--payload', '{nope'], ['--payload-file', 'arr.json']]) {
+      for (const argv of [
+        ['--payload', '{}', '--payload-file', 'in.json'],
+        ['--payload', '[1]'],
+        ['--payload', '{nope'],
+        ['--payload-file', 'arr.json'],
+      ]) {
         expect((await run(c, ['flows', 'run', FAKE_FLOW_ID, ...argv])).exit).toBe(2);
       }
       expect((await run(c, ['flows', 'run', FAKE_FLOW_ID, '--payload-file', 'missing.json'])).exit).toBe(5);
@@ -805,10 +986,30 @@ describe('flows enable, disable, run, runs and usage', () => {
     describe('--file', () => {
       it('runs the file as it is on disk, saves nothing, and tells where the record is kept', async () => {
         const c = setup();
-        const r = await run(c, ['flows', 'run', '--file', 'flows/hello.fdl', '--payload', '{"n":2}', '--target', 'start']);
+        const r = await run(c, [
+          'flows',
+          'run',
+          '--file',
+          'flows/hello.fdl',
+          '--payload',
+          '{"n":2}',
+          '--target',
+          'start',
+        ]);
         expect(r.exit).toBe(0);
-        expect(data(r)).toMatchObject({ id: FAKE_SCRATCH_ID, inline: true, executionId: FAKE_EXECUTION_ID, status: 'queued', expiresAt: '2026-01-06T10:00:00.000Z' });
-        const body = sent(c, 'POST', '/runs')[0]!.body as { definition: string; name: string; payload: unknown; target: string };
+        expect(data(r)).toMatchObject({
+          id: FAKE_SCRATCH_ID,
+          inline: true,
+          executionId: FAKE_EXECUTION_ID,
+          status: 'queued',
+          expiresAt: '2026-01-06T10:00:00.000Z',
+        });
+        const body = sent(c, 'POST', '/runs')[0]!.body as {
+          definition: string;
+          name: string;
+          payload: unknown;
+          target: string;
+        };
         expect(JSON.parse(body.definition).nodes.length).toBeGreaterThan(0);
         expect(body).toMatchObject({ payload: { n: 2 }, target: 'start' });
         expect(c.ctx.logs.join('\n')).toContain(`flows runs ${FAKE_SCRATCH_ID}`);
@@ -822,7 +1023,9 @@ describe('flows enable, disable, run, runs and usage', () => {
         const r = await run(c, ['flows', 'run', '--file', 'flows/hello.fdl', '--wait']);
         expect(r.exit).toBe(0);
         expect(data(r)).toMatchObject({ id: FAKE_SCRATCH_ID, inline: true, status: 'completed', result: '{"sum":15}' });
-        expect(c.api.requests.some((q) => q.path === `/api/cli/v1/flows/${FAKE_SCRATCH_ID}/executions/${FAKE_EXECUTION_ID}`)).toBe(true);
+        expect(
+          c.api.requests.some((q) => q.path === `/api/cli/v1/flows/${FAKE_SCRATCH_ID}/executions/${FAKE_EXECUTION_ID}`),
+        ).toBe(true);
       });
 
       it('needs exactly one of a flow and --file', async () => {
@@ -835,7 +1038,11 @@ describe('flows enable, disable, run, runs and usage', () => {
       });
 
       it('checks the file before using the network: wrong type, missing, or invalid FDL', async () => {
-        const c = setup({ ...base, '/work/flows/x.json': '{}', '/work/flows/bad.fdl': '#fdl 1\nflow "x"\na(std.const) value="oops\n' });
+        const c = setup({
+          ...base,
+          '/work/flows/x.json': '{}',
+          '/work/flows/bad.fdl': '#fdl 1\nflow "x"\na(std.const) value="oops\n',
+        });
         expect((await run(c, ['flows', 'run', '--file', 'flows/x.json'])).exit).toBe(2);
         expect((await run(c, ['flows', 'run', '--file', 'flows/gone.fdl'])).exit).toBe(5);
         expect((await run(c, ['flows', 'run', '--file', 'flows/bad.fdl'])).exit).toBe(3);
@@ -850,7 +1057,12 @@ describe('flows enable, disable, run, runs and usage', () => {
       });
 
       it('needs flows:run', async () => {
-        const r = await run(setup(base, { scopes: ['account:read', 'flows:read', 'executions:read'] }), ['flows', 'run', '--file', 'flows/hello.fdl']);
+        const r = await run(setup(base, { scopes: ['account:read', 'flows:read', 'executions:read'] }), [
+          'flows',
+          'run',
+          '--file',
+          'flows/hello.fdl',
+        ]);
         expect(r.exit).toBe(4);
       });
     });
@@ -865,7 +1077,13 @@ describe('flows enable, disable, run, runs and usage', () => {
 
     it('passes a rate limit through as exit 7 with the wait', async () => {
       const c = setup(base, {
-        override: (req) => (req.path.endsWith('/run') ? new Response(JSON.stringify({ error: { code: 'rate_limited', message: 'Monthly limit reached' } }), { status: 429, headers: { 'retry-after': '90' } }) : undefined),
+        override: (req) =>
+          req.path.endsWith('/run')
+            ? new Response(JSON.stringify({ error: { code: 'rate_limited', message: 'Monthly limit reached' } }), {
+                status: 429,
+                headers: { 'retry-after': '90' },
+              })
+            : undefined,
       });
       live(c);
       const r = await run(c, ['flows', 'run', FAKE_FLOW_ID]);
@@ -885,7 +1103,13 @@ describe('flows enable, disable, run, runs and usage', () => {
     });
 
     it('marks a draft run in the human listing and in the detail', () => {
-      const run = { id: FAKE_EXECUTION_ID, status: 'completed', error: null, durationMs: 5, createdAt: '2026-01-05T10:00:00.000Z' };
+      const run = {
+        id: FAKE_EXECUTION_ID,
+        status: 'completed',
+        error: null,
+        durationMs: 5,
+        createdAt: '2026-01-05T10:00:00.000Z',
+      };
       const show = (d: unknown) => flowsRuns.render?.(d as never, {} as never) ?? '';
       const plain = show({ id: FAKE_FLOW_ID, executions: [{ ...run }] });
       const draft = show({ id: FAKE_FLOW_ID, executions: [{ ...run, draft: true }] });
@@ -901,12 +1125,19 @@ describe('flows enable, disable, run, runs and usage', () => {
 
     it('reports usage and keeps an unreadable counter distinct from zero', async () => {
       const r = await run(setup(), ['usage']);
-      expect(data(r)).toMatchObject({ plan: 'pro', runs: { used: 7, limit: 100 }, outbound: { used: null, limit: 5000 }, resetAt: '2026-12-01T00:00:00.000Z' });
+      expect(data(r)).toMatchObject({
+        plan: 'pro',
+        runs: { used: 7, limit: 100 },
+        outbound: { used: null, limit: 5000 },
+        resetAt: '2026-12-01T00:00:00.000Z',
+      });
     });
 
     it('lists organizations and needs account:read', async () => {
       const r = await run(setup(), ['orgs', 'list']);
-      expect(data(r)).toEqual({ orgs: [{ id: 'org_acme', name: 'Acme', slug: 'acme', role: 'admin', plan: 'team', current: false }] });
+      expect(data(r)).toEqual({
+        orgs: [{ id: 'org_acme', name: 'Acme', slug: 'acme', role: 'admin', plan: 'team', current: false }],
+      });
       expect(orgsList.render?.(data(r) as never, {} as never)).toContain('org_acme  Acme  admin, team plan');
       const denied = await run(setup(base, { scopes: ['flows:read'] }), ['orgs', 'list']);
       expect(denied.exit).toBe(4);
@@ -953,7 +1184,13 @@ describe('idempotency keys', () => {
   });
 
   it('sends no key on reads or on updates, which already have If-Match', async () => {
-    const c = setup({ ...base, '/work/.initfinity/links.json': JSON.stringify({ version: 1, links: { [API]: { 'flows/hello.fdl': { id: FAKE_FLOW_ID, etag: '"abc123"' } } } }) });
+    const c = setup({
+      ...base,
+      '/work/.initfinity/links.json': JSON.stringify({
+        version: 1,
+        links: { [API]: { 'flows/hello.fdl': { id: FAKE_FLOW_ID, etag: '"abc123"' } } },
+      }),
+    });
     await c.ctx.fs.writeFile('/work/flows/hello.fdl', HELLO_FDL.replace('value=10', 'value=11'));
     await run(c, ['flows', 'push', 'flows/hello.fdl']);
     await run(c, ['flows', 'runs', FAKE_FLOW_ID]);
@@ -976,7 +1213,9 @@ describe('idempotency keys', () => {
     c.ctx.fs.files.delete('/work/.initfinity/links.json');
     const again = await run(c, ['flows', 'push', 'flows/hello.fdl', '--idempotency-key', 'p1']);
     expect(data(again)).toMatchObject({ action: 'created', replayed: true, id: FAKE_NEW_FLOW_ID });
-    expect(JSON.parse(await c.ctx.fs.readText('/work/.initfinity/links.json')).links[API]['flows/hello.fdl'].id).toBe(FAKE_NEW_FLOW_ID);
+    expect(JSON.parse(await c.ctx.fs.readText('/work/.initfinity/links.json')).links[API]['flows/hello.fdl'].id).toBe(
+      FAKE_NEW_FLOW_ID,
+    );
   });
 
   it('refuses a key reused for a different request, as a usage error', async () => {
@@ -987,12 +1226,15 @@ describe('idempotency keys', () => {
     expect(err(r).hint).toContain('different --idempotency-key');
   });
 
-  it.each(['', 'has space', 'a/b', 'x'.repeat(129)])('rejects the malformed key %j before sending anything', async (key) => {
-    const c = setup();
-    const r = await run(c, ['flows', 'run', FAKE_FLOW_ID, '--idempotency-key', key]);
-    expect(r.exit).toBe(2);
-    expect(c.api.requests).toHaveLength(0);
-  });
+  it.each(['', 'has space', 'a/b', 'x'.repeat(129)])(
+    'rejects the malformed key %j before sending anything',
+    async (key) => {
+      const c = setup();
+      const r = await run(c, ['flows', 'run', FAKE_FLOW_ID, '--idempotency-key', key]);
+      expect(r.exit).toBe(2);
+      expect(c.api.requests).toHaveLength(0);
+    },
+  );
 
   describe('retries', () => {
     it('after a lost response retries with the same key and gets the first run back, not a second', async () => {
@@ -1026,9 +1268,13 @@ describe('idempotency keys', () => {
     it('waits and retries while the first request is still running', async () => {
       let busy = 1;
       const c = setup(base, {
-        override: (req) => (req.method === 'POST' && req.path.endsWith('/run') && busy-- > 0
-          ? new Response(JSON.stringify({ error: { code: 'idempotency_in_progress', message: 'still running' } }), { status: 409, headers: { 'retry-after': '1' } })
-          : undefined),
+        override: (req) =>
+          req.method === 'POST' && req.path.endsWith('/run') && busy-- > 0
+            ? new Response(JSON.stringify({ error: { code: 'idempotency_in_progress', message: 'still running' } }), {
+                status: 409,
+                headers: { 'retry-after': '1' },
+              })
+            : undefined,
       });
       expect((await run(c, ['flows', 'run', FAKE_FLOW_ID])).exit).toBe(0);
       expect(c.sleeps).toEqual([500]);
@@ -1049,7 +1295,11 @@ describe('idempotency keys', () => {
       const c = setup();
       const real = c.ctx.fetch!;
       let calls = 0;
-      c.ctx.fetch = (async (...a: Parameters<typeof fetch>) => { calls++; if (calls === 1) throw new TypeError('fetch failed'); return real(...a); }) as typeof fetch;
+      c.ctx.fetch = (async (...a: Parameters<typeof fetch>) => {
+        calls++;
+        if (calls === 1) throw new TypeError('fetch failed');
+        return real(...a);
+      }) as typeof fetch;
       expect((await run(c, ['flows', 'list'])).exit).toBe(8);
       expect(calls).toBe(1);
     });
@@ -1058,15 +1308,31 @@ describe('idempotency keys', () => {
 
 describe('open, handing a large flow to the editor', () => {
   const WRITE = ['account:read', 'flows:write'];
-  const nodes = Array.from({ length: 4000 }, (_, i) => ({ id: `n${i}`, type: 'std.const', version: 1, config: { value: `m${i}-${Math.sin(i)}` } }));
-  const BIG = { '/work/big.flow': JSON.stringify({ format: 'initfinity.flow/1', id: 'b', name: 'big', nodes, edges: [] }) };
-  const signedIn = async (c: ReturnType<typeof cloud>) => c.credentials.save(API, { token: FAKE_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['flows:write'] });
+  const nodes = Array.from({ length: 4000 }, (_, i) => ({
+    id: `n${i}`,
+    type: 'std.const',
+    version: 1,
+    config: { value: `m${i}-${Math.sin(i)}` },
+  }));
+  const BIG = {
+    '/work/big.flow': JSON.stringify({ format: 'initfinity.flow/1', id: 'b', name: 'big', nodes, edges: [] }),
+  };
+  const signedIn = async (c: ReturnType<typeof cloud>) =>
+    c.credentials.save(API, { token: FAKE_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['flows:write'] });
 
   it('stores the flow with the API and returns a link that carries only the handoff id', async () => {
     const c = cloud({ scopes: WRITE }, {}, BIG);
     await signedIn(c);
     const r = await run(c, ['open', 'big.flow']);
-    expect(r.envelope).toMatchObject({ ok: true, data: { method: 'handoff', launched: true, expiresAt: '2026-01-06T00:05:00.000Z', url: `https://initfinity.io/app#open=h.${FAKE_HANDOFF_ID}` } });
+    expect(r.envelope).toMatchObject({
+      ok: true,
+      data: {
+        method: 'handoff',
+        launched: true,
+        expiresAt: '2026-01-06T00:05:00.000Z',
+        url: `https://initfinity.io/app#open=h.${FAKE_HANDOFF_ID}`,
+      },
+    });
     const post = c.api.requests.find((q) => q.path === '/api/cli/v1/handoffs');
     expect(post?.headers.get('x-initfinity-client')).toBe('cli');
     expect((post?.body as { payload: string }).payload.length).toBeGreaterThan(28 * 1024);
@@ -1115,10 +1381,16 @@ describe('open, handing a large flow to the editor', () => {
 
 describe('plugin publish, status and terms', () => {
   const plugin = (name = 'my-plugin') => ({
-    [`/work/plugins/${name}/manifest.json`]: JSON.stringify({ name, version: '1.0.0', description: 'd', capabilities: ['ui'] }),
+    [`/work/plugins/${name}/manifest.json`]: JSON.stringify({
+      name,
+      version: '1.0.0',
+      description: 'd',
+      capabilities: ['ui'],
+    }),
     [`/work/plugins/${name}/index.js`]: 'export async function register(api) {}\n',
   });
-  const make = (options: FakeApiOptions = {}) => cloud({ scopes: ['account:read', 'plugins:publish'], ...options }, { INITFINITY_TOKEN: FAKE_TOKEN }, plugin());
+  const make = (options: FakeApiOptions = {}) =>
+    cloud({ scopes: ['account:read', 'plugins:publish'], ...options }, { INITFINITY_TOKEN: FAKE_TOKEN }, plugin());
   const data = (r: Awaited<ReturnType<typeof run>>) => (r.envelope as { data: Record<string, unknown> }).data;
 
   it('refuses until the terms version is accepted, and says which version to accept', async () => {
@@ -1126,7 +1398,11 @@ describe('plugin publish, status and terms', () => {
     const r = await run(c, ['plugin', 'publish', 'plugins/my-plugin']);
     expect(err(r).code).toBe('AUTH_REQUIRED');
     expect(err(r).hint).toContain('--accept-terms v-test');
-    expect(data(await run(c, ['plugin', 'publish', 'plugins/my-plugin', '--accept-terms', 'v-test']))).toMatchObject({ name: 'my-plugin', version: '1.0.0', status: 'pending' });
+    expect(data(await run(c, ['plugin', 'publish', 'plugins/my-plugin', '--accept-terms', 'v-test']))).toMatchObject({
+      name: 'my-plugin',
+      version: '1.0.0',
+      status: 'pending',
+    });
     // Accepted once, it stays accepted.
     expect(data(await run(c, ['plugin', 'publish', 'plugins/my-plugin']))).toMatchObject({ status: 'pending' });
   });
@@ -1134,12 +1410,14 @@ describe('plugin publish, status and terms', () => {
   it('uploads a .ifp made by pack and refuses a path that is neither a folder nor a package', async () => {
     const c = make();
     await run(c, ['plugin', 'pack', 'plugins/my-plugin', '--out', 'my.ifp']);
-    expect(data(await run(c, ['plugin', 'publish', 'my.ifp', '--accept-terms', 'v-test']))).toMatchObject({ name: 'my-plugin' });
+    expect(data(await run(c, ['plugin', 'publish', 'my.ifp', '--accept-terms', 'v-test']))).toMatchObject({
+      name: 'my-plugin',
+    });
     expect(err(await run(c, ['plugin', 'publish', 'nope.ifp'])).code).toBe('NOT_FOUND');
     expect(err(await run(c, ['plugin', 'publish', 'missing-folder'])).code).toBe('NOT_FOUND');
   });
 
-  it('hides a plugin for its author and treats someone else\'s as not found', async () => {
+  it("hides a plugin for its author and treats someone else's as not found", async () => {
     const c = make();
     expect(data(await run(c, ['plugin', 'withdraw', 'my-plugin']))).toEqual({ name: 'my-plugin', hidden: 2 });
     expect(err(await run(c, ['plugin', 'withdraw', 'other-plugin'])).code).toBe('NOT_FOUND');
@@ -1147,13 +1425,18 @@ describe('plugin publish, status and terms', () => {
 
   it('needs the plugins:publish scope', async () => {
     const c = cloud({ scopes: ['account:read', 'flows:publish'] }, { INITFINITY_TOKEN: FAKE_TOKEN }, plugin());
-    expect(err(await run(c, ['plugin', 'publish', 'plugins/my-plugin', '--accept-terms', 'v-test'])).hint).toContain('plugins:publish');
+    expect(err(await run(c, ['plugin', 'publish', 'plugins/my-plugin', '--accept-terms', 'v-test'])).hint).toContain(
+      'plugins:publish',
+    );
   });
 
-  it('shows the terms and the status of a version, and a stranger\'s plugin as not found', async () => {
+  it("shows the terms and the status of a version, and a stranger's plugin as not found", async () => {
     const c = make();
     expect(data(await run(c, ['plugin', 'terms']))).toEqual({ version: 'v-test', text: 'Test terms' });
-    expect(data(await run(c, ['plugin', 'status', 'my-plugin', '1.0.0']))).toMatchObject({ status: 'pending', reviewNote: null });
+    expect(data(await run(c, ['plugin', 'status', 'my-plugin', '1.0.0']))).toMatchObject({
+      status: 'pending',
+      reviewNote: null,
+    });
     expect(err(await run(c, ['plugin', 'status', 'other-plugin', '1.0.0'])).code).toBe('NOT_FOUND');
   });
 });
@@ -1170,7 +1453,12 @@ describe('flows publish and unpublish', () => {
     c.ctx.log = (m: string) => void logs.push(m);
     const r = await run(c, ['flows', 'publish', FAKE_FLOW_ID, '--slug', 'daily-digest', '--title', 'Daily digest']);
     expect(r.exit).toBe(0);
-    expect(data(r)).toEqual({ id: FAKE_FLOW_ID, slug: 'daily-digest', title: 'Daily digest', url: `${API}/f/dev/daily-digest` });
+    expect(data(r)).toEqual({
+      id: FAKE_FLOW_ID,
+      slug: 'daily-digest',
+      title: 'Daily digest',
+      url: `${API}/f/dev/daily-digest`,
+    });
     expect(logs.join('\n')).toContain('this page is public');
     const sent = c.api.requests.find((q) => q.method === 'POST' && q.path.endsWith('/publish'));
     expect(sent?.body).toEqual({ slug: 'daily-digest', title: 'Daily digest' });
@@ -1238,7 +1526,17 @@ describe('credentials', () => {
   it('lists names and ids only', async () => {
     const r = await run(make(), ['credentials', 'list']);
     expect(r.exit).toBe(0);
-    expect(data(r)).toEqual({ credentials: [{ id: FAKE_CREDENTIAL_ID, name: 'Slack webhook', provider: 'slack', createdAt: '2026-01-04T00:00:00.000Z', updatedAt: '2026-01-04T00:00:00.000Z' }] });
+    expect(data(r)).toEqual({
+      credentials: [
+        {
+          id: FAKE_CREDENTIAL_ID,
+          name: 'Slack webhook',
+          provider: 'slack',
+          createdAt: '2026-01-04T00:00:00.000Z',
+          updatedAt: '2026-01-04T00:00:00.000Z',
+        },
+      ],
+    });
   });
 
   it('sends the value in the body once and never prints it, in output, logs or the request path', async () => {
@@ -1296,7 +1594,6 @@ describe('credentials', () => {
     const c = cloud({ scopes: ['account:read', 'flows:read'] }, env);
     expect(err(await run(c, ['credentials', 'list'])).code).toBe('AUTH_REQUIRED');
   });
-
 });
 
 describe('backups', () => {
@@ -1312,7 +1609,11 @@ describe('backups', () => {
   it('lists backups with the space used', async () => {
     const r = await run(make(), ['backups', 'list']);
     expect(r.exit).toBe(0);
-    expect(data(r)).toMatchObject({ usedBytes: 2_000_000, quotaBytes: 50_000_000, backups: [{ name: 'old.zip', size: 2_000_000 }] });
+    expect(data(r)).toMatchObject({
+      usedBytes: 2_000_000,
+      quotaBytes: 50_000_000,
+      backups: [{ name: 'old.zip', size: 2_000_000 }],
+    });
   });
 
   it('uploads straight to storage without the token, then registers it', async () => {
@@ -1323,7 +1624,10 @@ describe('backups', () => {
     expect(c.api.uploads).toEqual([{ url: 'https://storage.example/put?sig=1', bytes: ZIP.length, authorized: false }]);
     const asked = c.api.requests.filter((q) => q.path === '/api/cli/v1/backups/uploads');
     expect(asked[0]!.body).toEqual({ name: 'nightly.zip', size: ZIP.length });
-    expect(c.api.requests.find((q) => q.method === 'POST' && q.path === '/api/cli/v1/backups')!.body).toEqual({ key: 'backups/user/abc.zip', name: 'nightly.zip' });
+    expect(c.api.requests.find((q) => q.method === 'POST' && q.path === '/api/cli/v1/backups')!.body).toEqual({
+      key: 'backups/user/abc.zip',
+      name: 'nightly.zip',
+    });
   });
 
   it('uses --name when given', async () => {
@@ -1349,7 +1653,17 @@ describe('backups', () => {
   });
 
   it('refuses a storage address that is not https', async () => {
-    const c = await withFile(make({ override: (q) => (q.path === '/api/cli/v1/backups/uploads' ? new Response(JSON.stringify({ uploadUrl: 'http://storage.example/put', key: 'k', expiresIn: 900, name: 'a.zip' }), { status: 200, headers: { 'content-type': 'application/json' } }) : undefined) }));
+    const c = await withFile(
+      make({
+        override: (q) =>
+          q.path === '/api/cli/v1/backups/uploads'
+            ? new Response(
+                JSON.stringify({ uploadUrl: 'http://storage.example/put', key: 'k', expiresIn: 900, name: 'a.zip' }),
+                { status: 200, headers: { 'content-type': 'application/json' } },
+              )
+            : undefined,
+      }),
+    );
     expect(err(await run(c, ['backups', 'create', 'nightly.zip'])).code).toBe('NETWORK');
     expect(c.api.uploads).toHaveLength(0);
   });

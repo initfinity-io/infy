@@ -12,9 +12,7 @@
         "method": "GET"
       },
       "needs": {
-        "net": [
-          "api.example.test"
-        ]
+        "net": ["api.example.test"]
       }
     }
   ],

@@ -3,33 +3,78 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { compile, type HostInfo } from '../plan/index.js';
-import { fixtureRegistry } from '../testing/plan-fixtures.js';
-import { fixtureHost } from '../testing/driver-host.js';
 import { startRun } from '../driver/index.js';
+import { compile, type HostInfo } from '../plan/index.js';
+import { fixtureHost } from '../testing/driver-host.js';
+import { fixtureRegistry } from '../testing/plan-fixtures.js';
 import { isBlockedAddress } from './address.js';
 import { createEgress } from './egress.js';
 
-const HOST: HostInfo = { executors: ['quickjs', 'inline'], permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] } };
+const HOST: HostInfo = {
+  executors: ['quickjs', 'inline'],
+  permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] },
+};
 const load = (name: string) => {
   const dir = join(__dirname, '../../corpus/egress', name);
-  return { flow: JSON.parse(readFileSync(join(dir, 'flow.json'), 'utf8')), c: JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8')) as { host: { dns: Record<string, string | string[]>; redirects?: Record<string, string>; allowPrivate?: boolean }; expect: { status: string; error?: Record<string, string> } } };
+  return {
+    flow: JSON.parse(readFileSync(join(dir, 'flow.json'), 'utf8')),
+    c: JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8')) as {
+      host: { dns: Record<string, string | string[]>; redirects?: Record<string, string>; allowPrivate?: boolean };
+      expect: { status: string; error?: Record<string, string> };
+    },
+  };
 };
 const run = (name: string, extra: object = {}) => {
   const { flow, c } = load(name);
   const r = compile(flow, fixtureRegistry(), HOST);
   expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   const connected: string[] = [];
-  return { c, connected, done: startRun(r.plan!, fixtureHost({ dns: c.host.dns, redirects: c.host.redirects, allowPrivate: c.host.allowPrivate, connected, ...extra })).done };
+  return {
+    c,
+    connected,
+    done: startRun(
+      r.plan!,
+      fixtureHost({
+        dns: c.host.dns,
+        redirects: c.host.redirects,
+        allowPrivate: c.host.allowPrivate,
+        connected,
+        ...extra,
+      }),
+    ).done,
+  };
 };
 
 describe('address classes', () => {
-  it.each(['127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', '::', 'fe80::1', 'fd00::1', 'fc00::1', '::ffff:127.0.0.1', '::ffff:a00:1', 'garbage'])('blocks %s', (a) => expect(isBlockedAddress(a)).toBe(true));
-  it.each(['93.184.216.34', '203.0.113.7', '172.32.0.1', '2606:4700::1111'])('allows %s', (a) => expect(isBlockedAddress(a)).toBe(false));
+  it.each([
+    '127.0.0.1',
+    '10.1.2.3',
+    '172.16.0.1',
+    '192.168.1.1',
+    '169.254.169.254',
+    '100.64.0.1',
+    '0.0.0.0',
+    '::1',
+    '::',
+    'fe80::1',
+    'fd00::1',
+    'fc00::1',
+    '::ffff:127.0.0.1',
+    '::ffff:a00:1',
+    'garbage',
+  ])('blocks %s', (a) => expect(isBlockedAddress(a)).toBe(true));
+  it.each(['93.184.216.34', '203.0.113.7', '172.32.0.1', '2606:4700::1111'])('allows %s', (a) =>
+    expect(isBlockedAddress(a)).toBe(false),
+  );
 });
 
 describe('egress corpus', () => {
-  for (const name of ['private-range-blocked', 'metadata-address-blocked', 'redirect-into-private', 'undeclared-host-non-interactive']) {
+  for (const name of [
+    'private-range-blocked',
+    'metadata-address-blocked',
+    'redirect-into-private',
+    'undeclared-host-non-interactive',
+  ]) {
     it(name, async () => {
       const { c, done } = run(name);
       const r = await done;
@@ -57,8 +102,14 @@ describe('egress request', () => {
       transport: {
         resolve: async () => ['203.0.113.7'],
         connect: async (url: URL, _a: string, _h?: object, req?: { method?: string; body?: string }) => {
-          calls.push({ url: url.toString(), ...(req?.method ? { method: req.method } : {}), ...(req?.body !== undefined ? { body: req.body } : {}) });
-          return calls.length === 1 && redirect ? { status: redirect.status, headers: { location: redirect.to } } : { status: 200, body: 'ok' };
+          calls.push({
+            url: url.toString(),
+            ...(req?.method ? { method: req.method } : {}),
+            ...(req?.body !== undefined ? { body: req.body } : {}),
+          });
+          return calls.length === 1 && redirect
+            ? { status: redirect.status, headers: { location: redirect.to } }
+            : { status: 200, body: 'ok' };
         },
       },
     };

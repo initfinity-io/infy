@@ -24,7 +24,10 @@ export interface FlowDiff {
 export function stable(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
   if (v && typeof v === 'object') {
-    return `{${Object.keys(v as object).sort().map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(',')}}`;
+    return `{${Object.keys(v as object)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`)
+      .join(',')}}`;
   }
   return JSON.stringify(v) ?? 'undefined';
 }
@@ -38,7 +41,7 @@ function nodeFields(n: Flow['nodes'][number]): Record<string, unknown> {
   return { ...rest, ...Object.fromEntries(Object.entries(config ?? {}).map(([k, v]) => [`config.${k}`, v])) };
 }
 
-const pos = (f: Flow, id: string) => (f.layout?.nodes?.[id] as { x?: number; y?: number } | undefined);
+const pos = (f: Flow, id: string) => f.layout?.nodes?.[id] as { x?: number; y?: number } | undefined;
 
 /** Compares two flow/1 flows by node id and edge. Triggers, inputs and the other top-level sections count as changes to the flow's own fields. */
 export function diffFlows(a: Flow, b: Flow, options: { layout?: boolean } = {}): FlowDiff {
@@ -56,7 +59,12 @@ export function diffFlows(a: Flow, b: Flow, options: { layout?: boolean } = {}):
     const y = nodeFields(after);
     const fields: FieldChange[] = [];
     for (const key of [...new Set([...Object.keys(x), ...Object.keys(y)])].sort()) {
-      if (stable(x[key]) !== stable(y[key])) fields.push({ key, ...(x[key] !== undefined ? { before: x[key] } : {}), ...(y[key] !== undefined ? { after: y[key] } : {}) });
+      if (stable(x[key]) !== stable(y[key]))
+        fields.push({
+          key,
+          ...(x[key] !== undefined ? { before: x[key] } : {}),
+          ...(y[key] !== undefined ? { after: y[key] } : {}),
+        });
     }
     if (fields.length) changed.push({ id, typeKey: after.type, fields });
     const p = pos(a, id);
@@ -71,8 +79,19 @@ export function diffFlows(a: Flow, b: Flow, options: { layout?: boolean } = {}):
   const renamed = a.name !== b.name ? { before: a.name, after: b.name } : undefined;
 
   const identical =
-    !added.length && !removed.length && !changed.length && !edgesAdded.length && !edgesRemoved.length && !renamed && (!options.layout || !moved.length);
-  return { identical, nodes: { added, removed, changed, moved }, edges: { added: edgesAdded, removed: edgesRemoved }, flow: renamed ? { renamed } : {} };
+    !added.length &&
+    !removed.length &&
+    !changed.length &&
+    !edgesAdded.length &&
+    !edgesRemoved.length &&
+    !renamed &&
+    (!options.layout || !moved.length);
+  return {
+    identical,
+    nodes: { added, removed, changed, moved },
+    edges: { added: edgesAdded, removed: edgesRemoved },
+    flow: renamed ? { renamed } : {},
+  };
 }
 
 const show = (v: unknown) => (v === undefined ? '(unset)' : JSON.stringify(v));
@@ -83,7 +102,8 @@ export function renderDiff(d: FlowDiff, style: 'text' | 'markdown'): string {
   const bullet = (s: string) => (md ? `- ${s}` : `  ${s}`);
   const head = (s: string) => (md ? `### ${s}` : s);
   const out: string[] = [];
-  if (d.flow.renamed) out.push(head('Flow'), bullet(`renamed ${show(d.flow.renamed.before)} -> ${show(d.flow.renamed.after)}`));
+  if (d.flow.renamed)
+    out.push(head('Flow'), bullet(`renamed ${show(d.flow.renamed.before)} -> ${show(d.flow.renamed.after)}`));
   const n = d.nodes;
   if (n.added.length || n.removed.length || n.changed.length) {
     out.push(head('Nodes'));
@@ -91,7 +111,8 @@ export function renderDiff(d: FlowDiff, style: 'text' | 'markdown'): string {
     for (const x of n.removed) out.push(bullet(`- ${x.id} (${x.typeKey})`));
     for (const x of n.changed) {
       out.push(bullet(`~ ${x.id} (${x.typeKey})`));
-      for (const f of x.fields) out.push(`${md ? '  ' : '    '}${md ? '- ' : ''}${f.key}: ${show(f.before)} -> ${show(f.after)}`);
+      for (const f of x.fields)
+        out.push(`${md ? '  ' : '    '}${md ? '- ' : ''}${f.key}: ${show(f.before)} -> ${show(f.after)}`);
     }
   }
   if (d.edges.added.length || d.edges.removed.length) {

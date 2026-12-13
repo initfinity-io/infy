@@ -52,7 +52,11 @@ export interface FlowTrigger {
   concurrency?: TriggerConcurrency;
 }
 
-export interface TriggerConcurrency { max?: number; overflow?: 'queue' | 'drop' | 'cancel-oldest'; queueDepth?: number }
+export interface TriggerConcurrency {
+  max?: number;
+  overflow?: 'queue' | 'drop' | 'cancel-oldest';
+  queueDepth?: number;
+}
 
 export type McpServer =
   | { transport: 'http'; url: string; credential?: string }

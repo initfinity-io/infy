@@ -3,13 +3,7 @@
   "$id": "https://initfinity.io/schemas/flow-1.json",
   "title": "initfinity.flow/1",
   "type": "object",
-  "required": [
-    "format",
-    "id",
-    "name",
-    "nodes",
-    "edges"
-  ],
+  "required": ["format", "id", "name", "nodes", "edges"],
   "properties": {
     "format": {
       "const": "initfinity.flow/1"
@@ -33,12 +27,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "id",
-          "type",
-          "version",
-          "config"
-        ],
+        "required": ["id", "type", "version", "config"],
         "properties": {
           "id": {
             "type": "string",
@@ -60,11 +49,7 @@
           },
           "retry": {
             "type": "object",
-            "required": [
-              "max",
-              "backoff",
-              "delayMs"
-            ],
+            "required": ["max", "backoff", "delayMs"],
             "additionalProperties": false,
             "properties": {
               "max": {
@@ -73,10 +58,7 @@
                 "maximum": 10
               },
               "backoff": {
-                "enum": [
-                  "fixed",
-                  "exponential"
-                ]
+                "enum": ["fixed", "exponential"]
               },
               "delayMs": {
                 "type": "integer",
@@ -129,10 +111,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "from",
-          "to"
-        ],
+        "required": ["from", "to"],
         "properties": {
           "from": {
             "type": "string",
@@ -143,11 +122,7 @@
             "pattern": "^[^.]+\\..+$"
           },
           "kind": {
-            "enum": [
-              "data",
-              "loop",
-              "error"
-            ]
+            "enum": ["data", "loop", "error"]
           }
         },
         "additionalProperties": false
@@ -165,23 +140,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "id",
-          "kind",
-          "config"
-        ],
+        "required": ["id", "kind", "config"],
         "properties": {
           "id": {
             "type": "string",
             "minLength": 1
           },
           "kind": {
-            "enum": [
-              "manual",
-              "cron",
-              "webhook",
-              "event"
-            ]
+            "enum": ["manual", "cron", "webhook", "event"]
           },
           "config": {
             "type": "object"
@@ -197,11 +163,7 @@
                 "minimum": 1
               },
               "overflow": {
-                "enum": [
-                  "queue",
-                  "drop",
-                  "cancel-oldest"
-                ]
+                "enum": ["queue", "drop", "cancel-oldest"]
               },
               "queueDepth": {
                 "type": "integer",
@@ -212,9 +174,7 @@
           },
           "idempotency": {
             "type": "object",
-            "required": [
-              "key"
-            ],
+            "required": ["key"],
             "properties": {
               "key": {
                 "type": "string"
@@ -236,11 +196,7 @@
     },
     "retry": {
       "type": "object",
-      "required": [
-        "max",
-        "backoff",
-        "delayMs"
-      ],
+      "required": ["max", "backoff", "delayMs"],
       "additionalProperties": false,
       "properties": {
         "max": {
@@ -249,10 +205,7 @@
           "maximum": 10
         },
         "backoff": {
-          "enum": [
-            "fixed",
-            "exponential"
-          ]
+          "enum": ["fixed", "exponential"]
         },
         "delayMs": {
           "type": "integer",
@@ -284,10 +237,7 @@
       },
       "additionalProperties": {
         "type": "object",
-        "required": [
-          "manifest",
-          "code"
-        ],
+        "required": ["manifest", "code"],
         "properties": {
           "manifest": {
             "type": "object"

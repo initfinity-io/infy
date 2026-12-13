@@ -37,7 +37,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.log(`skipped ${name}@${version}: already published`);
       continue;
     }
-    const r = spawnSync('npm', publishArgs(path.resolve(dir, file), version, { dryRun, provenance }), { stdio: 'inherit' });
+    const r = spawnSync('npm', publishArgs(path.resolve(dir, file), version, { dryRun, provenance }), {
+      stdio: 'inherit',
+    });
     if (r.status !== 0) process.exit(r.status ?? 1);
     console.log(`${dryRun ? 'would publish' : 'published'} ${name}@${version}`);
   }

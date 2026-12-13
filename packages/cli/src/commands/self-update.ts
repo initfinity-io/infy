@@ -4,8 +4,8 @@ import { z } from 'zod/v4';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
 import { assetName, detectChannel } from '../install.js';
-import { RELEASE_PUBLIC_KEYS } from '../release-keys.js';
 import { checkRemoteUrl, downloadVerified, fetchLatestVersion, replaceBinary } from '../release.js';
+import { RELEASE_PUBLIC_KEYS } from '../release-keys.js';
 import { compareVersions } from '../semver.js';
 import { CLI_VERSION } from '../version.js';
 
@@ -26,7 +26,10 @@ export default defineCommand({
   input: z.object({
     check: z.boolean().default(false).meta({ description: 'Only report; change nothing' }),
     channel: z.enum(['stable', 'next']).default('stable').meta({ description: 'Release channel to follow' }),
-    registry: z.string().optional().meta({ description: 'Package registry to ask for the newest version (default: the npm registry)' }),
+    registry: z
+      .string()
+      .optional()
+      .meta({ description: 'Package registry to ask for the newest version (default: the npm registry)' }),
     from: z.string().optional().meta({ hidden: true, description: 'Release download location, for mirrors and tests' }),
   }),
   output: z.object({
@@ -44,34 +47,73 @@ export default defineCommand({
   effect: 'write',
   idempotent: true,
   handler: async (input, ctx) => {
-    if (!ctx.fetch || !ctx.install) throw new CliError('NETWORK', 'Network access is not available here', { hint: 'Run `initfinity self-update` in a terminal.' });
+    if (!ctx.fetch || !ctx.install)
+      throw new CliError('NETWORK', 'Network access is not available here', {
+        hint: 'Run `initfinity self-update` in a terminal.',
+      });
     const channel = detectChannel(ctx.install, ctx.env);
     const registry = input.registry ? checkRemoteUrl(input.registry, '--registry') : undefined;
     const from = input.from ? checkRemoteUrl(input.from, '--from') : undefined;
     const base = { channel, current: CLI_VERSION };
 
     const latest = await fetchLatestVersion({ fetch: ctx.fetch, registry, channel: input.channel, signal: ctx.signal });
-    if (!latest) return { ...base, latest: null, updateAvailable: false, action: 'none' as const, note: `No ${input.channel} release is published yet.` };
-    if (compareVersions(latest, CLI_VERSION) <= 0) return { ...base, latest, updateAvailable: false, action: 'none' as const, note: 'Already up to date.' };
+    if (!latest)
+      return {
+        ...base,
+        latest: null,
+        updateAvailable: false,
+        action: 'none' as const,
+        note: `No ${input.channel} release is published yet.`,
+      };
+    if (compareVersions(latest, CLI_VERSION) <= 0)
+      return { ...base, latest, updateAvailable: false, action: 'none' as const, note: 'Already up to date.' };
 
     const tag = input.channel === 'next' ? 'next' : 'latest';
-    if (channel === 'npm') return { ...base, latest, updateAvailable: true, action: 'run-command' as const, command: `npm install -g initfinity@${tag}` };
-    if (channel === 'homebrew') return { ...base, latest, updateAvailable: true, action: 'run-command' as const, command: 'brew upgrade initfinity' };
+    if (channel === 'npm')
+      return {
+        ...base,
+        latest,
+        updateAvailable: true,
+        action: 'run-command' as const,
+        command: `npm install -g initfinity@${tag}`,
+      };
+    if (channel === 'homebrew')
+      return {
+        ...base,
+        latest,
+        updateAvailable: true,
+        action: 'run-command' as const,
+        command: 'brew upgrade initfinity',
+      };
     if (channel !== 'binary') {
       return {
         ...base,
         latest,
         updateAvailable: true,
         action: 'none' as const,
-        note: channel === 'dev' ? 'This is a development checkout; update it with git.' : 'Could not tell how this copy was installed; update it with the tool you used.',
+        note:
+          channel === 'dev'
+            ? 'This is a development checkout; update it with git.'
+            : 'Could not tell how this copy was installed; update it with the tool you used.',
       };
     }
-    if (input.check) return { ...base, latest, updateAvailable: true, action: 'none' as const, command: 'initfinity self-update' };
+    if (input.check)
+      return { ...base, latest, updateAvailable: true, action: 'none' as const, command: 'initfinity self-update' };
 
     const asset = assetName(latest, ctx.install);
-    if (!asset) throw new CliError('UPGRADE_FAILED', `No binary is published for ${ctx.install.platform} ${ctx.install.arch}`, { hint: 'Install with npm instead: npm install -g initfinity.' });
+    if (!asset)
+      throw new CliError('UPGRADE_FAILED', `No binary is published for ${ctx.install.platform} ${ctx.install.arch}`, {
+        hint: 'Install with npm instead: npm install -g initfinity.',
+      });
     ctx.log(`Downloading ${asset}...`);
-    const bytes = await downloadVerified({ fetch: ctx.fetch, releaseBase: from, version: latest, asset, keys: RELEASE_PUBLIC_KEYS, signal: ctx.signal });
+    const bytes = await downloadVerified({
+      fetch: ctx.fetch,
+      releaseBase: from,
+      version: latest,
+      asset,
+      keys: RELEASE_PUBLIC_KEYS,
+      signal: ctx.signal,
+    });
     await replaceBinary(ctx.install.execPath, bytes, ctx.install.platform);
     return { ...base, latest, updateAvailable: true, action: 'upgraded' as const, installedTo: ctx.install.execPath };
   },

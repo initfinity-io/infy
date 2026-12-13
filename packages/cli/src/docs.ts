@@ -21,7 +21,7 @@ export const EXIT_CODES = [
   [6, 'Conflict (the remote copy changed)'],
   [7, 'Rate limit or quota reached'],
   [8, 'Network, registry or MCP server not reachable'],
-  [9, 'The CLI\'s own --wait or --timeout expired; the run is still going'],
+  [9, "The CLI's own --wait or --timeout expired; the run is still going"],
   [10, 'A run failed: a node threw or a limit was hit (read the IF code and trace)'],
   [11, 'A run is suspended and waits on a person (the envelope names the activation and the answer command)'],
   [12, 'A run was canceled'],
@@ -42,18 +42,24 @@ export function buildDocs(ctx: CommandContext): Doc[] {
   docs.push({
     slug: 'errors',
     title: 'Error codes',
-    body: Object.entries(ERROR_TABLE).map(([code, e]) => `${code} (exit ${e.exit}): ${e.summary}. ${e.hint}`).join('\n'),
+    body: Object.entries(ERROR_TABLE)
+      .map(([code, e]) => `${code} (exit ${e.exit}): ${e.summary}. ${e.hint}`)
+      .join('\n'),
   });
   docs.push({
     slug: 'diagnostics',
     title: 'Diagnostic codes reported by check',
-    body: Object.entries(DIAGNOSTIC_DOCS).map(([code, d]) => `${code}: ${d.summary}. ${d.why} Fix: ${d.fix}`).join('\n'),
+    body: Object.entries(DIAGNOSTIC_DOCS)
+      .map(([code, d]) => `${code}: ${d.summary}. ${d.why} Fix: ${d.fix}`)
+      .join('\n'),
   });
   for (const c of ctx.registry?.list() ?? []) {
     docs.push({
       slug: `command/${c.path.join('-')}`,
       title: `initfinity ${c.path.join(' ')}`,
-      body: [c.summary, c.description ?? '', ...c.examples.map((e) => `${e.cmd}  # ${e.why}`)].filter(Boolean).join('\n'),
+      body: [c.summary, c.description ?? '', ...c.examples.map((e) => `${e.cmd}  # ${e.why}`)]
+        .filter(Boolean)
+        .join('\n'),
     });
   }
   return docs;

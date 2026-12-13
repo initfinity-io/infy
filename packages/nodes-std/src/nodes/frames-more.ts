@@ -1,16 +1,23 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 // @ts-nocheck - These bodies work on untyped row data and are not typed yet. The golden tests in compute.test.ts hold their behavior.
-import { defineNode, field, port, NodeError } from '@initfinity/node-api';
+import { defineNode, field, NodeError, port } from '@initfinity/node-api';
 import { frame } from './frame.js';
 
-const dfPivotConfig = { index: field.string({ default: "" }), columns: field.string({ default: "" }), values: field.string({ default: "" }), aggregate: field.select(["sum", "mean", "min", "max", "count", "first"], "sum") };
+const dfPivotConfig = {
+  index: field.string({ default: '' }),
+  columns: field.string({ default: '' }),
+  values: field.string({ default: '' }),
+  aggregate: field.select(['sum', 'mean', 'min', 'max', 'count', 'first'], 'sum'),
+};
 export const dfPivot = defineNode({
-  type: "df.pivot", version: 1,
+  type: 'df.pivot',
+  version: 1,
   inputs: { in: port.any({ optional: true }) },
   outputs: { out: port.array(port.any()), count: port.number() },
   config: dfPivotConfig,
-  run: (ports, ctx) => frame(ctx, ports, dfPivotConfig, (inputs) => {
+  run: (ports, ctx) =>
+    frame(ctx, ports, dfPivotConfig, (inputs) => {
       const MAX_COLUMNS = 200;
       const arr = Array.isArray(inputs.in) ? inputs.in : [];
       const index = String(inputs.index || '').trim();
@@ -30,7 +37,8 @@ export const dfPivot = defineNode({
         const rk = JSON.stringify(r[index]);
         const cn = String(r[pivotCol]);
         if (!colSeen.has(cn)) {
-          if (colSeen.size >= MAX_COLUMNS) throw new NodeError('df-error', 'More than ' + MAX_COLUMNS + ' distinct values in "' + pivotCol + '"');
+          if (colSeen.size >= MAX_COLUMNS)
+            throw new NodeError('df-error', 'More than ' + MAX_COLUMNS + ' distinct values in "' + pivotCol + '"');
           colSeen.add(cn);
           colNames.push(cn);
         }
@@ -43,7 +51,9 @@ export const dfPivot = defineNode({
       const reduce = (vals) => {
         if (agg === 'count') return vals.length;
         if (agg === 'first') return vals[0] === undefined ? null : vals[0];
-        const nums = vals.filter((v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))).map(Number);
+        const nums = vals
+          .filter((v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)))
+          .map(Number);
         if (!nums.length) return null;
         if (agg === 'sum') return nums.reduce((a, b) => a + b, 0);
         if (agg === 'mean') return nums.reduce((a, b) => a + b, 0) / nums.length;
@@ -62,24 +72,26 @@ export const dfPivot = defineNode({
         out.push(row);
       }
       return { out, count: out.length };
-
-  }),
+    }),
 });
 
-const dfRenameConfig = { mapping: field.string({ default: "" }) };
+const dfRenameConfig = { mapping: field.string({ default: '' }) };
 export const dfRename = defineNode({
-  type: "df.rename", version: 1,
+  type: 'df.rename',
+  version: 1,
   inputs: { in: port.any({ optional: true }) },
   outputs: { out: port.array(port.any()) },
   config: dfRenameConfig,
-  run: (ports, ctx) => frame(ctx, ports, dfRenameConfig, (inputs) => {
+  run: (ports, ctx) =>
+    frame(ctx, ports, dfRenameConfig, (inputs) => {
       const arr = Array.isArray(inputs.in) ? inputs.in : [];
       const map = new Map();
       for (const part of String(inputs.mapping || '').split(',')) {
         const t = part.trim();
         if (!t) continue;
         const i = t.indexOf(':');
-        if (i <= 0 || i === t.length - 1) throw new NodeError('df-error', 'Use old:new pairs separated by commas (got "' + t + '")');
+        if (i <= 0 || i === t.length - 1)
+          throw new NodeError('df-error', 'Use old:new pairs separated by commas (got "' + t + '")');
         map.set(t.slice(0, i).trim(), t.slice(i + 1).trim());
       }
       if (map.size === 0) return { out: arr };
@@ -91,60 +103,68 @@ export const dfRename = defineNode({
         return o;
       });
       return { out };
-
-  }),
+    }),
 });
 
-const dfSelectConfig = { columns: field.string({ default: "" }), mode: field.select(["keep", "drop"], "keep") };
+const dfSelectConfig = { columns: field.string({ default: '' }), mode: field.select(['keep', 'drop'], 'keep') };
 export const dfSelect = defineNode({
-  type: "df.select", version: 1,
+  type: 'df.select',
+  version: 1,
   inputs: { in: port.any({ optional: true }) },
   outputs: { out: port.array(port.any()) },
   config: dfSelectConfig,
-  run: (ports, ctx) => frame(ctx, ports, dfSelectConfig, (inputs) => {
+  run: (ports, ctx) =>
+    frame(ctx, ports, dfSelectConfig, (inputs) => {
       const arr = Array.isArray(inputs.in) ? inputs.in : [];
-      const cols = String(inputs.columns || '').split(',').map(s => s.trim()).filter(Boolean);
+      const cols = String(inputs.columns || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
       const drop = inputs.mode === 'drop';
 
       if (cols.length === 0) return { out: arr };
 
-      const out = arr.map(row => {
+      const out = arr.map((row) => {
         if (!row || typeof row !== 'object') return row;
         const entries = Object.entries(row);
-        const kept = drop
-          ? entries.filter(([k]) => !cols.includes(k))
-          : entries.filter(([k]) => cols.includes(k));
+        const kept = drop ? entries.filter(([k]) => !cols.includes(k)) : entries.filter(([k]) => cols.includes(k));
         return Object.fromEntries(kept);
       });
 
       return { out };
-
-  }),
+    }),
 });
 
 const dfSliceConfig = { start: field.number({ default: 0 }), end: field.number({ default: 100 }) };
 export const dfSlice = defineNode({
-  type: "df.slice", version: 1,
-  inputs: { in: port.any({ optional: true }), start: port.number({ optional: true }), end: port.number({ optional: true }) },
+  type: 'df.slice',
+  version: 1,
+  inputs: {
+    in: port.any({ optional: true }),
+    start: port.number({ optional: true }),
+    end: port.number({ optional: true }),
+  },
   outputs: { out: port.array(port.any()), count: port.number() },
   config: dfSliceConfig,
-  run: (ports, ctx) => frame(ctx, ports, dfSliceConfig, (inputs) => {
+  run: (ports, ctx) =>
+    frame(ctx, ports, dfSliceConfig, (inputs) => {
       const arr = Array.isArray(inputs.in) ? inputs.in : [];
       const start = Number(inputs.start ?? 0);
       const end = Number(inputs.end ?? 100);
       const out = arr.slice(start, end);
       return { out, count: out.length };
-
-  }),
+    }),
 });
 
-const dfSortConfig = { column: field.string({ default: "" }), direction: field.select(["asc", "desc"], "asc") };
+const dfSortConfig = { column: field.string({ default: '' }), direction: field.select(['asc', 'desc'], 'asc') };
 export const dfSort = defineNode({
-  type: "df.sort", version: 1,
+  type: 'df.sort',
+  version: 1,
   inputs: { in: port.any({ optional: true }) },
   outputs: { out: port.array(port.any()) },
   config: dfSortConfig,
-  run: (ports, ctx) => frame(ctx, ports, dfSortConfig, (inputs) => {
+  run: (ports, ctx) =>
+    frame(ctx, ports, dfSortConfig, (inputs) => {
       const arr = Array.isArray(inputs.in) ? inputs.in : [];
       const col = String(inputs.column || '');
       const desc = inputs.direction === 'desc';
@@ -165,17 +185,18 @@ export const dfSort = defineNode({
       });
 
       return { out };
-
-  }),
+    }),
 });
 
-const dfToCsvConfig = { delimiter: field.string({ default: "," }), header: field.boolean({ default: true }) };
+const dfToCsvConfig = { delimiter: field.string({ default: ',' }), header: field.boolean({ default: true }) };
 export const dfToCsv = defineNode({
-  type: "df.to-csv", version: 1,
+  type: 'df.to-csv',
+  version: 1,
   inputs: { in: port.any({ optional: true }) },
   outputs: { out: port.string() },
   config: dfToCsvConfig,
-  run: (ports, ctx) => frame(ctx, ports, dfToCsvConfig, (inputs) => {
+  run: (ports, ctx) =>
+    frame(ctx, ports, dfToCsvConfig, (inputs) => {
       try {
         const arr = Array.isArray(inputs.in) ? inputs.in : [];
         const delim = String(inputs.delimiter ?? ',');
@@ -185,7 +206,7 @@ export const dfToCsv = defineNode({
 
         const headers = Object.keys(arr[0] ?? {});
 
-        const escape = val => {
+        const escape = (val) => {
           const s = val === null || val === undefined ? '' : String(val);
           if (s.includes(delim) || s.includes('"') || s.includes('\n')) {
             return '"' + s.replace(/"/g, '""') + '"';
@@ -197,30 +218,31 @@ export const dfToCsv = defineNode({
         if (hasHeader) lines.push(headers.map(escape).join(delim));
 
         for (const row of arr) {
-          lines.push(headers.map(h => escape(row?.[h])).join(delim));
+          lines.push(headers.map((h) => escape(row?.[h])).join(delim));
         }
 
         return { out: lines.join('\n') };
       } catch (e) {
         throw new NodeError('df-error', String(e));
       }
-
-  }),
+    }),
 });
 
-const dfUniqueConfig = { column: field.string({ default: "" }) };
+const dfUniqueConfig = { column: field.string({ default: '' }) };
 export const dfUnique = defineNode({
-  type: "df.unique", version: 1,
+  type: 'df.unique',
+  version: 1,
   inputs: { in: port.any({ optional: true }) },
   outputs: { out: port.array(port.any()), count: port.number() },
   config: dfUniqueConfig,
-  run: (ports, ctx) => frame(ctx, ports, dfUniqueConfig, (inputs) => {
+  run: (ports, ctx) =>
+    frame(ctx, ports, dfUniqueConfig, (inputs) => {
       const arr = Array.isArray(inputs.in) ? inputs.in : [];
       const col = String(inputs.column || '');
 
       if (!col) {
         const seen = new Set();
-        const out = arr.filter(row => {
+        const out = arr.filter((row) => {
           const key = JSON.stringify(row);
           if (seen.has(key)) return false;
           seen.add(key);
@@ -230,7 +252,7 @@ export const dfUnique = defineNode({
       }
 
       const seen = new Set();
-      const out = arr.filter(row => {
+      const out = arr.filter((row) => {
         const key = row?.[col];
         const k = JSON.stringify(key);
         if (seen.has(k)) return false;
@@ -239,20 +261,32 @@ export const dfUnique = defineNode({
       });
 
       return { out, count: out.length };
-
-  }),
+    }),
 });
 
-const dfUnpivotConfig = { idColumns: field.string({ default: "" }), valueColumns: field.string({ default: "" }), variableName: field.string({ default: "variable" }), valueName: field.string({ default: "value" }) };
+const dfUnpivotConfig = {
+  idColumns: field.string({ default: '' }),
+  valueColumns: field.string({ default: '' }),
+  variableName: field.string({ default: 'variable' }),
+  valueName: field.string({ default: 'value' }),
+};
 export const dfUnpivot = defineNode({
-  type: "df.unpivot", version: 1,
+  type: 'df.unpivot',
+  version: 1,
   inputs: { in: port.any({ optional: true }) },
   outputs: { out: port.array(port.any()), count: port.number() },
   config: dfUnpivotConfig,
-  run: (ports, ctx) => frame(ctx, ports, dfUnpivotConfig, (inputs) => {
+  run: (ports, ctx) =>
+    frame(ctx, ports, dfUnpivotConfig, (inputs) => {
       const arr = Array.isArray(inputs.in) ? inputs.in : [];
-      const ids = String(inputs.idColumns || '').split(',').map((s) => s.trim()).filter(Boolean);
-      const vals = String(inputs.valueColumns || '').split(',').map((s) => s.trim()).filter(Boolean);
+      const ids = String(inputs.idColumns || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const vals = String(inputs.valueColumns || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
       const varName = String(inputs.variableName || 'variable');
       const valName = String(inputs.valueName || 'value');
       const out = [];
@@ -264,6 +298,5 @@ export const dfUnpivot = defineNode({
         for (const c of stack) out.push({ ...base, [varName]: c, [valName]: r[c] });
       }
       return { out, count: out.length };
-
-  }),
+    }),
 });

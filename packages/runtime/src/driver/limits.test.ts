@@ -3,18 +3,28 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { compile, hashJson, type HostInfo } from '../plan/index.js';
-import { fixtureRegistry } from '../testing/plan-fixtures.js';
+import { compile, type HostInfo, hashJson } from '../plan/index.js';
 import { fixtureHost } from '../testing/driver-host.js';
+import { fixtureRegistry } from '../testing/plan-fixtures.js';
 import { startRun } from './index.js';
 
 const CORPUS = join(__dirname, '../../corpus');
-const HOST: HostInfo = { executors: ['quickjs', 'inline'], permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] } };
+const HOST: HostInfo = {
+  executors: ['quickjs', 'inline'],
+  permissions: { net: {}, fs: false, env: false, exec: true, code: true, secrets: true, caps: [] },
+};
 const load = (area: string, name: string) => ({
   flow: JSON.parse(readFileSync(join(CORPUS, area, name, 'flow.json'), 'utf8')),
-  c: JSON.parse(readFileSync(join(CORPUS, area, name, 'case.json'), 'utf8')) as { host?: { limits?: object; permissionsRun2?: unknown }; expect: Record<string, any> },
+  c: JSON.parse(readFileSync(join(CORPUS, area, name, 'case.json'), 'utf8')) as {
+    host?: { limits?: object; permissionsRun2?: unknown };
+    expect: Record<string, any>;
+  },
 });
-const plan = (flow: object, host: HostInfo = HOST) => { const r = compile(flow, fixtureRegistry(), host); expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]); return r.plan!; };
+const plan = (flow: object, host: HostInfo = HOST) => {
+  const r = compile(flow, fixtureRegistry(), host);
+  expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  return r.plan!;
+};
 
 describe('output limits', () => {
   it('port-output-truncated: an oversize port becomes a marker with IF3007', async () => {
@@ -73,13 +83,28 @@ describe('plan hash and declaration', () => {
 });
 
 describe('subflow ranges', () => {
-  for (const [area, name] of [['diagnostics', 'range-without-lock'], ['contracts', 'run-never-resolves-range']] as const) {
+  for (const [area, name] of [
+    ['diagnostics', 'range-without-lock'],
+    ['contracts', 'run-never-resolves-range'],
+  ] as const) {
     it(`${name}: a range with no lock entry fails compile with IF1311`, () => {
       const { flow } = load(area, name);
-      const withRange = area === 'contracts' ? { ...flow, nodes: [...flow.nodes, { id: 'sub', type: 't.sub', version: 1, config: { ref: { name: 'summarize', range: '^1.0.0' } } }], edges: flow.edges } : flow;
+      const withRange =
+        area === 'contracts'
+          ? {
+              ...flow,
+              nodes: [
+                ...flow.nodes,
+                { id: 'sub', type: 't.sub', version: 1, config: { ref: { name: 'summarize', range: '^1.0.0' } } },
+              ],
+              edges: flow.edges,
+            }
+          : flow;
       const r = compile(withRange, fixtureRegistry(), { ...HOST, lock: {} });
       expect(r.plan).toBeUndefined();
-      expect(r.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'IF1311', severity: 'error' })]));
+      expect(r.diagnostics).toEqual(
+        expect.arrayContaining([expect.objectContaining({ code: 'IF1311', severity: 'error' })]),
+      );
     });
   }
 });

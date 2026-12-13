@@ -37,9 +37,24 @@ export function checkStreams(slices: { [stream: string]: string[] }): Diagnostic
     for (const n of slice) {
       const prev = owner.get(n);
       if (prev !== undefined) {
-        out.push({ code: 'IF1313', slug: 'overlapping-streams', severity: 'error', node: n, message: `Node ${n} is reachable from streams ${prev} and ${s}. Streams must not overlap.`, found: [prev, s] });
+        out.push({
+          code: 'IF1313',
+          slug: 'overlapping-streams',
+          severity: 'error',
+          node: n,
+          message: `Node ${n} is reachable from streams ${prev} and ${s}. Streams must not overlap.`,
+          found: [prev, s],
+        });
       } else owner.set(n, s);
-      if (n in slices) out.push({ code: 'IF1313', slug: 'overlapping-streams', severity: 'error', node: n, message: `Stream node ${n} sits inside the slice of stream ${s}. Streams must not nest.`, found: [s, n] });
+      if (n in slices)
+        out.push({
+          code: 'IF1313',
+          slug: 'overlapping-streams',
+          severity: 'error',
+          node: n,
+          message: `Stream node ${n} sits inside the slice of stream ${s}. Streams must not nest.`,
+          found: [s, n],
+        });
     }
   }
   return out;

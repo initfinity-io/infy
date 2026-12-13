@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+
+import { parseFlowFdl } from '@initfinity/fdl';
 import { describe, expect, it } from 'vitest';
 import { CONFIG_SCHEMA_URL, configSchema } from './config.js';
 import { DIAGNOSTIC_DOCS } from './diagnostics-docs.js';
-import { flowJsonSchema, FLOW_SCHEMA_URL } from './flow-schema.js';
+import { FLOW_SCHEMA_URL, flowJsonSchema } from './flow-schema.js';
 import { cliSiteFiles, configJsonSchema } from './site-files.js';
-import { parseFlowFdl } from '@initfinity/fdl';
 import { HELLO_FDL } from './testing.js';
 
 describe('site files', () => {
@@ -14,7 +15,19 @@ describe('site files', () => {
   it('publishes the config schema at its stable address', () => {
     expect(schema.$id).toBe(CONFIG_SCHEMA_URL);
     expect(schema.additionalProperties).toBe(false);
-    expect(Object.keys(schema.properties).sort()).toEqual(['$schema', 'agent', 'catalog', 'defaultProfile', 'exclude', 'extraCatalogs', 'flows', 'format', 'include', 'profiles', 'rules']);
+    expect(Object.keys(schema.properties).sort()).toEqual([
+      '$schema',
+      'agent',
+      'catalog',
+      'defaultProfile',
+      'exclude',
+      'extraCatalogs',
+      'flows',
+      'format',
+      'include',
+      'profiles',
+      'rules',
+    ]);
   });
 
   it('lists the diagnostic codes allowed in rules', () => {
@@ -23,12 +36,19 @@ describe('site files', () => {
   });
 
   it('accepts what init writes', () => {
-    expect(configSchema.safeParse({ $schema: CONFIG_SCHEMA_URL, flows: 'flows', extraCatalogs: [] }).success).toBe(true);
+    expect(configSchema.safeParse({ $schema: CONFIG_SCHEMA_URL, flows: 'flows', extraCatalogs: [] }).success).toBe(
+      true,
+    );
   });
 
   it('renders llms.txt, llms-full.txt and the schema', () => {
     const files = new Map(cliSiteFiles().map((f) => [f.fileName, f.content]));
-    expect([...files.keys()].sort()).toEqual(['cli/llms-full.txt', 'cli/llms.txt', 'schemas/flow.json', 'schemas/initfinity.json']);
+    expect([...files.keys()].sort()).toEqual([
+      'cli/llms-full.txt',
+      'cli/llms.txt',
+      'schemas/flow.json',
+      'schemas/initfinity.json',
+    ]);
     expect(files.get('cli/llms.txt')).toContain('command/check');
     expect(files.get('cli/llms-full.txt')!.length).toBeGreaterThan(files.get('cli/llms.txt')!.length);
     expect(JSON.parse(files.get('schemas/initfinity.json')!).$id).toBe(CONFIG_SCHEMA_URL);

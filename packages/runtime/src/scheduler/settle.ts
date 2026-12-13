@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { ErrorInfo, Json, RunEvent } from '../events/index.js';
 import { SLUG_CODES } from './limits.js';
-import { actId, edgeKey, type Act, type Delivery, type RunState } from './state.js';
-import type { Topology, TopoEdge } from './topology.js';
+import { type Act, actId, type Delivery, edgeKey, type RunState } from './state.js';
+import type { TopoEdge, Topology } from './topology.js';
 
 /** Mutable working set for one reducer step; `state` is already a private copy. */
 export interface Ctx {
@@ -12,7 +12,12 @@ export interface Ctx {
   events: RunEvent[];
 }
 
-export const errorOf = (slug: string, message: string, data?: Json): ErrorInfo => ({ slug, code: SLUG_CODES[slug] ?? 'IF2001', message, ...(data === undefined ? {} : { data }) });
+export const errorOf = (slug: string, message: string, data?: Json): ErrorInfo => ({
+  slug,
+  code: SLUG_CODES[slug] ?? 'IF2001',
+  message,
+  ...(data === undefined ? {} : { data }),
+});
 
 /** Creates the activation if new, enforcing the per-node activation limit. */
 export function open(cx: Ctx, node: string, iteration: number[], wave = 0): void {
@@ -23,7 +28,10 @@ export function open(cx: Ctx, node: string, iteration: number[], wave = 0): void
   markPending(cx.state, act);
   const n = (cx.state.counts[node] = (cx.state.counts[node] ?? 0) + 1);
   if (n > cx.state.limits.activationsPerNode) {
-    const error = errorOf('activation-limit', `Node ${node} reached the limit of ${cx.state.limits.activationsPerNode} activations.`);
+    const error = errorOf(
+      'activation-limit',
+      `Node ${node} reached the limit of ${cx.state.limits.activationsPerNode} activations.`,
+    );
     cx.events.push({ type: 'NodeFailed', activation: id, error });
     settle(cx, act, 'failed', undefined, error);
   }
@@ -43,7 +51,16 @@ function put(cx: Ctx, table: 'fwd' | 'loopIn', edge: number, key: string, d: Del
 
 function deliveryFor(cx: Ctx, e: TopoEdge, act: Act): Delivery {
   if (act.status === 'failed') {
-    return e.kind === 'error' ? { value: { code: act.error!.slug, message: act.error!.message, ...(act.error!.data === undefined ? {} : { data: act.error!.data }), nodeId: act.node } } : { skip: true };
+    return e.kind === 'error'
+      ? {
+          value: {
+            code: act.error!.slug,
+            message: act.error!.message,
+            ...(act.error!.data === undefined ? {} : { data: act.error!.data }),
+            nodeId: act.node,
+          },
+        }
+      : { skip: true };
   }
   if (act.status !== 'completed' || e.kind === 'error') return { skip: true };
   const v = act.out?.[e.fromPort];
@@ -54,18 +71,32 @@ function deliveryFor(cx: Ctx, e: TopoEdge, act: Act): Delivery {
 }
 
 /** Moves an activation to a terminal state and delivers its edges. */
-export function settle(cx: Ctx, act: Act, status: 'completed' | 'failed' | 'skipped', out?: { [port: string]: Json | undefined }, error?: ErrorInfo): void {
+export function settle(
+  cx: Ctx,
+  act: Act,
+  status: 'completed' | 'failed' | 'skipped',
+  out?: { [port: string]: Json | undefined },
+  error?: ErrorInfo,
+): void {
   const { topo, state } = cx;
   const node = topo.nodes.get(act.node)!;
   if (status === 'completed') {
     const limited = loopLimit(cx, act, out ?? {});
-    if (limited) { status = 'failed'; error = limited; cx.events.push({ type: 'NodeFailed', activation: act.id, error, supersedes: true }); }
+    if (limited) {
+      status = 'failed';
+      error = limited;
+      cx.events.push({ type: 'NodeFailed', activation: act.id, error, supersedes: true });
+    }
   }
   act.status = status;
   if (node.plan.stream) openFinalSlice(cx, act, status, out);
   if (status === 'completed') {
     act.out = {};
-    for (const [port, v] of Object.entries(out ?? {})) if (v !== undefined) { act.out[port] = v; state.outputs[`${act.node}.${port}`] = v; }
+    for (const [port, v] of Object.entries(out ?? {}))
+      if (v !== undefined) {
+        act.out[port] = v;
+        state.outputs[`${act.node}.${port}`] = v;
+      }
   }
   if (status === 'failed') {
     act.error = error;
@@ -103,7 +134,13 @@ function advanceLoop(cx: Ctx, li: number, src: Act): void {
     for (const x of topo.edges) {
       if (x.exitLoop !== li) continue;
       const last = lastActivation(cx, x.from, src.iteration.slice(0, p + 1), src.wave);
-      put(cx, 'fwd', x.index, edgeKey(x.index, src.wave, src.iteration.slice(0, x.common)), last ? deliveryFor(cx, x, last) : { skip: true });
+      put(
+        cx,
+        'fwd',
+        x.index,
+        edgeKey(x.index, src.wave, src.iteration.slice(0, x.common)),
+        last ? deliveryFor(cx, x, last) : { skip: true },
+      );
     }
     return;
   }
@@ -112,7 +149,19 @@ function advanceLoop(cx: Ctx, li: number, src: Act): void {
   put(cx, 'loopIn', loop.edge, edgeKey(loop.edge, src.wave, [...next, ...target.chain.slice(p + 1).map(() => 0)]), d);
   for (const id of topo.order) {
     if (!loop.body.has(id)) continue;
-    if (!topo.sliceOf.has(id)) open(cx, id, [...next, ...topo.nodes.get(id)!.chain.slice(p + 1).map(() => 0)], src.wave);
+    if (!topo.sliceOf.has(id))
+      open(
+        cx,
+        id,
+        [
+          ...next,
+          ...topo.nodes
+            .get(id)!
+            .chain.slice(p + 1)
+            .map(() => 0),
+        ],
+        src.wave,
+      );
   }
 }
 
@@ -127,7 +176,8 @@ function lastActivation(cx: Ctx, node: string, prefix: number[], wave: number): 
 }
 
 export function compare(a: number[], b: number[]): number {
-  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) - (b[i] ?? 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++)
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) - (b[i] ?? 0);
   return 0;
 }
 
@@ -147,13 +197,19 @@ export function openSlice(cx: Ctx, stream: Act, wave: number): void {
 function openFinalSlice(cx: Ctx, act: Act, status: string, out?: { [port: string]: Json | undefined }): void {
   const hasValue = Object.values(out ?? {}).some((v) => v !== undefined);
   const errorEdge = cx.topo.nodes.get(act.node)!.outEdges.some((i) => cx.topo.edges[i]!.kind === 'error');
-  if (status === 'skipped' || (status === 'completed' && hasValue) || (status === 'failed' && errorEdge)) openSlice(cx, act, 0);
+  if (status === 'skipped' || (status === 'completed' && hasValue) || (status === 'failed' && errorEdge))
+    openSlice(cx, act, 0);
 }
 
 /** Admits one emit: delivers its outputs on the stream's edges in a new wave and opens the slice. */
 export function admitEmit(cx: Ctx, stream: Act, outputs: { [port: string]: Json | undefined }): number {
   const wave = (cx.state.waves[stream.node] = (cx.state.waves[stream.node] ?? 0) + 1);
-  const shadow: Act = { ...stream, wave, status: 'completed', out: Object.fromEntries(Object.entries(outputs).filter(([, v]) => v !== undefined)) as { [port: string]: Json } };
+  const shadow: Act = {
+    ...stream,
+    wave,
+    status: 'completed',
+    out: Object.fromEntries(Object.entries(outputs).filter(([, v]) => v !== undefined)) as { [port: string]: Json },
+  };
   for (const i of cx.topo.nodes.get(stream.node)!.outEdges) {
     const e = cx.topo.edges[i]!;
     if (e.kind === 'loop' || e.exitLoop !== undefined) continue;
@@ -167,7 +223,8 @@ export function admitEmit(cx: Ctx, stream: Act, outputs: { [port: string]: Json 
 export function activeWaves(cx: Ctx, stream: string): number {
   const live = new Set<number>();
   for (const a of Object.values(cx.state.acts)) {
-    if (a.wave > 0 && (a.status === 'pending' || a.status === 'running') && cx.topo.sliceOf.get(a.node) === stream) live.add(a.wave);
+    if (a.wave > 0 && (a.status === 'pending' || a.status === 'running') && cx.topo.sliceOf.get(a.node) === stream)
+      live.add(a.wave);
   }
   return live.size;
 }

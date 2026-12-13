@@ -25,6 +25,11 @@ export const field = {
   number: (o: FieldOpts<number> = {}): FieldType => ({ kind: 'number', ...o }),
   boolean: (o: FieldOpts<boolean> = {}): FieldType => ({ kind: 'boolean', ...o }),
   json: (o: FieldOpts<Json> = {}): FieldType => ({ kind: 'json', ...o }),
-  select: (options: readonly string[], def?: string, o: { optional?: boolean } = {}): FieldType => ({ kind: 'select', options, default: def, ...o }),
+  select: (options: readonly string[], def?: string, o: { optional?: boolean } = {}): FieldType => ({
+    kind: 'select',
+    options,
+    default: def,
+    ...o,
+  }),
   credential: (o: { optional?: boolean; scheme?: CredentialScheme } = {}): FieldType => ({ kind: 'credential', ...o }),
 };

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-import { mkdirSync, mkdtempSync, utimesSync, writeFileSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createRegistry } from './index.js';
 import { testContext } from '../testing.js';
+import { createRegistry } from './index.js';
 
 const reg = createRegistry();
 function setup() {
@@ -13,7 +13,11 @@ function setup() {
   const runs = path.join(dir, '.infy', 'runs');
   mkdirSync(runs, { recursive: true });
   const now = Date.now();
-  for (const [id, days] of [['new', 1], ['mid', 10], ['old', 40]] as const) {
+  for (const [id, days] of [
+    ['new', 1],
+    ['mid', 10],
+    ['old', 40],
+  ] as const) {
     const f = path.join(runs, `${id}.jsonl`);
     writeFileSync(f, '{}\n');
     utimesSync(f, new Date(now - days * 86_400_000), new Date(now - days * 86_400_000));

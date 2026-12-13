@@ -12,12 +12,19 @@ describe('applyPatch and the prototype', () => {
   });
 
   it('does not walk onto Object.prototype', () => {
-    expect(() => applyPatch({}, [{ op: 'add', path: '/constructor/prototype/polluted', value: true }])).toThrow(/does not exist/);
+    expect(() => applyPatch({}, [{ op: 'add', path: '/constructor/prototype/polluted', value: true }])).toThrow(
+      /does not exist/,
+    );
     expect(() => applyPatch({}, [{ op: 'add', path: '/__proto__/polluted', value: true }])).toThrow(/does not exist/);
     expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
   });
 
   it('still patches nested objects and arrays', () => {
-    expect(applyPatch({ a: { b: [1, 2] } }, [{ op: 'add', path: '/a/b/-', value: 3 }, { op: 'replace', path: '/a/b/0', value: 9 }])).toEqual({ a: { b: [9, 2, 3] } });
+    expect(
+      applyPatch({ a: { b: [1, 2] } }, [
+        { op: 'add', path: '/a/b/-', value: 3 },
+        { op: 'replace', path: '/a/b/0', value: 9 },
+      ]),
+    ).toEqual({ a: { b: [9, 2, 3] } });
   });
 });
