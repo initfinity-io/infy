@@ -34,6 +34,10 @@ jobs:
       - name: Coverage
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: pnpm coverage && pnpm --silent coverage:summary >> "$GITHUB_STEP_SUMMARY"
+      # Builds the API reference from the built declarations; a broken {@link} fails it.
+      - name: API reference
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: pnpm docs:api && node --test scripts/guards/api-reference-links.test.mjs
       - run: pnpm guard:public
       # Lints the packed libraries and the npm package: broken exports, missing files, wrong type resolution.
       - name: Check the packed packages

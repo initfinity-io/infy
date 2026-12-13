@@ -5,3 +5,4 @@ dist
 *.tsbuildinfo
 *.map
 coverage
+docs-site

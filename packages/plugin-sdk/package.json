@@ -19,7 +19,7 @@
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/plugin-sdk"
   },
-  "homepage": "https://initfinity.io",
+  "homepage": "https://docs.initfinity.io/modules/_initfinity_plugin-sdk.html",
   "bugs": {
     "url": "https://github.com/initfinity-io/infy/issues"
   },

@@ -20,7 +20,7 @@
     "url": "git+https://github.com/initfinity-io/infy.git",
     "directory": "packages/fdl"
   },
-  "homepage": "https://initfinity.io",
+  "homepage": "https://docs.initfinity.io/modules/_initfinity_fdl.html",
   "bugs": {
     "url": "https://github.com/initfinity-io/infy/issues"
   },

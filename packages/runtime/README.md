@@ -28,7 +28,7 @@ console.log(plan ? 'compiled' : 'failed', diagnostics);
 
 `compile(flow, registry, host)` returns a `plan` and `diagnostics`. Running a plan needs a host; on Node use `@initfinity/host-node`, whose README shows how to run it. To only run flows, install the command line instead: `npm install -g initfinity`.
 
-ESM only; needs Node.js 22 or later. The API is unstable until 1.0. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_runtime.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 
