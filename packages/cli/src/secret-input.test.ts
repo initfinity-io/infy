@@ -76,7 +76,7 @@ describe('readSecret', () => {
     const t = terminal();
     const pending = readSecret(t, 'x');
     t.type('abc\u0003');
-    await expect(pending).rejects.toMatchObject({ code: 'USAGE_MISSING_VALUE', message: 'Cancelled' });
+    await expect(pending).rejects.toMatchObject({ code: 'USAGE_MISSING_VALUE', message: 'Canceled' });
     expect(t.raw).toEqual([true, false]);
   });
 

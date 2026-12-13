@@ -104,7 +104,7 @@ export const credentialsCreate = defineCommand({
     },
   ],
   input: z.object({
-    name: z.string().min(1).max(200).meta({ description: 'A name to recognise it by' }),
+    name: z.string().min(1).max(200).meta({ description: 'A name to recognize it by' }),
     provider: z.string().max(200).optional().meta({ description: 'Service it belongs to, for example slack' }),
     'api-url': apiUrlInput,
   }),

@@ -59,6 +59,10 @@ pnpm test
 
 Add a changeset to every pull request that changes what a user or an integrator sees (`pnpm changeset`, then commit the file it writes to `.changeset/`). Pick the packages, the bump (patch, minor, or major), and write one or two sentences for the release notes; they are published as written. Pure refactors, tests, and documentation do not need one. Which packages version together is in [docs/versioning.md](docs/versioning.md). Releases are prepared and tagged by the maintainers, who run `pnpm version-packages`.
 
+## Writing style
+
+Text, comments, and messages use U.S. spelling and the Oxford comma, and avoid a short list of overused words. See [docs/STYLE.md](docs/STYLE.md).
+
 ## Conduct
 
 Be kind and assume good faith. Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
