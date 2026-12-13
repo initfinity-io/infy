@@ -6,3 +6,6 @@ dist
 *.map
 coverage
 docs-site
+
+# VS Code downloaded by the extension e2e test
+.vscode-test/
