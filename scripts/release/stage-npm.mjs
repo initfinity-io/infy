@@ -31,6 +31,7 @@ for (const f of readdirSync(path.join(root, 'packages/catalog/data')).filter((n)
 }
 const licenses = licenseFiles();
 for (const [f, text] of Object.entries(licenses)) writeFileSync(path.join(out, f), text);
+cpSync(path.join(cli, 'CHANGELOG.md'), path.join(out, 'CHANGELOG.md'));
 
 const pkg = {
   name: 'initfinity',
@@ -40,7 +41,7 @@ const pkg = {
   license: DIST_LICENSE,
   type: 'module',
   bin: { initfinity: './bin/initfinity.js', infy: './bin/initfinity.js' },
-  files: ['bin', 'dist/bundle', 'data', ...Object.keys(licenses)],
+  files: ['bin', 'dist/bundle', 'data', 'CHANGELOG.md', ...Object.keys(licenses)],
   engines: { node: '>=22' },
   repository: { type: 'git', url: 'git+https://github.com/initfinity-io/infy.git' },
   homepage: 'https://initfinity.io',

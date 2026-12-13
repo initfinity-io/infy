@@ -27,7 +27,8 @@
     "dist",
     "LICENSE",
     "README.md",
-    "NOTICE"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": {

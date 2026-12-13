@@ -37,7 +37,8 @@
     "data",
     "LICENSE",
     "NOTICE",
-    "DATA-LICENSE"
+    "DATA-LICENSE",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": {
