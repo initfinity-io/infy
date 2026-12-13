@@ -37,6 +37,27 @@ export function sections(changelog) {
 }
 
 /**
+ * A section body without the entries that only restate a version bump ("Updated dependencies" and its list) and
+ * without headings left empty by that.
+ */
+export function clean(body) {
+  const lines = body.split('\n');
+  const kept = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (/^- Updated dependencies/.test(lines[i] ?? '')) {
+      while (i + 1 < lines.length && /^\s+- /.test(lines[i + 1] ?? '')) i++;
+      continue;
+    }
+    kept.push(lines[i] ?? '');
+  }
+  const text = kept
+    .join('\n')
+    .replace(/^### .*\n+(?=### |(?![\s\S]))/gm, '')
+    .trim();
+  return /^No changes in this release\.?$/.test(text) ? '' : text;
+}
+
+/**
  * Markdown notes for a release. `packages` is a list of { name, changelog, since }: `since` is the package's version at
  * the previous release (undefined for the first release), and `version` the release being made.
  */
@@ -45,6 +66,7 @@ export function compose(packages, version) {
   for (const p of packages) {
     const wanted = sections(p.changelog)
       .filter((s) => (p.since === undefined || compare(s.version, p.since) > 0) && compare(s.version, p.current) <= 0)
+      .map((s) => ({ version: s.version, body: clean(s.body) }))
       .filter((s) => s.body !== '');
     if (wanted.length === 0) continue;
     parts.push(

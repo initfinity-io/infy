@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compare, compose, sections } from './release-notes.mjs';
+import { clean, compare, compose, sections } from './release-notes.mjs';
 
 const log = `# @initfinity/runtime
 
@@ -51,4 +51,13 @@ test('a package with nothing new is left out, and the first release takes everyt
     /No package changelog/,
   );
   assert.match(compose([{ name: 'a', current: '0.3.0', since: undefined, changelog: log }], '0.3.0'), /First\./);
+});
+
+test('entries that only restate a version bump are dropped', () => {
+  assert.equal(clean('### Patch Changes\n\n- Updated dependencies\n  - @initfinity/runtime@0.2.0'), '');
+  assert.equal(clean('No changes in this release.'), '');
+  assert.equal(
+    clean('### Minor Changes\n\n- Add a thing.\n\n### Patch Changes\n\n- Updated dependencies\n  - a@1'),
+    '### Minor Changes\n\n- Add a thing.',
+  );
 });
