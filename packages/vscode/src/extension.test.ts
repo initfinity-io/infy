@@ -6,7 +6,7 @@ import { test, vi } from 'vitest';
 vi.mock('vscode', () => ({ workspace: { getConfiguration: () => ({ get: () => '/opt/initfinity' }) } }));
 vi.mock('vscode-languageclient/node', () => ({ LanguageClient: class {} }));
 
-const { flobResult, resolveServer, revealLine } = await import('./extension');
+const { flobResult, isMissingCli, missingCliText, resolveServer, revealLine } = await import('./extension');
 
 test('server resolution prefers the setting', () => {
   assert.strictEqual(resolveServer('/nowhere'), '/opt/initfinity');
@@ -24,4 +24,17 @@ test('reads the converted text, or the error, from the CLI output', () => {
   assert.deepStrictEqual(flobResult('{"ok":true,"data":{"text":"flow"}}'), { text: 'flow' });
   assert.deepStrictEqual(flobResult('{"ok":false,"error":{"message":"bad"}}'), { text: '', error: 'bad' });
   assert.throws(() => flobResult('not json'));
+});
+
+test('tells a missing CLI from a CLI that ran and failed', () => {
+  assert.ok(isMissingCli({ code: 'ENOENT' }));
+  assert.ok(isMissingCli({ code: 1 }, "'initfinity' is not recognized as an internal or external command,"));
+  assert.ok(!isMissingCli({ code: 1 }, 'error: no such file: flow.fdl'));
+  assert.ok(!isMissingCli(null));
+});
+
+test('the missing-CLI message says how to fix it', () => {
+  const text = missingCliText('initfinity');
+  assert.match(text, /npm install -g initfinity/);
+  assert.match(text, /initfinity\.path/);
 });

@@ -1,6 +1,18 @@
 # Initfinity for VS Code
 
-Support for Initfinity flow files (`.fdl`): syntax highlighting, diagnostics with quick-fixes, completion for node types, fields, options and ports, node snippets, hover documentation, go to node, find references, rename node, outline, formatting, a graph view ("Initfinity: Show Graph"; click a node to jump to it), a read-only viewer for `.flob` files, and CodeLens (open in Initfinity, plan summary, reference counts; turn off with `initfinity.codeLens`).
+Automation you can see, run, and ship.
+
+Language support for Initfinity flows (`.fdl`): syntax highlighting, diagnostics, completion, hover, formatting, quick fixes, and a graph view, powered by the Initfinity CLI. Initfinity is a local-first workspace for building, running, and shipping automations, visually or as code, by you or your AI agents.
+
+## Features
+
+- Diagnostics with quick fixes, completion for node types, fields, options, and ports, node snippets, and hover documentation.
+- Go to node, find references, rename node, an outline, and formatting.
+- A graph view ("Initfinity: Show Graph"; click a node to jump to it).
+- CodeLens above flows and nodes: open in Initfinity, a plan summary, and reference counts (turn off with `initfinity.codeLens`).
+- A read-only viewer for `.flob` files.
+
+## Setup
 
 The language features come from `initfinity lsp`, so install the CLI first:
 
@@ -14,16 +26,14 @@ The extension uses `node_modules/.bin/initfinity` from the workspace when it exi
 
 Project settings live in `initfinity.json` (`rules`, `extraCatalogs`, ...). The language server restarts by itself when `initfinity.json` or the `initfinity.path` setting changes. Plugin catalogs listed under `extraCatalogs` are read at that point; if you edit a catalog file itself, run "Initfinity: Restart Language Server".
 
-## Building and testing
-
-```sh
-pnpm --filter initfinity-vscode build      # bundles the extension and its client into dist/extension.js
-pnpm --filter initfinity-vscode package    # writes initfinity.vsix
-pnpm --filter initfinity-vscode test:e2e   # starts a real VS Code against the built CLI (needs a display; xvfb-run on CI)
-```
-
-Set `VSCODE_PATH` to the VS Code executable (the Electron binary, not the `code` launcher script) to skip the download.
-
 ## Other editors
 
 Any editor with a generic language server client can run `initfinity lsp` over stdio for `.fdl` files.
+
+## Links
+
+- [Source and issues](https://github.com/initfinity-io/infy)
+- [Command-line reference](https://github.com/initfinity-io/infy/blob/main/docs/command-line.md)
+- [Initfinity](https://initfinity.io)
+
+The extension collects no telemetry. "Initfinity" and the logo are trademarks of Magos Holdings, LLC; see [TRADEMARK.md](https://github.com/initfinity-io/infy/blob/main/TRADEMARK.md).

@@ -1,18 +1,27 @@
 {
   "name": "initfinity-vscode",
   "displayName": "Initfinity",
-  "description": "FDL flow files: syntax highlighting, diagnostics, completion, hover, outline, formatting, quick-fixes, references and rename, CodeLens, a graph view and a read-only .flob viewer, powered by `initfinity lsp`.",
+  "description": "Language support for Initfinity flows (.fdl): syntax highlighting, diagnostics, completion, hover, formatting, quick fixes, and a graph view, powered by the Initfinity CLI.",
   "keywords": [
     "initfinity",
-    "flows",
-    "vscode",
     "fdl",
-    "language-server"
+    "flows",
+    "automation",
+    "workflow",
+    "language-server",
+    "lsp",
+    "agents"
   ],
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
   "publisher": "initfinity",
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#1b1f3b",
+    "theme": "dark"
+  },
+  "qna": "https://github.com/initfinity-io/infy/discussions",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -118,9 +127,11 @@
   "files": [
     "dist/extension.js",
     "dist/THIRDPARTY-NOTICES.txt",
+    "images/icon.png",
     "language-configuration.json",
     "syntaxes",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "NOTICE"
   ],

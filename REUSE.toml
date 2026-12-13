@@ -40,3 +40,10 @@ path = "scripts/release/third-party/bun-1.4.4.md"
 precedence = "closest"
 SPDX-FileCopyrightText = "Copyright (c) the Bun contributors"
 SPDX-License-Identifier = "MIT"
+
+# The logo is a trademark, not Apache-2.0 content; see TRADEMARK.md.
+[[annotations]]
+path = "packages/vscode/images/icon.png"
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright (c) 2026 Magos Holdings, LLC"
+SPDX-License-Identifier = "LicenseRef-Initfinity-Marks"

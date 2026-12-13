@@ -11,7 +11,17 @@ contain a breaking change, and the changelog says so.
 | Format and contract | `fdl`, `catalog`, `flow-schema`, `node-api`, `plugin-sdk` | Each has its own version, because each describes a format or a contract whose stability differs from the product. `fdl` follows the flow format. |
 
 When a package in either group depends on another, the dependent's version range is updated automatically
-(Changesets, `updateInternalDependencies`). The VS Code extension is versioned and published separately.
+(Changesets, `updateInternalDependencies`). The VS Code extension is versioned and published separately (see below).
+
+## The VS Code extension
+
+The extension (`packages/vscode`) has its own version and is published to the Visual Studio Marketplace and Open VSX
+by the release workflow, after the approval-gated `release` environment. The Marketplace accepts only a plain
+`x.y.z` version, so it has no `-rc` suffix. Instead the channel follows the convention VS Code recommends: an odd
+minor version (`0.1.x`, `0.3.x`) is a pre-release and an even minor version (`0.2.x`, `1.0.x`) is a release.
+`0.1.0` is a pre-release. A tag that does not change the extension's version leaves both registries as they are.
+Both registries refuse to publish the same version twice, and neither lets a published version be replaced; a fix
+ships as the next patch version.
 
 ## What counts as a breaking change
 
