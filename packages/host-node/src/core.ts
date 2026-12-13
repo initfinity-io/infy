@@ -1,31 +1,15 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
-import type {
-  Credential,
-  CredentialScheme,
-  Ctx,
-  FetchInit,
-  FetchResponse,
-  Json,
-  Needs,
-  NodeDefinition,
-} from '@initfinity/node-api';
+import type { Credential, Ctx, FetchInit, FetchResponse, Json, NodeDefinition } from '@initfinity/node-api';
 import { NodeError } from '@initfinity/node-api';
 import {
   assertCredentialHost,
-  type BlobStore,
-  type CacheStore,
   CapError,
-  type Clock,
-  type CredentialStore,
   createAccess,
   createEgress,
-  type EgressTransport,
   type Host,
-  type HostInfo,
   type Invocation,
   type Outcome,
-  type Permissions,
   type Plan,
   type RunHandle,
   type RunOptions,
@@ -33,117 +17,17 @@ import {
   sha256Hex,
   startRun,
 } from '@initfinity/runtime';
-import { bytesToBase64, bytesToHex, hexToBytes } from './bytes.js';
+import { bytesToHex, hexToBytes } from './bytes.js';
 import { systemClock } from './clock.js';
-import type { LlmProvider, LlmRequest, LlmResult } from './llm.js';
-import { McpError, type McpOptions, type McpResult, schemaHash } from './mcp.js';
+import { encodeBody, FETCH_INLINE_BYTES, place } from './core-request.js';
+import type { HostCoreOptions, NodeHost } from './core-types.js';
+import type { LlmRequest, LlmResult } from './llm.js';
+import { McpError, type McpResult, schemaHash } from './mcp.js';
 import { type QuickJsOptions, runQuickJs } from './quickjs.js';
-import { pollJob, RemoteError, type RemoteOptions, type RemoteRequest } from './remote.js';
+import { pollJob, RemoteError, type RemoteRequest } from './remote.js';
 import type { RunStore } from './store.js';
 
-/** How a node type runs: signed first-party code inline, everything else in QuickJS. */
-export type NodeImpl =
-  | { executor: 'inline'; def: NodeDefinition }
-  | {
-      executor: 'quickjs';
-      code: string;
-      needs?: readonly Needs[];
-      limits?: Pick<QuickJsOptions, 'memoryBytes' | 'stackBytes' | 'deadlineMs'>;
-    };
-
-/**
- * Everything `createHost` needs: the node implementations, permissions, and credential store, plus the transport,
- * cache, capability providers, and other host services.
- */
-export interface HostCoreOptions {
-  /** Implementation per node type id. */
-  nodes: { [type: string]: NodeImpl };
-  permissions: Permissions;
-  credentials?: CredentialStore;
-  blobs?: BlobStore;
-  transport: EgressTransport;
-  /** Result cache for nodes that opt in. */
-  cache?: CacheStore;
-  /** Local development only: lets declared hosts resolve to loopback and private ranges. */
-  allowPrivate?: boolean;
-  /** Host capability providers behind `ctx.cap(name)`; each name must also be in `permissions.caps`. */
-  caps?: { [name: string]: unknown };
-  /** MCP client factory and pins behind the `mcp` capability. */
-  mcp?: McpOptions;
-  /** Remote compute adapters behind the `remote` capability. */
-  remote?: RemoteOptions;
-  /** The model provider behind the `llm` capability (BYO key lives in the provider). Calls are recorded, so replay never reaches the provider. */
-  llm?: LlmProvider;
-  /** Time source; default is the wall clock. */
-  clock?: Clock;
-  /** `ctx.fs` for nodes that declare `fs`; each path is checked against `permissions.fs` first. Absent means no file access. */
-  fs?: {
-    readText(path: string): Promise<string>;
-    writeText(path: string, data: string): Promise<void>;
-    list?(path: string): Promise<string[]>;
-    remove?(path: string): Promise<void>;
-  };
-  /** Where untrusted code runs, made once per bound host: an isolated worker. Absent runs QuickJS on the calling thread. */
-  sandbox?: () => { run(inv: Invocation, code: string, o: QuickJsOptions): Promise<Outcome>; dispose(): void };
-}
-
-/** A host ready to run flows: the `Host` itself, its `HostInfo`, `forPlan` to bind it to one plan, and `dispose`. */
-export interface NodeHost {
-  host: Host;
-  info: HostInfo;
-  /**
-   * A host bound to one plan, so nodes can reach its `mcpServers`. `runFlow` uses it. `revealed` collects the
-   * values of credentials nodes read with `ctx.reveal`; pass it as the run's `secrets` so they are removed from
-   * the trace and prompts.
-   */
-  forPlan(plan: Plan, runId?: string, revealed?: string[]): Host & { dispose(): void };
-  /** Ends the sandbox of `host`. */
-  dispose(): void;
-}
-
-/** Fetch bodies over this many bytes are recorded as blobs instead of inline. */
-const FETCH_INLINE_BYTES = 65_536;
-
-/** Puts a credential value on a request per its scheme; the default is a bearer token. */
-function place(
-  scheme: CredentialScheme | undefined,
-  value: string,
-  url: string,
-): { headers: { [k: string]: string }; url: string } {
-  switch (scheme?.type ?? 'bearer') {
-    case 'basic':
-      return { headers: { authorization: `Basic ${bytesToBase64(new TextEncoder().encode(value))}` }, url };
-    case 'header':
-      return { headers: { [(scheme as { name: string }).name.toLowerCase()]: value }, url };
-    case 'url': {
-      let u: URL;
-      try {
-        u = new URL(value);
-      } catch {
-        throw new CapError('credential-unavailable', 'The credential is not a valid URL.');
-      }
-      if (u.protocol !== 'https:' && u.protocol !== 'http:')
-        throw new CapError('credential-unavailable', 'The credential is not an http or https URL.');
-      return { headers: {}, url: u.toString() };
-    }
-    case 'query': {
-      const u = new URL(url);
-      u.searchParams.set((scheme as { name: string }).name, value);
-      return { headers: {}, url: u.toString() };
-    }
-    default:
-      return { headers: { authorization: `Bearer ${value}` }, url };
-  }
-}
-
-/** A request body as text: a string as given, bytes as UTF-8, anything else as JSON (with a content type when none is set). */
-function encodeBody(body: string | Uint8Array | Json, headers: { [k: string]: string }): string {
-  if (typeof body === 'string') return body;
-  if (body instanceof Uint8Array) return new TextDecoder().decode(body);
-  if (!Object.keys(headers).some((k) => k.toLowerCase() === 'content-type'))
-    headers['content-type'] = 'application/json';
-  return JSON.stringify(body);
-}
+export type { HostCoreOptions, NodeHost, NodeImpl } from './core-types.js';
 
 class Suspend extends Error {
   constructor(
