@@ -15,7 +15,10 @@ export interface PackInfo {
   manifest?: unknown;
 }
 
-/** The kinds of declaration a node can make, compared when a pack is upgraded. */
+/**
+ * The kinds of declaration a node can make, compared when a pack is upgraded.
+ * @internal
+ */
 export const DECLARATIONS = ['needs', 'hosts', 'executors', 'credentials', 'sinks'] as const;
 export type Declaration = (typeof DECLARATIONS)[number];
 export interface Delta {
@@ -119,7 +122,10 @@ export function applyUpgrade(
   };
 }
 
-/** `infy check`: deprecated pins and available upgrades, never applied. */
+/**
+ * `infy check`: deprecated pins and available upgrades, never applied.
+ * @internal
+ */
 export function checkPins(opts: {
   flow: Flow;
   current: Record<string, PackInfo>;

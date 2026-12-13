@@ -21,7 +21,10 @@ export async function resolveCredential(store: CredentialStore | undefined, name
   return value;
 }
 
-/** Model and webhook providers every credential may reach without being listed: the places such keys belong. */
+/**
+ * Model and webhook providers every credential may reach without being listed: the places such keys belong.
+ * @internal
+ */
 export const KNOWN_CREDENTIAL_HOSTS: readonly string[] = [
   'api.openai.com',
   'openrouter.ai',
@@ -31,7 +34,10 @@ export const KNOWN_CREDENTIAL_HOSTS: readonly string[] = [
   '[::1]',
 ];
 
-/** True when `host` is `pattern` or, for `*.example.com`, a subdomain of it. Both are compared in lower case. */
+/**
+ * True when `host` is `pattern` or, for `*.example.com`, a subdomain of it. Both are compared in lower case.
+ * @internal
+ */
 export function hostMatches(pattern: string, host: string): boolean {
   const p = pattern.trim().toLowerCase();
   const h = host.toLowerCase();

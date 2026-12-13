@@ -106,6 +106,7 @@ function valid(value: unknown, s: Schema): boolean {
 /**
  * Is every value of `a` also a value of `b`? Sound but incomplete: a schema it cannot prove narrower is reported as not narrower,
  * so a contract check errs toward asking for a major bump, never toward missing a breaking change.
+ * @internal
  */
 export function isSubschema(aIn: unknown, bIn: unknown): boolean {
   if (aIn === false || bIn === true) return true;

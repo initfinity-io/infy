@@ -54,7 +54,10 @@ export interface RemoteRequest {
   timeoutSec: number;
 }
 
-/** Poll until the job ends, mapping progress and previews to the node; cancels the job on timeout. */
+/**
+ * Poll until the job ends, mapping progress and previews to the node; cancels the job on timeout.
+ * @internal
+ */
 export async function pollJob(
   a: RemoteAdapter,
   jobId: string,

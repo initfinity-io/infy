@@ -65,7 +65,10 @@ import upgrade from './upgrade.js';
 import version from './version.js';
 import watch from './watch.js';
 
-/** The registry the `initfinity` binary, the MCP server and the docs generator all share. */
+/**
+ * The registry the `initfinity` binary, the MCP server and the docs generator all share.
+ * @internal
+ */
 export function createRegistry(): Registry {
   return new Registry().register(
     agent,

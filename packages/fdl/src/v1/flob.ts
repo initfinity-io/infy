@@ -21,7 +21,10 @@ import { DEFAULT_FLOB_LIMITS, deflate, FLOB_MAGIC, FlobError, type FlobLimits, i
  * bytes. One flow always gives one byte string, so the file can be hashed, signed and compared.
  */
 export const FLOB_FLOW_VERSION = 1;
-/** Length in bytes of the FLOB 1 header; the compressed payload starts right after it. */
+/**
+ * Length in bytes of the FLOB 1 header; the compressed payload starts right after it.
+ * @internal
+ */
 export const FLOB_FLOW_HEADER_LENGTH = 14;
 
 const crcTable = (() => {
@@ -109,7 +112,10 @@ function compareBytes(a: Uint8Array, b: Uint8Array): number {
   return a.length - b.length;
 }
 
-/** The canonical CBOR of a flow. Values JSON cannot hold are dropped or turned to null first, so every reader sees the same data. */
+/**
+ * The canonical CBOR of a flow. Values JSON cannot hold are dropped or turned to null first, so every reader sees the same data.
+ * @internal
+ */
 export function canonicalFlowCbor(flow: Flow): Uint8Array {
   return encodeValue(JSON.parse(JSON.stringify(flow)));
 }

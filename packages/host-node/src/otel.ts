@@ -203,7 +203,10 @@ export async function exportOtlp(
   ).ok;
 }
 
-/** Lookups for `toSpans` read from the plan: the configured model and MCP tool of the node a record came from. Token counts are not in the trace, so none are reported. */
+/**
+ * Lookups for `toSpans` read from the plan: the configured model and MCP tool of the node a record came from. Token counts are not in the trace, so none are reported.
+ * @internal
+ */
 export function planLookups(plan: Plan): Pick<SpanOptions, 'llm' | 'mcpTool'> {
   const config = (r: TraceRecord) =>
     plan.nodes.find((n) => n.id === r.nodeId)?.config as { model?: unknown; tool?: unknown } | undefined;

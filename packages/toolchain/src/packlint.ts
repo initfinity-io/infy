@@ -16,7 +16,10 @@ const BANNED: Array<[RegExp, string]> = [
   [/\bAtomics\b/, 'Atomics'],
 ];
 
-/** Same length, with comment and string contents replaced by spaces so offsets and lines survive. */
+/**
+ * Same length, with comment and string contents replaced by spaces so offsets and lines survive.
+ * @internal
+ */
 export function blank(src: string): string {
   let out = '';
   for (let i = 0; i < src.length; i++) {

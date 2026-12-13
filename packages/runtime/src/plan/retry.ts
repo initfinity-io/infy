@@ -23,7 +23,10 @@ export const NEVER_RETRYABLE: readonly string[] = [
   'approval-timeout',
 ];
 
-/** Node types that wait on a person and are never retried. */
+/**
+ * Node types that wait on a person and are never retried.
+ * @internal
+ */
 export const NEVER_RETRIED_TYPES: readonly string[] = ['std.approve', 'std.ask'];
 
 /** The node's own policy, else the flow default. */
@@ -31,7 +34,10 @@ export function effectiveRetry(flow: Pick<Flow, 'retry'>, node: { retry?: RetryP
   return node.retry ?? flow.retry;
 }
 
-/** Whether a failed attempt with this error is retried under the policy. */
+/**
+ * Whether a failed attempt with this error is retried under the policy.
+ * @internal
+ */
 export function isRetryable(policy: RetryPolicy, error: { slug: string; retryable?: boolean }): boolean {
   if (NEVER_RETRYABLE.includes(error.slug)) return false;
   return policy.on
@@ -39,7 +45,10 @@ export function isRetryable(policy: RetryPolicy, error: { slug: string; retryabl
     : DEFAULT_RETRYABLE.includes(error.slug) || error.retryable === true;
 }
 
-/** Delay before retry number `n` (1 = the first retry), in whole milliseconds. */
+/**
+ * Delay before retry number `n` (1 = the first retry), in whole milliseconds.
+ * @internal
+ */
 export function retryDelay(policy: RetryPolicy, n: number): number {
   const raw = policy.backoff === 'exponential' ? policy.delayMs * 2 ** (n - 1) : policy.delayMs;
   return Math.min(raw, policy.maxDelayMs ?? Number.MAX_SAFE_INTEGER);

@@ -208,11 +208,6 @@
         "signature": "export interface NodeRunContext { nodeId: string; typeKey: string; emit?: (outputs: Record<string, unknown>) => Promise<void>; setBody: (values: Record<string, string | number | boolean | number[]>) => Promise<void>; onCancel: (fn: () => void) => void; }"
       },
       {
-        "name": "PACKAGE_EXTENSION",
-        "kind": "const",
-        "signature": "PACKAGE_EXTENSION = \".ifp\""
-      },
-      {
         "name": "PACKAGE_FILES",
         "kind": "const",
         "signature": "PACKAGE_FILES: readonly [ \"manifest.json\", \"index.js\", \"README.md\", \"icon.png\" ]"
@@ -368,11 +363,6 @@
         "signature": "export declare function compareVersions(a: string, b: string): number | null;"
       },
       {
-        "name": "crc32",
-        "kind": "function",
-        "signature": "export declare function crc32(data: Uint8Array): number;"
-      },
-      {
         "name": "dataPackageProblems",
         "kind": "function",
         "signature": "export declare function dataPackageProblems(manifest: Record<string, unknown>, files: Record<string, Uint8Array>, inspect: FlowInspector, options?: DataPackageOptions): DataPackageReport;"
@@ -431,11 +421,6 @@
         "name": "templateEntryProblems",
         "kind": "function",
         "signature": "export declare function templateEntryProblems(manifest: Record<string, unknown>, options?: DataPackageOptions): string[];"
-      },
-      {
-        "name": "unpackFiles",
-        "kind": "function",
-        "signature": "export declare function unpackFiles(bytes: Uint8Array): Record<string, Uint8Array>;"
       },
       {
         "name": "verifyPackage",

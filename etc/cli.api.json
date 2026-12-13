@@ -3,16 +3,6 @@
   "entries": {
     ".": [
       {
-        "name": "AnyCommand",
-        "kind": "type",
-        "signature": "export type AnyCommand = CommandDef<any, any>;"
-      },
-      {
-        "name": "CONFIG_SCHEMA_URL",
-        "kind": "const",
-        "signature": "CONFIG_SCHEMA_URL = \"https://initfinity.io/schemas/initfinity.json\""
-      },
-      {
         "name": "CliError",
         "kind": "class",
         "signature": "export declare class CliError extends Error { readonly code: ErrorCode; readonly hint: string; readonly exit: number; readonly pointer?: string; constructor(code: ErrorCode, message: string, options?: CliErrorOptions); toJSON(): { code: ErrorCode; message: string; hint: string; pointer?: string; docs: string; }; }"
@@ -23,34 +13,9 @@
         "signature": "export interface CliErrorOptions { hint?: string; exit?: number; pointer?: string; cause?: unknown; }"
       },
       {
-        "name": "CliSiteFile",
-        "kind": "interface",
-        "signature": "export interface CliSiteFile { fileName: string; content: string; }"
-      },
-      {
-        "name": "CommandContext",
-        "kind": "interface",
-        "signature": "export interface CommandContext { log: (message: string) => void; env: Readonly<Record<string, string | undefined>>; cwd: string; fs: FileSystem; stdio?: { lines: AsyncIterable<string>; write: (line: string) => void; raw?: { input: AsyncIterable<Uint8Array>; write: (text: string) => void; }; }; registry?: { list(): readonly AnyCommand[]; summaries?(): Array<{ path: readonly string[]; summary: string; }>; load?(argv: readonly string[]): Promise<void>; resolve?(argv: readonly string[]): { command: AnyCommand; rest: string[]; }; run(argv: readonly string[], ctx: CommandContext): Promise<{ envelope: { ok: boolean; data?: unknown; error?: unknown; }; command?: AnyCommand; exit: number; }>; }; machine?: boolean; profile?: { name: string; apiUrl: string; }; loadCatalog: () => Promise<Catalog>; confirm: (question: string) => Promise<boolean>; signal?: AbortSignal; client?: 'mcp'; guardLive?: (what: string) => void; openUrl?: (url: string) => Promise<boolean>; readSecret?: (prompt: string) => Promise<string>; fetch?: typeof fetch; credentials?: CredentialStore; sleep?: (ms: number) => Promise<void>; now?: () => number; install?: InstallInfo; [extra: string]: unknown; }"
-      },
-      {
-        "name": "CommandDef",
-        "kind": "interface",
-        "signature": "export interface CommandDef<I extends z.ZodType = z.ZodType, O = unknown> { path: readonly string[]; summary: string; description?: string; examples: readonly CommandExample[]; keywords?: readonly string[]; input: I; output: z.ZodType<O>; errors: readonly ErrorCode[]; scopes: readonly string[]; effect: Effect; idempotent: boolean; handler: (input: z.output<I>, ctx: CommandContext) => Promise<O> | O; render?: (data: O, ctx: CommandContext) => string; exitCode?: (data: O) => number; untrusted?: readonly string[] | ((data: O) => readonly string[]); silent?: boolean; }"
-      },
-      {
-        "name": "CommandExample",
-        "kind": "interface",
-        "signature": "export interface CommandExample { cmd: string; why: string; }"
-      },
-      {
         "name": "ERROR_TABLE",
         "kind": "const",
         "signature": "ERROR_TABLE: { readonly USAGE_UNKNOWN_COMMAND: { readonly exit: 2; readonly summary: \"Unknown command\"; readonly hint: \"Run `initfinity --help` to list commands.\"; }; readonly USAGE_UNKNOWN_FLAG: { readonly exit: 2; readonly summary: \"Unknown option\"; readonly hint: \"Run the command with --help to list its options.\"; }; readonly USAGE_MISSING_VALUE: { readonly exit: 2; readonly summary: \"Option needs a value\"; readonly hint: \"Pass the value after the option, for example --format json.\"; }; readonly USAGE_INVALID_VALUE: { readonly exit: 2; readonly summary: \"Invalid option value\"; readonly hint: \"Run the command with --help to see the allowed values.\"; }; readonly USAGE_MISSING_ARGUMENT: { readonly exit: 2; readonly summary: \"Missing required argument\"; readonly hint: \"Run the command with --help to see required arguments.\"; }; readonly USAGE_TOO_MANY_ARGUMENTS: { readonly exit: 2; readonly summary: \"Too many positional arguments\"; readonly hint: \"Run the command with --help to see its arguments.\"; }; readonly FDL_PARSE: { readonly exit: 3; readonly summary: \"A flow file could not be parsed\"; readonly hint: \"Run `initfinity check <file>` for line and column details.\"; }; readonly FDL_UNKNOWN_NODE_TYPE: { readonly exit: 3; readonly summary: \"Unknown node type\"; readonly hint: \"Run `initfinity nodes search <word>` to find the right type.\"; }; readonly CONFIG_INVALID: { readonly exit: 1; readonly summary: \"A configuration file is invalid\"; readonly hint: \"Fix the file named in the message; `initfinity docs get config` lists the keys.\"; }; readonly CATALOG_MISSING: { readonly exit: 1; readonly summary: \"The node catalog is not available\"; readonly hint: \"Run `initfinity doctor` to check the installation.\"; }; readonly CONFIRMATION_REQUIRED: { readonly exit: 2; readonly summary: \"This command needs confirmation\"; readonly hint: \"Re-run with --yes to confirm, or run it in a terminal.\"; }; readonly AUTH_REQUIRED: { readonly exit: 4; readonly summary: \"Sign in required or scope missing\"; readonly hint: \"Run `initfinity login`, or create a token with the needed scope.\"; }; readonly NOT_FOUND: { readonly exit: 5; readonly summary: \"Not found\"; readonly hint: \"Check the name or id and try again.\"; }; readonly CONFLICT: { readonly exit: 6; readonly summary: \"The remote copy changed\"; readonly hint: \"Pull the latest version, merge, and push again.\"; }; readonly DEPLOY_BLOCKED: { readonly exit: 3; readonly summary: \"The flow cannot go live yet\"; readonly hint: \"Fix what the message names (a missing credential, an unsafe code node, a plan limit) and enable it again.\"; }; readonly PUBLISH_BLOCKED: { readonly exit: 3; readonly summary: \"It cannot be published as it is\"; readonly hint: \"Fix what the message names (a plaintext secret, a missing subdomain, the page limit, or what the plugin scan found) and publish again.\"; }; readonly FLOW_NOT_LIVE: { readonly exit: 6; readonly summary: \"The flow is switched off\"; readonly hint: \"Switch it on with `initfinity flows enable <flow>`, or try it first with `--draft`.\"; }; readonly RUN_FAILED: { readonly exit: 1; readonly summary: \"The run finished with an error\"; readonly hint: \"Read the error in the output, or the run history with `initfinity flows runs <flow>`.\"; }; readonly RUN_TIMEOUT: { readonly exit: 1; readonly summary: \"The run did not finish in time\"; readonly hint: \"It may still be running. Check `initfinity flows runs <flow>`, or wait longer with --timeout.\"; }; readonly RATE_LIMITED: { readonly exit: 7; readonly summary: \"Rate limit or quota reached\"; readonly hint: \"Wait and retry, or check `initfinity usage`.\"; }; readonly NETWORK: { readonly exit: 8; readonly summary: \"The network request failed\"; readonly hint: \"Check your connection and try again.\"; }; readonly INTEGRITY_FAILED: { readonly exit: 1; readonly summary: \"A download did not match its signed checksum\"; readonly hint: \"Nothing was installed. Retry, and report it if it keeps happening.\"; }; readonly UPGRADE_FAILED: { readonly exit: 1; readonly summary: \"The update could not be installed\"; readonly hint: \"Update with the tool that installed the CLI, or download the release again.\"; }; readonly INTERNAL: { readonly exit: 1; readonly summary: \"Unexpected internal error\"; readonly hint: \"Re-run with --debug and report the output.\"; }; }"
-      },
-      {
-        "name": "Effect",
-        "kind": "type",
-        "signature": "export type Effect = 'read' | 'write' | 'destructive';"
       },
       {
         "name": "Envelope",
@@ -68,21 +33,6 @@
         "signature": "export interface ErrorInfo { exit: number; summary: string; hint: string; }"
       },
       {
-        "name": "ExampleResult",
-        "kind": "interface",
-        "signature": "export interface ExampleResult { command: string; cmd: string; envelope: Envelope; }"
-      },
-      {
-        "name": "FLOW_SCHEMA_URL",
-        "kind": "const",
-        "signature": "FLOW_SCHEMA_URL = \"https://initfinity.io/schemas/flow.json\""
-      },
-      {
-        "name": "FileSystem",
-        "kind": "interface",
-        "signature": "export interface FileSystem { readFile(file: string): Promise<Uint8Array>; readText(file: string): Promise<string>; writeFile(file: string, data: string | Uint8Array, options?: { mode?: number; }): Promise<void>; exists(file: string): Promise<boolean>; isDirectory(file: string): Promise<boolean>; readdir(dir: string): Promise<DirEntry[]>; realpath?(file: string): Promise<string>; watch?(dir: string, onChange: (file: string) => void): () => void; }"
-      },
-      {
         "name": "MainIo",
         "kind": "interface",
         "signature": "export interface MainIo { stdout: (text: string) => void; stderr: (text: string) => void; isTTY: boolean; env: Readonly<Record<string, string | undefined>>; cwd: string; }"
@@ -93,89 +43,9 @@
         "signature": "export declare class Registry { private readonly commands; private lazy; register(...defs: AnyCommand[]): this; registerLazy(...stubs: LazyCommand[]): this; load(argv: readonly string[]): Promise<void>; ready(): Promise<void>; private materialize; summaries(): Array<{ path: readonly string[]; summary: string; }>; list(): readonly AnyCommand[]; resolve(argv: readonly string[]): { command: AnyCommand; rest: string[]; }; run(argv: readonly string[], ctx: CommandContext): Promise<{ envelope: Envelope; command?: AnyCommand; exit: number; }>; runStructured(command: AnyCommand, raw: unknown, ctx: CommandContext): Promise<{ envelope: Envelope; command?: AnyCommand; exit: number; }>; private execute; private failure; static exitCode(envelope: Envelope): number; helpFor(command: AnyCommand, bin?: string): string; helpTop(bin?: string): string; toMcpTools(): Array<{ name: string; description: string; inputSchema: unknown; outputSchema: unknown; annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; }; }>; toMarkdown(bin?: string): string; }"
       },
       {
-        "name": "cliSiteFiles",
-        "kind": "function",
-        "signature": "export declare function cliSiteFiles(): CliSiteFile[];"
-      },
-      {
-        "name": "configJsonSchema",
-        "kind": "function",
-        "signature": "export declare function configJsonSchema(): Record<string, unknown>;"
-      },
-      {
-        "name": "createRegistry",
-        "kind": "function",
-        "signature": "export declare function createRegistry(): Registry;"
-      },
-      {
-        "name": "defineCommand",
-        "kind": "function",
-        "signature": "export declare function defineCommand<I extends z.ZodType, O>(def: CommandDef<I, O>): CommandDef<I, O>;"
-      },
-      {
-        "name": "describeInput",
-        "kind": "function",
-        "signature": "export declare function describeInput(schema: z.ZodType): PropertyInfo[];"
-      },
-      {
-        "name": "errorDocsUrl",
-        "kind": "function",
-        "signature": "export declare function errorDocsUrl(code: string): string;"
-      },
-      {
-        "name": "flowJsonSchema",
-        "kind": "function",
-        "signature": "export declare function flowJsonSchema(): Record<string, unknown>;"
-      },
-      {
-        "name": "loadInstalledCatalog",
-        "kind": "function",
-        "signature": "export declare function loadInstalledCatalog(fs: FileSystem, lang?: string): Promise<Catalog>;"
-      },
-      {
         "name": "main",
         "kind": "function",
         "signature": "export declare function main(argv: readonly string[], io?: MainIo, injected?: Registry): Promise<number>;"
-      },
-      {
-        "name": "memoryFs",
-        "kind": "function",
-        "signature": "export declare function memoryFs(initial?: Record<string, string | Uint8Array>): FileSystem & { files: Map<string, Uint8Array>; modes: Map<string, number>; };"
-      },
-      {
-        "name": "nodeFs",
-        "kind": "function",
-        "signature": "export declare function nodeFs(): FileSystem;"
-      },
-      {
-        "name": "parseArgv",
-        "kind": "function",
-        "signature": "export declare function parseArgv(schema: z.ZodType, tokens: readonly string[]): Record<string, unknown>;"
-      },
-      {
-        "name": "runExamples",
-        "kind": "function",
-        "signature": "export declare function runExamples(registry: Registry, makeCtx: () => CommandContext): Promise<ExampleResult[]>;"
-      },
-      {
-        "name": "splitGlobalFlags",
-        "kind": "function",
-        "signature": "export declare function splitGlobalFlags(argv: readonly string[]): GlobalFlags;"
-      },
-      {
-        "name": "suggest",
-        "kind": "function",
-        "signature": "export declare function suggest(word: string, candidates: readonly string[]): string | undefined;"
-      },
-      {
-        "name": "tokenize",
-        "kind": "function",
-        "signature": "export declare function tokenize(line: string): string[];"
-      },
-      {
-        "name": "untrustedPaths",
-        "kind": "function",
-        "signature": "export declare function untrustedPaths<O>(def: { untrusted?: readonly string[] | ((data: O) => readonly string[]); }, data: O): readonly string[];"
       }
     ]
   }

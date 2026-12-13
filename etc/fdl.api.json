@@ -13,16 +13,6 @@
         "signature": "export interface Diagnostic { severity: Severity; code: string; message: string; line: number; column: number; endColumn?: number; }"
       },
       {
-        "name": "FDL_FLOW_VERSION",
-        "kind": "const",
-        "signature": "FDL_FLOW_VERSION = 1"
-      },
-      {
-        "name": "FLOB_FLOW_HEADER_LENGTH",
-        "kind": "const",
-        "signature": "FLOB_FLOW_HEADER_LENGTH = 14"
-      },
-      {
         "name": "FLOB_FLOW_VERSION",
         "kind": "const",
         "signature": "FLOB_FLOW_VERSION = 1"
@@ -98,11 +88,6 @@
         "signature": "export type Severity = 'error' | 'warning';"
       },
       {
-        "name": "canonicalFlowCbor",
-        "kind": "function",
-        "signature": "export declare function canonicalFlowCbor(flow: Flow): Uint8Array;"
-      },
-      {
         "name": "crc32",
         "kind": "function",
         "signature": "export declare function crc32(bytes: Uint8Array): number;"
@@ -116,11 +101,6 @@
         "name": "derivedFlowIdV2",
         "kind": "const",
         "signature": "derivedFlowId: (name: string) => string"
-      },
-      {
-        "name": "edgeKey",
-        "kind": "const",
-        "signature": "edgeKey: (e: FlowEdge) => string"
       },
       {
         "name": "encodeFlowFlob",

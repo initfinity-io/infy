@@ -31,7 +31,10 @@ interface GlobalFlags {
   rest: string[];
 }
 
-/** Pulls the flags every command shares out of argv, honouring `--` as "everything after is an argument". */
+/**
+ * Pulls the flags every command shares out of argv, honouring `--` as "everything after is an argument".
+ * @internal
+ */
 export function splitGlobalFlags(argv: readonly string[]): GlobalFlags {
   const flags: GlobalFlags = { json: false, text: false, quiet: false, help: false, version: false, rest: [] };
   let afterDashes = false;

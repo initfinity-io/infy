@@ -43,7 +43,10 @@ export interface BuildResult {
   lock?: BuilderLock;
 }
 
-/** `<flow>.builder.lock` beside `<flow>.json`. */
+/**
+ * `<flow>.builder.lock` beside `<flow>.json`.
+ * @internal
+ */
 export const lockPath = (out: string): string => `${out.replace(/\.json$/, '')}.builder.lock`;
 
 const sortKeys = (v: unknown): unknown =>

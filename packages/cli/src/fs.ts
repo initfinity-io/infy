@@ -9,7 +9,10 @@ export interface DirEntry {
   isDirectory: boolean;
 }
 
-/** The only door handlers use to touch files, so tests and the MCP server can swap it. */
+/**
+ * The only door handlers use to touch files, so tests and the MCP server can swap it.
+ * @internal
+ */
 export interface FileSystem {
   readFile(file: string): Promise<Uint8Array>;
   readText(file: string): Promise<string>;
@@ -23,7 +26,10 @@ export interface FileSystem {
   watch?(dir: string, onChange: (file: string) => void): () => void;
 }
 
-/** A `FileSystem` backed by the real disk through `node:fs`. */
+/**
+ * A `FileSystem` backed by the real disk through `node:fs`.
+ * @internal
+ */
 export function nodeFs(): FileSystem {
   return {
     readFile: async (f) => new Uint8Array(await readFile(f)),
@@ -61,7 +67,10 @@ export function nodeFs(): FileSystem {
   };
 }
 
-/** In-memory file system for tests and for running command examples without touching disk. */
+/**
+ * In-memory file system for tests and for running command examples without touching disk.
+ * @internal
+ */
 export function memoryFs(
   initial: Record<string, string | Uint8Array> = {},
 ): FileSystem & { files: Map<string, Uint8Array>; modes: Map<string, number> } {

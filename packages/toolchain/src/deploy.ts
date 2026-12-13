@@ -34,7 +34,10 @@ const err = (code: string, slug: string, message: string, path?: string): Diagno
   message,
   ...(path ? { path } : {}),
 });
-/** The path of a pack's countersignature in an upload, derived from the pack hash. */
+/**
+ * The path of a pack's countersignature in an upload, derived from the pack hash.
+ * @internal
+ */
 export const sigPath = (hash: string): string => `packs/${hash.replace(':', '-')}.sig`;
 
 /** `infy deploy`: refuse what must not ship, then upload the bundle exactly as built. Nothing is rewritten. */

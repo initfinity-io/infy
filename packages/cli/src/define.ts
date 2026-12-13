@@ -10,10 +10,14 @@ import type { InstallInfo } from './install.js';
 
 /**
  * What a command does to the world: `read`, `write`, or `destructive`. Agents use it to decide whether to ask first.
+ * @internal
  */
 export type Effect = 'read' | 'write' | 'destructive';
 
-/** Injected into every handler. The CLI, MCP server, LSP and tests each build their own. */
+/**
+ * Injected into every handler. The CLI, MCP server, LSP and tests each build their own.
+ * @internal
+ */
 export interface CommandContext {
   /** Diagnostics for humans; always stderr. Never use stdout from a handler. */
   log: (message: string) => void;
@@ -71,7 +75,10 @@ export interface CommandContext {
   [extra: string]: unknown;
 }
 
-/** A worked example of a command: the command line and why you would run it. Examples are run in tests. */
+/**
+ * A worked example of a command: the command line and why you would run it. Examples are run in tests.
+ * @internal
+ */
 export interface CommandExample {
   /** The command line, starting with `initfinity`. */
   cmd: string;
@@ -81,6 +88,7 @@ export interface CommandExample {
 /**
  * The definition of one command: its path, summary, input and output schemas, scopes, effect, and the handler that
  * runs it.
+ * @internal
  */
 export interface CommandDef<I extends z.ZodType = z.ZodType, O = unknown> {
   /** Words that select the command, for example `['flows', 'list']`. */
@@ -123,7 +131,10 @@ export interface CommandDef<I extends z.ZodType = z.ZodType, O = unknown> {
   silent?: boolean;
 }
 
-/** The untrusted output paths for one result. */
+/**
+ * The untrusted output paths for one result.
+ * @internal
+ */
 export function untrustedPaths<O>(
   def: { untrusted?: readonly string[] | ((data: O) => readonly string[]) },
   data: O,
@@ -131,7 +142,10 @@ export function untrustedPaths<O>(
   return typeof def.untrusted === 'function' ? def.untrusted(data) : (def.untrusted ?? []);
 }
 
-/** Identity function that fixes the generic parameters; keeps command files declarative. */
+/**
+ * Identity function that fixes the generic parameters; keeps command files declarative.
+ * @internal
+ */
 export function defineCommand<I extends z.ZodType, O>(def: CommandDef<I, O>): CommandDef<I, O> {
   if (def.path.length === 0) throw new Error('A command needs a non-empty path');
   for (const word of def.path) {
@@ -143,6 +157,9 @@ export function defineCommand<I extends z.ZodType, O>(def: CommandDef<I, O>): Co
   return def;
 }
 
-/** Any command, whatever its input/output types. `any` is required: handler parameters are contravariant. */
+/**
+ * Any command, whatever its input/output types. `any` is required: handler parameters are contravariant.
+ * @internal
+ */
 // biome-ignore lint/suspicious/noExplicitAny: handler parameters are contravariant
 export type AnyCommand = CommandDef<any, any>;

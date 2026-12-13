@@ -27,7 +27,10 @@ function catalogDirs(): string[] {
   return dirs;
 }
 
-/** Reads the catalog shipped next to `@initfinity/catalog`, or beside the published bundle. `lang` picks `catalog.<lang>.json` when present. */
+/**
+ * Reads the catalog shipped next to `@initfinity/catalog`, or beside the published bundle. `lang` picks `catalog.<lang>.json` when present.
+ * @internal
+ */
 export async function loadInstalledCatalog(fs: FileSystem, lang = 'en'): Promise<Catalog> {
   const embedded = (globalThis as Record<string, unknown>)[EMBEDDED_CATALOGS] as Record<string, Catalog> | undefined;
   const hit = embedded?.[lang] ?? embedded?.en;

@@ -38,11 +38,6 @@
         "signature": "export interface NodeLook { icon: string; backgroundColor: string; borderColor: string; }"
       },
       {
-        "name": "PACKAGE",
-        "kind": "const",
-        "signature": "PACKAGE = \"@initfinity/nodes-std\""
-      },
-      {
         "name": "RemoteCapability",
         "kind": "interface",
         "signature": "export interface RemoteCapability { call(req: { adapter: string; endpoint: string; request: Json; timeoutSec: number; }): Promise<{ [port: string]: Json; }>; }"
