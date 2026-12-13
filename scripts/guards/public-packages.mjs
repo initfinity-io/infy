@@ -380,8 +380,21 @@ export function checkTarballs({ build = true, rootDir = root, packages = SHIPPED
     }).toString();
     const [report] = JSON.parse(raw);
     for (const f of report.files) {
-      if (/(^|\/)(src|node_modules)\//.test(f.path) || /\.test\./.test(f.path) || /\.map$/.test(f.path)) {
+      // Sources ship so that maps resolve; tests and helpers never do. Maps point at them rather than embedding them.
+      if (
+        /(^|\/)node_modules\//.test(f.path) ||
+        /\.test\./.test(f.path) ||
+        (/^src\//.test(f.path) && !/\.tsx?$/.test(f.path))
+      ) {
         problems.push(`${pkg.name}: unexpected file in tarball: ${f.path}`);
+      }
+      if (/\.map$/.test(f.path)) {
+        const map = JSON.parse(readFileSync(path.join(pkgDir, f.path), 'utf8'));
+        if (map.sourcesContent) problems.push(`${pkg.name}: ${f.path} embeds source text (sourcesContent)`);
+        for (const source of map.sources ?? []) {
+          if (!existsSync(path.resolve(pkgDir, path.dirname(f.path), source)))
+            problems.push(`${pkg.name}: ${f.path} points at ${source}, which is not in the package`);
+        }
       }
       if (
         /(^|\/)(testing|fixtures?|__mocks__)(\.|\/)/.test(f.path) ||
