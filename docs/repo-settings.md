@@ -28,9 +28,8 @@ Applies to the default branch.
   - `test (ubuntu-latest, 22)`, `test (ubuntu-latest, 24)`, `test (macos-latest, 22)`, `test (macos-latest, 24)`,
     `test (windows-latest, 22)`, `test (windows-latest, 24)`
   - `vscode-e2e`
-  - `title` and `changeset` (from the `Pull request` workflow) join this list once each has reported on a pull
-    request, because GitHub offers only checks it has seen. The CLA status is added the same way, after the
-    first signed pull request shows its exact name.
+  - `title` and `changeset` (from the `Pull request` workflow)
+  - `cla` (from the `CLA` workflow)
 - Bypass: organization admins, in pull request mode only, so a bypass still goes through a pull request and is logged.
 
 The `test` jobs include lint, formatting, type checks, the API snapshot, export docs, coverage, the API reference, the
