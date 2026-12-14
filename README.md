@@ -64,6 +64,17 @@ flowchart TD
 | `examples` | | Apache-2.0 | Example flows |
 | `scripts/release` | | Apache-2.0 | Build, signing and publishing scripts used by the release workflow |
 
+## Supported runtimes
+
+| Runtime | Status |
+| --- | --- |
+| Node.js 22 and 24 | Supported. CI runs the tests on both, on Linux, macOS, and Windows. Later versions are expected to work and are added to CI when they become current. |
+| Standalone binaries | Supported on Linux (x64, arm64), macOS (x64, arm64), and Windows (x64). They are built with Bun, pinned in the release workflow, and need no Node.js. Each release smoke-tests every binary. |
+| Bun and Deno, running the libraries | Not tested, so not supported. |
+| Browsers | Not supported. The engine and the CLI use Node.js modules. |
+
+A Node version is dropped only in a minor release, with a note in the changelog. The details are in [docs/versioning.md](docs/versioning.md#supported-node-versions).
+
 ## Releases
 
 Every release is built here from this source by `.github/workflows/release.yml`. npm packages published by it carry a provenance attestation. Binaries are listed in `checksums.txt`, which is signed with minisign; `initfinity self-update` verifies that signature before replacing itself. The public key is in `packages/cli/src/release-keys.ts`.

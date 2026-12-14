@@ -18,6 +18,15 @@ through the queue.
 4. Open `is:pr is:open review:none`, and make sure each pull request has a reviewer assigned and a first reply within
    five business days.
 
+## Good first issues
+
+A good first issue is small, self-contained, and understood: the issue says which file to start in, what done looks
+like, and which test to add. Before labeling, check that it needs no design decision and no change to a public
+contract. When someone says they want it, assign it to them and reply with the setup path (`pnpm bootstrap`, then
+[CONTRIBUTING.md](../../CONTRIBUTING.md)). If a week passes with no sign of work, ask kindly whether they are still
+on it, and unassign after two weeks so someone else can take it. Review these pull requests first, and say what is
+good before what to change.
+
 ## Stale
 
 The `Stale` workflow adds `stale` after 60 days of silence and closes after 30 more. It skips `security`,

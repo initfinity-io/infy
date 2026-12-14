@@ -2,6 +2,8 @@
 
 The Initfinity flow runtime: compiles an `initfinity.flow/1` flow into a plan, runs it with a pure scheduler and a driver that performs the side effects, and records traces.
 
+Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+
 ```sh
 npm install @initfinity/runtime @initfinity/nodes-std @initfinity/host-node
 ```

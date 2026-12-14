@@ -2,6 +2,8 @@
 
 The Initfinity node catalog: names, descriptions, fields and ports of node types, with the schema to validate it. Metadata only; it contains no node code.
 
+Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+
 ```sh
 npm install @initfinity/catalog
 ```
