@@ -1,6 +1,6 @@
 {
   "name": "Initfinity CLI",
-  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-24-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:4-24-bookworm",
   "postCreateCommand": "corepack enable && pnpm bootstrap",
   "customizations": {
     "vscode": {
