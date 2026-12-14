@@ -2,6 +2,8 @@
 
 TypeScript types, JSON Schema and structural validation for the `initfinity.flow/1` format. No runtime dependency.
 
+Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+
 ```sh
 npm install @initfinity/flow-schema
 ```

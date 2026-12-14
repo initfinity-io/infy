@@ -2,6 +2,8 @@
 
 A typed client for the Initfinity cloud API (`/api/cli/v1`). The types are generated from the API's OpenAPI document (`openapi.json`, also served at `/api/cli/v1/openapi.json`), so a wrong path, a missing `If-Match` header or a misspelled body field is a compile error.
 
+Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+
 ```sh
 npm install @initfinity/client
 ```

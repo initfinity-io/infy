@@ -2,6 +2,8 @@
 
 A typed `flow()` builder that emits `initfinity.flow/1` JSON. Node ids are your own strings, so two runs give the same flow. The hosted API client is `@initfinity/client`.
 
+Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+
 ```sh
 npm install @initfinity/sdk
 ```

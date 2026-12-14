@@ -8,6 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "bootstrap": "pnpm install --frozen-lockfile && pnpm build && pnpm test",
     "build": "pnpm -r run build",
     "check-types": "pnpm -r run check-types",
     "test": "node --test \"scripts/**/*.test.mjs\" && pnpm -r run test",

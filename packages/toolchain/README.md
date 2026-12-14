@@ -2,6 +2,8 @@
 
 Build, check, test, and bundle tools for Initfinity flow projects. The `initfinity` command line is built on it.
 
+Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+
 ```sh
 npm install @initfinity/toolchain @initfinity/nodes-std
 ```

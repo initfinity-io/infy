@@ -2,6 +2,8 @@
 
 Runs Initfinity flows on Node.js: permissions, sandboxed code nodes, run storage, credentials, model providers and MCP.
 
+Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+
 ```sh
 npm install @initfinity/host-node @initfinity/runtime @initfinity/nodes-std @initfinity/fdl
 ```

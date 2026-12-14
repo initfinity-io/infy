@@ -40,3 +40,11 @@ invalid is breaking.
    `packages/cli/package.json`, and `src/version.ts` agree, builds, signs, and publishes.
 4. The GitHub release notes are the changelog sections released since the previous tag, followed by GitHub's list of
    merged pull requests and new contributors. Each package's `CHANGELOG.md` ships in its npm package.
+
+## Supported Node versions
+
+The packages declare `"engines": { "node": ">=22" }`, and CI runs every package's tests on Node 22 and 24 on Linux,
+macOS, and Windows. When a Node release line reaches end of life, we drop it only in a **minor** release (a patch
+never changes what the packages require), and the changelog says so. A Node version that is newly current is added to the
+CI matrix before the README names it. `scripts/guards/runtimes.test.mjs` fails if the README, the packages, the CI
+matrix, and `.nvmrc` disagree.

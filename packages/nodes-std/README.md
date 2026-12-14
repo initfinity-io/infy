@@ -2,6 +2,8 @@
 
 The standard `std.*` nodes for the Initfinity flow runtime: data and text handling, logic, math, HTTP, time, cryptography, model calls and more. None of them needs a user interface.
 
+Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+
 ```sh
 npm install @initfinity/nodes-std
 ```
