@@ -1,0 +1,37 @@
+name: Stale
+# Nudges quiet issues and pull requests, and closes them only after a long silence.
+# Never touches security reports, help-wanted issues, good first issues, or anything on a milestone.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  stale:
+    if: github.repository == 'initfinity-io/infy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-stale: 60
+          days-before-close: 30
+          exempt-issue-labels: security,help wanted,good first issue,needs-triage,breaking
+          exempt-pr-labels: security,breaking
+          exempt-all-milestones: true
+          exempt-all-assignees: true
+          stale-issue-label: stale
+          stale-pr-label: stale
+          stale-issue-message: >
+            This issue has had no activity for 60 days. If it still matters, add a comment with anything new
+            (a newer version, a smaller reproduction) and it stays open. Otherwise it closes in 30 days,
+            and you can reopen it at any time.
+          stale-pr-message: >
+            This pull request has had no activity for 60 days. If you are still working on it, say so here
+            and it stays open. Otherwise it closes in 30 days, and you can reopen it at any time.
+          close-issue-message: Closed after 90 days without activity. Reopen it if it still matters.
+          close-pr-message: Closed after 90 days without activity. Reopen it whenever you are ready to continue.
+          operations-per-run: 100

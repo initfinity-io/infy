@@ -1,6 +1,6 @@
 name: Feature request
 description: Suggest an improvement to the CLI, SDK, FDL tools, catalog or VS Code extension
-labels: [enhancement]
+labels: [enhancement, needs-triage]
 body:
   - type: textarea
     id: problem

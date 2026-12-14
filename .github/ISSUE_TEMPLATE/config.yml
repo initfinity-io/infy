@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Ask a question or share an idea
+    url: https://github.com/initfinity-io/infy/discussions
+    about: For how-to questions, ideas, and showing what you built, use Discussions. Issues are for bugs and accepted feature requests.
   - name: Report a security vulnerability
     url: https://github.com/initfinity-io/infy/security/advisories/new
     about: Report privately. Do not open a public issue for security problems.

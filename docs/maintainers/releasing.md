@@ -1,0 +1,32 @@
+# Release checklist
+
+The mechanics are in [docs/versioning.md](../versioning.md). This is the list to work through.
+
+## Before the tag
+
+- [ ] `main` is green, and every pull request meant for this release is merged.
+- [ ] `pnpm version-packages` ran in a pull request: versions bumped, `CHANGELOG.md` files written from the changesets,
+      `packages/vscode/package.json` version set deliberately (an odd minor is a pre-release on the Marketplace).
+- [ ] That pull request is reviewed and merged like any other.
+- [ ] The release notes read well: `pnpm release-notes` prints them. Fix wording in the changesets, not in the release.
+- [ ] The milestone for the version has no open items you meant to include.
+
+## The tag
+
+- [ ] From an up-to-date `main`, create a signed tag `v<version>` (the shared product version) and push it. Only
+      maintainers can create `v*` tags.
+- [ ] Watch the `Release` workflow. The `release` environment waits for a maintainer's approval; check the artifact list
+      and checksums before approving.
+- [ ] The `vscode` job packages the extension once, attaches the `.vsix` to the release, and publishes to the
+      Marketplace and Open VSX. A missing token is skipped with a warning, and an "already exists" error is skipped.
+
+## After the tag
+
+- [ ] The GitHub release has binaries, `checksums.txt`, its signature, and notes that name contributors.
+- [ ] `npm view @initfinity/cli version` shows the new version, with a provenance badge.
+- [ ] `initfinity self-update` works from the previous version on at least one platform.
+- [ ] The extension is live on both registries (or you know why not).
+- [ ] The docs site rebuilt at `docs.initfinity.io`.
+- [ ] Close the milestone, and thank first-time contributors in the release discussion.
+
+A bad release is never edited in place. Publish a fixed patch version, and deprecate the bad one on npm with a message.

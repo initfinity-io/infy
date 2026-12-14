@@ -63,7 +63,7 @@ pnpm test
 
 ## Changesets
 
-Add a changeset to every pull request that changes what a user or an integrator sees (`pnpm changeset`, then commit the file it writes to `.changeset/`). Pick the packages, the bump (patch, minor, or major), and write one or two sentences for the release notes; they are published as written. Pure refactors, tests, and documentation do not need one. Which packages version together is in [docs/versioning.md](docs/versioning.md). Releases are prepared and tagged by the maintainers, who run `pnpm version-packages`.
+Add a changeset to every pull request that changes what a user or an integrator sees (`pnpm changeset`, then commit the file it writes to `.changeset/`). Pick the packages, the bump (patch, minor, or major), and write one or two sentences for the release notes; they are published as written. Pure refactors, tests, and documentation do not need one. A check on the pull request fails when package source changed without a changeset; if you think none is needed, say so and a maintainer will add the `no-changeset` label. Which packages version together is in [docs/versioning.md](docs/versioning.md). Releases are prepared and tagged by the maintainers, who run `pnpm version-packages`.
 
 ## Writing style
 
@@ -82,3 +82,5 @@ Merged pull requests are listed in the release notes, and first-time contributor
 Every file needs a license and a copyright holder, in the form the [REUSE](https://reuse.software) specification defines. Source files carry an SPDX header; files that cannot (JSON, lock files, data) are covered by `REUSE.toml`, which also says which packages are Apache-2.0, which are FSL-1.1-ALv2, and which file is the catalog data. CI runs `reuse lint`; to run it locally, use `uvx reuse lint`.
 
 Changes to public contracts follow the [RFC process](RFC-PROCESS.md). The public API of each library is recorded in `etc/<package>.api.json`: every name an entry point exports, with its declaration. `pnpm api:check` (run in CI) fails when a change alters it; after `pnpm build`, run `pnpm api:update`, review the diff, and commit it with the change. An export that is not meant for consumers is tagged `@internal` in its doc comment and left out of the snapshot. See also the [license pledge](LICENSE-PLEDGE.md) and [abuse policy](ABUSE-POLICY.md).
+
+Maintainers: see the [maintainer guide](docs/maintainers/README.md) and [repo-settings.md](docs/repo-settings.md).
