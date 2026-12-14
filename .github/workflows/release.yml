@@ -44,6 +44,19 @@ jobs:
         run: |
           pnpm check-types
           pnpm test
+      # Packaged once, here, so the file that is attached to the release is the file that is published. A published
+      # release is immutable (assets cannot be added later), so `release` attaches it in the one `gh release create`.
+      - name: Package the VS Code extension
+        run: |
+          set -euo pipefail
+          cd packages/vscode
+          channel=$(node ../../scripts/release/publish-vscode.mjs --channel)
+          npx --yes --ignore-scripts @vscode/vsce@4.1.0 package --no-dependencies ${channel:+"$channel"} --out initfinity.vsix
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vsix
+          path: packages/vscode/initfinity.vsix
+          if-no-files-found: error
       - name: Stage and pack the npm package
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -168,6 +181,10 @@ jobs:
         with:
           name: npm-package
           path: dist/pack
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vsix
+          path: dist/vsix
       - name: Install minisign
         run: sudo apt-get update -qq && sudo apt-get install -y -qq minisign
       - name: SBOM (signed with the other assets through the checksums)
@@ -214,7 +231,7 @@ jobs:
           set -euo pipefail
           pre=""; case "$VERSION" in *-*) pre="--prerelease";; esac
           gh release create "v$VERSION" --title "initfinity $VERSION" --notes-file dist/release-notes.md --generate-notes $pre \
-            dist/release/initfinity-* dist/release/checksums.txt dist/release/checksums.txt.minisig dist/channels/install.sh dist/pack/*.tgz
+            dist/release/initfinity-* dist/release/checksums.txt dist/release/checksums.txt.minisig dist/channels/install.sh dist/pack/*.tgz dist/vsix/initfinity.vsix
 
   npm:
     # After the release assets exist, so `initfinity self-update` never sees a version whose binaries are missing.
@@ -231,7 +248,7 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - name: Trusted publishing needs npm 11.5.1 or newer
-        run: npm install -g npm@^11.5.1
+        run: npm install -g npm@11.21.3
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: npm-package
@@ -259,7 +276,7 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - name: Trusted publishing needs npm 11.5.1 or newer
-        run: npm install -g npm@^11.5.1
+        run: npm install -g npm@11.21.3
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: npm-libs
@@ -268,38 +285,27 @@ jobs:
         run: node scripts/release/publish-libs.mjs libs
 
   vscode:
-    # The editor extension: one VSIX, attached to the GitHub release and published to the Visual Studio Marketplace
-    # and Open VSX. Tokens VSCE_PAT and OVSX_PAT live in the `release` environment; a registry without a token is
-    # skipped with a warning. The extension has its own version (odd minor = pre-release), so a tag that does not
-    # change it finds the version already published and skips it.
+    # Publishes the VSIX that `verify` packaged and `release` attached to the GitHub release, to the Visual Studio
+    # Marketplace and Open VSX. Tokens VSCE_PAT and OVSX_PAT live in the `release` environment; a registry without a
+    # token is skipped with a warning. The extension has its own version (odd minor = pre-release), so a tag that does
+    # not change it finds the version already published and skips it.
     needs: [verify, release]
     runs-on: ubuntu-latest
     environment: release
     permissions:
-      contents: write
+      contents: read
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Package once
-        run: |
-          set -euo pipefail
-          pnpm --filter initfinity-vscode build
-          cd packages/vscode
-          channel=$(node ../../scripts/release/publish-vscode.mjs --channel)
-          npx --yes --ignore-scripts @vscode/vsce@4.1.0 package --no-dependencies ${channel:+"$channel"} --out initfinity.vsix
-      - name: Attach the VSIX to the GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.verify.outputs.version }}
-        run: gh release upload "v$VERSION" packages/vscode/initfinity.vsix --clobber
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vsix
+          path: vsix
       - name: Publish to the Marketplace and Open VSX
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: node scripts/release/publish-vscode.mjs packages/vscode/initfinity.vsix
+        run: node scripts/release/publish-vscode.mjs vsix/initfinity.vsix
