@@ -286,14 +286,16 @@ jobs:
 
   vscode:
     # Publishes the VSIX that `verify` packaged and `release` attached to the GitHub release, to the Visual Studio
-    # Marketplace and Open VSX. Tokens VSCE_PAT and OVSX_PAT live in the `release` environment; a registry without a
-    # token is skipped with a warning. The extension has its own version (odd minor = pre-release), so a tag that does
+    # Marketplace and Open VSX. The Marketplace uses Trusted Publishing (a policy on the publisher names this repo, this
+    # workflow file, and the `release` environment), so it needs no secret. Open VSX still takes OVSX_PAT from the
+    # `release` environment. A registry with no credential is skipped with a warning. The extension has its own version (odd minor = pre-release), so a tag that does
     # not change it finds the version already published and skips it.
     needs: [verify, release]
     runs-on: ubuntu-latest
     environment: release
     permissions:
       contents: read
+      id-token: write # the Marketplace swaps this GitHub token for a short-lived publish token
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
