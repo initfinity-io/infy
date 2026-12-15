@@ -11,7 +11,8 @@ jobs:
       # Let every platform finish, so one run shows all the failures.
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # No macOS: its runners often time out waiting to start. The release still builds and runs the macOS binaries.
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
