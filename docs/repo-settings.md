@@ -25,8 +25,7 @@ Applies to the default branch.
   approvals dismissed on a new push, and all review threads resolved.
 - Squash is the only allowed merge method. History stays linear. No force pushes, no deletion.
 - Branches must be up to date before merging, and these checks must pass:
-  - `test (ubuntu-latest, 22)`, `test (ubuntu-latest, 24)`, `test (macos-latest, 22)`, `test (macos-latest, 24)`,
-    `test (windows-latest, 22)`, `test (windows-latest, 24)`
+  - `test (ubuntu-latest, 22)`, `test (ubuntu-latest, 24)`, `test (windows-latest, 22)`, `test (windows-latest, 24)`
   - `vscode-e2e`
   - `title` and `changeset` (from the `Pull request` workflow)
   - `cla` (from the `CLA` workflow)
