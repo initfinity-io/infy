@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import assert from 'node:assert';
 import { test } from 'node:test';
-import { alreadyPublished, isPreRelease, publishAll, publishCommands } from './publish-vscode.mjs';
+import { alreadyPublished, canUseOidc, isPreRelease, publishAll, publishCommands } from './publish-vscode.mjs';
 
 test('an odd minor version is a pre-release, an even one is a release', () => {
   assert.strictEqual(isPreRelease('0.1.0'), true);
@@ -22,6 +22,36 @@ test('the pre-release flag reaches both registries, and tokens stay out of the a
     assert.ok(!c.args.some((a) => a.startsWith('secret')));
   }
   assert.ok(!publishCommands('/tmp/a.vsix', '0.2.0', {})[0].args.includes('--pre-release'));
+});
+
+const OIDC_ENV = { ACTIONS_ID_TOKEN_REQUEST_URL: 'https://example.test/token', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 't' };
+
+test('the Marketplace uses trusted publishing when there is no token and the job can request an OIDC one', () => {
+  assert.strictEqual(canUseOidc(OIDC_ENV), true);
+  assert.strictEqual(canUseOidc({ ACTIONS_ID_TOKEN_REQUEST_URL: 'https://example.test/token' }), false);
+  const [marketplace, openVsx] = publishCommands('/tmp/a.vsix', '0.1.0', { ...OIDC_ENV, OVSX_PAT: 'x' });
+  assert.strictEqual(marketplace.ready, true);
+  assert.ok(marketplace.args.includes('--oidc'));
+  assert.deepStrictEqual(marketplace.env, {});
+  assert.ok(!openVsx.args.includes('--oidc'));
+});
+
+test('a Marketplace token wins over trusted publishing', () => {
+  const [marketplace] = publishCommands('/tmp/a.vsix', '0.1.0', { ...OIDC_ENV, VSCE_PAT: 'secret-1' });
+  assert.ok(!marketplace.args.includes('--oidc'));
+  assert.deepStrictEqual(marketplace.env, { VSCE_PAT: 'secret-1' });
+});
+
+test('with an OIDC token and no PATs, the Marketplace publishes and Open VSX is skipped', () => {
+  const calls = [];
+  const run = (args) => (calls.push(args), { status: 0, stdout: '', stderr: '' });
+  const out = publishAll('/tmp/a.vsix', '0.1.0', { env: OIDC_ENV, run });
+  assert.deepStrictEqual(
+    out.map((r) => r.outcome),
+    ['published', 'skipped: no token'],
+  );
+  assert.strictEqual(calls.length, 1);
+  assert.ok(calls[0].includes('--oidc'));
 });
 
 test('a registry without a token is skipped and the other one still publishes', () => {
