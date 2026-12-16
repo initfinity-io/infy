@@ -15,7 +15,7 @@ function* files(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!['node_modules', 'dist', 'fixture'].includes(entry.name)) yield* files(full);
+      if (!['node_modules', 'dist', 'fixture'].includes(entry.name) && !entry.name.startsWith('.')) yield* files(full);
     } else yield path.relative(pkg, full).split(path.sep).join('/');
   }
 }

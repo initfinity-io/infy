@@ -14,7 +14,7 @@ function* sources(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!['node_modules', 'dist', 'testing'].includes(entry.name)) yield* sources(full);
+      if (!['node_modules', 'dist', 'testing'].includes(entry.name) && !entry.name.startsWith('.')) yield* sources(full);
     } else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$|^testing\.ts$/.test(entry.name)) yield full;
   }
 }
