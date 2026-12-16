@@ -151,12 +151,11 @@ export function isSubschema(aIn: unknown, bIn: unknown): boolean {
   ] as const) {
     if (typeof b[key] !== 'number') continue;
     const x = a[key];
-    if (typeof x !== 'number' && !(av?.every((v) => valid(v, { [key]: b[key] })))) return false;
+    if (typeof x !== 'number' && !av?.every((v) => valid(v, { [key]: b[key] }))) return false;
     if (typeof x === 'number' && (lower ? x < (b[key] as number) : x > (b[key] as number))) return false;
   }
   for (const key of ['pattern', 'format'] as const)
-    if (b[key] !== undefined && a[key] !== b[key] && !(av?.every((v) => valid(v, { [key]: b[key] }))))
-      return false;
+    if (b[key] !== undefined && a[key] !== b[key] && !av?.every((v) => valid(v, { [key]: b[key] }))) return false;
   if (isObj(b.items) && !(isObj(a.items) ? isSubschema(a.items, b.items) : false)) return false;
   const bReq = Array.isArray(b.required) ? (b.required as string[]) : [];
   const aReq = Array.isArray(a.required) ? (a.required as string[]) : [];
