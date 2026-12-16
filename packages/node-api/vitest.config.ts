@@ -15,6 +15,8 @@ export default defineConfig({
       exclude: ['src/**/*.test.ts', 'src/**/*.d.ts', 'src/testing/**', 'src/schema.ts'],
       reporter: ['text-summary', 'json-summary'],
       reportsDirectory: 'coverage',
+      // Just under the measured values, so coverage can rise but not quietly fall.
+      thresholds: { lines: 50, statements: 52, functions: 27, branches: 45 },
     },
   },
 });
