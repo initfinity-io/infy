@@ -23,7 +23,7 @@
   },
   "qna": "https://github.com/initfinity-io/infy/discussions",
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "^1.91.0"
   },
   "categories": [
     "Programming Languages",
@@ -137,12 +137,12 @@
   ],
   "devDependencies": {
     "@types/node": "^22.20.7",
-    "@types/vscode": "1.90.0",
+    "@types/vscode": "1.91.0",
     "@vscode/test-electron": "^3.1.0",
     "esbuild": "0.28.2",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
-    "vscode-languageclient": "^9.0.1"
+    "vscode-languageclient": "^12.0.0"
   },
   "repository": {
     "type": "git",

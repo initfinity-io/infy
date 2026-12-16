@@ -25,7 +25,7 @@ updates:
       # undici 8 needs Node 22.19 or later; we support every Node 22.
       - dependency-name: "undici"
         update-types: ["version-update:semver-major"]
-      # vscode-languageclient 11 needs a newer VS Code than the oldest we support.
+      # A new vscode-languageclient major can need a newer VS Code than engines.vscode; raise that floor on purpose.
       - dependency-name: "vscode-languageclient"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
