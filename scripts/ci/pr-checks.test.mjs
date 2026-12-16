@@ -2,7 +2,14 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import assert from 'node:assert';
 import { test } from 'node:test';
-import { hasChangeset, needsChangeset, packageLabels, sizeLabel, titleProblem } from './pr-checks.mjs';
+import {
+  hasChangeset,
+  labelDescription,
+  needsChangeset,
+  packageLabels,
+  sizeLabel,
+  titleProblem,
+} from './pr-checks.mjs';
 
 test('conventional titles pass', () => {
   for (const title of [
@@ -48,4 +55,11 @@ test('a changeset is needed for source changes only', () => {
 test('the changeset folder README is not a changeset', () => {
   assert.strictEqual(hasChangeset(['.changeset/README.md']), false);
   assert.strictEqual(hasChangeset(['.changeset/quiet-owls-sing.md']), true);
+});
+
+test('labelDescription matches the text the settings script sets', () => {
+  assert.strictEqual(labelDescription('size/M'), 'Lines changed in the pull request');
+  assert.strictEqual(labelDescription('pkg: cli'), 'The infy command line');
+  assert.strictEqual(labelDescription('pkg: vscode'), 'VS Code extension');
+  assert.strictEqual(labelDescription('pkg: node-api'), 'Package @initfinity/node-api');
 });

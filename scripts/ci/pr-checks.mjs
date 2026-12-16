@@ -74,9 +74,21 @@ function changedFiles(repo, number) {
   return pages.flat().map((entry) => entry.filename);
 }
 
+/**
+ * The description of a `pkg: <name>` or `size/*` label. The maintainers' settings script sets the same text, so a label
+ * this workflow creates matches the one it would create, and a check for drift stays quiet.
+ */
+export function labelDescription(name) {
+  if (name.startsWith('size/')) return 'Lines changed in the pull request';
+  const pkg = name.replace(/^pkg: /, '');
+  if (pkg === 'cli') return 'The infy command line';
+  if (pkg === 'vscode') return 'VS Code extension';
+  return `Package @initfinity/${pkg}`;
+}
+
 function ensureLabel(repo, name) {
   const color = LABEL_COLORS[name.startsWith('size/') ? 'size' : 'pkg'];
-  gh(['label', 'create', name, '--repo', repo, '--color', color, '--force']);
+  gh(['label', 'create', name, '--repo', repo, '--color', color, '--description', labelDescription(name), '--force']);
 }
 
 function runLabel(repo, number) {
