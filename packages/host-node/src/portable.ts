@@ -3,6 +3,12 @@
 // The parts of the host that run anywhere (Node, browsers, workers): nothing here imports `node:*`.
 // Hosts for other places build on this entry.
 
+/**
+ * The parts of the host that run anywhere: Node, browsers, and workers.
+ * @packageDocumentation
+ * @module @initfinity/host-node/core
+ */
+
 export { base64ToBytes, bytesToBase64, bytesToHex, hexToBytes } from './bytes.js';
 export { memoryCache } from './cache.js';
 export { systemClock } from './clock.js';

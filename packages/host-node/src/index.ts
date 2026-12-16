@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
+/**
+ * The Node host for flow/1 and the pieces it is built from.
+ * @packageDocumentation
+ * @module @initfinity/host-node
+ */
 /**
  * The package name.
  * @internal
