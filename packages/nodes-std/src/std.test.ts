@@ -297,7 +297,7 @@ describe('nodes-std', () => {
       now: () => 1_000,
       sleep: async (ms: number, sg?: AbortSignal) => {
         slept.push(ms);
-        return sg?.aborted ? false : true;
+        return !sg?.aborted;
       },
     };
     const nh = createNodeHost({ nodes: stdImpls(), permissions: perms, clock });

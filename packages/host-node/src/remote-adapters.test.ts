@@ -168,7 +168,7 @@ describe('comfyui adapter', () => {
   });
 
   it('reports an execution error as a failed job', async () => {
-    const base = await serve((req, res) => json(res, { x: { status: { status_str: 'error', completed: false } } }));
+    const base = await serve((_req, res) => json(res, { x: { status: { status_str: 'error', completed: false } } }));
     expect(await comfyui(opts).status(`${base}|x`, sig())).toMatchObject({ state: 'failed' });
   });
 });

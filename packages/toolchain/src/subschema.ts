@@ -130,12 +130,12 @@ export function isSubschema(aIn: unknown, bIn: unknown): boolean {
   if (bt) {
     const aValues = values(a);
     const at = typesOf(a) ?? (aValues ? [...new Set(aValues.map(typeOfValue))] : undefined);
-    if (!at || !at.every((x) => bt.some((y) => covers(y, x)))) return false;
+    if (!at?.every((x) => bt.some((y) => covers(y, x)))) return false;
   }
   const bv = values(b);
   if (bv) {
     const av = values(a);
-    if (!av || !av.every((v) => bv.some((w) => canonicalJson(v) === canonicalJson(w)))) return false;
+    if (!av?.every((v) => bv.some((w) => canonicalJson(v) === canonicalJson(w)))) return false;
   }
   const av = values(a);
   if (av && !av.every((v) => valid(v, { ...b, enum: undefined, const: undefined }))) return false;
@@ -151,11 +151,11 @@ export function isSubschema(aIn: unknown, bIn: unknown): boolean {
   ] as const) {
     if (typeof b[key] !== 'number') continue;
     const x = a[key];
-    if (typeof x !== 'number' && !(av && av.every((v) => valid(v, { [key]: b[key] })))) return false;
+    if (typeof x !== 'number' && !(av?.every((v) => valid(v, { [key]: b[key] })))) return false;
     if (typeof x === 'number' && (lower ? x < (b[key] as number) : x > (b[key] as number))) return false;
   }
   for (const key of ['pattern', 'format'] as const)
-    if (b[key] !== undefined && a[key] !== b[key] && !(av && av.every((v) => valid(v, { [key]: b[key] }))))
+    if (b[key] !== undefined && a[key] !== b[key] && !(av?.every((v) => valid(v, { [key]: b[key] }))))
       return false;
   if (isObj(b.items) && !(isObj(a.items) ? isSubschema(a.items, b.items) : false)) return false;
   const bReq = Array.isArray(b.required) ? (b.required as string[]) : [];
