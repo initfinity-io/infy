@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+Still a pre-release on the Visual Studio Marketplace.
+
+- Requires VS Code 1.91 or later (it was 1.90).
+- Updates the language client to version 12, which brings its glob matcher to a release that fixes two published advisories (GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4).
+
 ## 0.1.0
 
 First public release, as a pre-release on the Visual Studio Marketplace and Open VSX.
