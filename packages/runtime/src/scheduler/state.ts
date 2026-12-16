@@ -13,6 +13,7 @@ export interface Taint {
 /** What an edge holds once its source settles. */
 export type Delivery = { skip: true } | { skip?: false; value: Json; taint?: Taint };
 
+/** Where an activation is in its life: waiting, running, asleep, suspended for input, or finished one way or another. */
 export type ActStatus =
   | 'pending'
   | 'running'
@@ -54,6 +55,7 @@ export interface Act {
   };
 }
 
+/** A failure recorded on a run: the node and activation it came from, and whether an error edge handled it. */
 export interface Failure extends ErrorInfo {
   node: string;
   activation: string;

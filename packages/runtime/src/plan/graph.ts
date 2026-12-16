@@ -10,6 +10,7 @@ export interface GraphEdge {
   loop: boolean;
 }
 
+/** One loop in a plan: the edge that closes it, its source and target nodes, and the nodes on the forward paths between them. */
 export interface LoopBody {
   edge: number;
   source: string;

@@ -6,6 +6,7 @@
  * @packageDocumentation
  * @module @initfinity/host-node
  */
+
 /**
  * The package name.
  * @internal
@@ -60,5 +61,6 @@ export {
   type RemoteStatus,
 } from './remote.js';
 export { comfyui, genericRest, type RestAdapterOptions } from './remote-adapters.js';
+export type { SandboxOptions } from './sandbox.js';
 export { type FileRunStore, fileRunStore, type RunStore } from './store.js';
 export { nodeTransport } from './transport.js';

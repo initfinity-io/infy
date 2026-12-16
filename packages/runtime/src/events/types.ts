@@ -24,7 +24,8 @@ export type RunEvent = RunEventBody & {
   parent?: string;
 };
 
-type RunEventBody =
+/** The fields of a run event that depend on its `type`; `RunEvent` adds the fields every event shares. */
+export type RunEventBody =
   | {
       type: 'RunStarted';
       inputs?: { [name: string]: Json };

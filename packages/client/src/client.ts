@@ -7,36 +7,49 @@ export type ApiPaths = { [K in keyof paths as K extends `/api/cli/v1${infer R}` 
 /** An API route, as the path in the OpenAPI document. */
 export type Path = keyof ApiPaths & string;
 
-type HttpMethod = 'get' | 'put' | 'post' | 'delete' | 'patch';
+/** The HTTP methods the API schema can describe. */
+export type HttpMethod = 'get' | 'put' | 'post' | 'delete' | 'patch';
 /** The methods a path really has. */
 export type MethodOf<P extends Path> = {
   [M in HttpMethod]: [NonNullable<ApiPaths[P][M & keyof ApiPaths[P]]>] extends [never] ? never : M;
 }[HttpMethod];
-type OperationOf<P extends Path, M extends MethodOf<P>> = NonNullable<ApiPaths[P][M & keyof ApiPaths[P]]>;
+/** The operation the schema describes for a path and method. */
+export type OperationOf<P extends Path, M extends MethodOf<P>> = NonNullable<ApiPaths[P][M & keyof ApiPaths[P]]>;
 
-type Part<O, K extends 'path' | 'query' | 'header'> = O extends { parameters: infer Q }
+/** The `path`, `query`, or `header` parameters of an operation, or `never` when it has none of that kind. */
+export type Part<O, K extends 'path' | 'query' | 'header'> = O extends { parameters: infer Q }
   ? Q extends { [k in K]?: infer V }
     ? Exclude<V, undefined>
     : never
   : never;
-type Needs<K extends string, V> = [V] extends [never] ? {} : {} extends V ? { [k in K]?: V } : { [k in K]: V };
-type Shape<O> = Needs<'path', Part<O, 'path'>> & Needs<'query', Part<O, 'query'>> & Needs<'header', Part<O, 'header'>>;
-type ParamsOption<O> = [keyof Shape<O>] extends [never]
+/** A `{ [K]: V }` property that is required when `V` has required members, optional when it does not, and absent when `V` is `never`. */
+export type Needs<K extends string, V> = [V] extends [never] ? {} : {} extends V ? { [k in K]?: V } : { [k in K]: V };
+/** The `path`, `query`, and `header` parameters an operation takes, each present only when the operation has them. */
+export type Shape<O> = Needs<'path', Part<O, 'path'>> &
+  Needs<'query', Part<O, 'query'>> &
+  Needs<'header', Part<O, 'header'>>;
+/** The `params` field of a request: absent when the operation has no parameters, optional when none is required, required otherwise. */
+export type ParamsOption<O> = [keyof Shape<O>] extends [never]
   ? { params?: undefined }
   : {} extends Shape<O>
     ? { params?: Shape<O> }
     : { params: Shape<O> };
 
-type JsonBody<R> = R extends { content: { 'application/json': infer B } } ? B : never;
-type BodyOf<O> = O extends { requestBody?: infer R } ? JsonBody<NonNullable<R>> : never;
-type BodyOption<O> = [BodyOf<O>] extends [never]
+/** The JSON body of a request or response content description, or `never` when it has none. */
+export type JsonBody<R> = R extends { content: { 'application/json': infer B } } ? B : never;
+/** The JSON request body an operation takes, or `never` when it takes none. */
+export type BodyOf<O> = O extends { requestBody?: infer R } ? JsonBody<NonNullable<R>> : never;
+/** The `body` field of a request: absent when the operation takes no body, optional when the body is optional, required otherwise. */
+export type BodyOption<O> = [BodyOf<O>] extends [never]
   ? { body?: undefined }
   : {} extends Pick<O, 'requestBody' & keyof O>
     ? { body?: BodyOf<O> }
     : { body: BodyOf<O> };
 
-type ResponsesOf<O> = O extends { responses: infer R } ? R : never;
-type Success<O> = ResponsesOf<O>[Extract<keyof ResponsesOf<O>, 200 | 201 | 202 | 203 | 204>];
+/** The responses an operation describes, keyed by status code. */
+export type ResponsesOf<O> = O extends { responses: infer R } ? R : never;
+/** The 2xx response (200 to 204) an operation describes. */
+export type Success<O> = ResponsesOf<O>[Extract<keyof ResponsesOf<O>, 200 | 201 | 202 | 203 | 204>];
 /** Body of the 2xx answer; `undefined` too when the route can answer 304, which has no body. */
 export type DataOf<P extends Path, M extends MethodOf<P>> =
   | JsonBody<Success<OperationOf<P, M>>>

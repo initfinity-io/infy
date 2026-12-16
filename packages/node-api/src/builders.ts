@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { CredentialScheme, FieldType, Json, PortType } from './types.js';
 
-type PortOpts = { optional?: boolean; description?: string };
+/** Options for a port type: whether it may stay unconnected, and a description for the editor. */
+export type PortOpts = { optional?: boolean; description?: string };
 
 /**
  * Builders for port types, one per kind (`port.string()`, `port.json()`, and so on), for use in a node's `inputs`
@@ -22,7 +23,8 @@ export const port = {
   trigger: (o: PortOpts = {}): PortType => ({ kind: 'trigger', ...o }),
 };
 
-type FieldOpts<T> = { default?: T; optional?: boolean };
+/** Options for a configuration field type: its default value and whether it may be left out. */
+export type FieldOpts<T> = { default?: T; optional?: boolean };
 
 /**
  * Builders for configuration field types (`field.string()`, `field.select()`, `field.credential()`, and so on), for

@@ -158,6 +158,11 @@
         "signature": "export interface RunStore { append(runId: string, ev: Logged): Promise<void>; load(runId: string): Promise<Logged[]>; list(): Promise<string[]>; }"
       },
       {
+        "name": "SandboxOptions",
+        "kind": "interface",
+        "signature": "export interface SandboxOptions { memoryMb?: number; watchdogMs?: number; cancelGraceMs?: number; }"
+      },
+      {
         "name": "Span",
         "kind": "interface",
         "signature": "export interface Span { traceId: string; spanId: string; parentSpanId?: string; name: string; kind: 'internal' | 'client'; startMs: number; endMs: number; attributes: { [k: string]: AttrValue; }; events: Array<{ name: string; atMs: number; }>; links: Array<{ traceId: string; spanId: string; }>; error?: string; }"

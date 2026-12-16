@@ -28,6 +28,16 @@
         "signature": "export interface ApiResponse<T> { status: number; data: T; headers: Headers; requestId?: string; }"
       },
       {
+        "name": "BodyOf",
+        "kind": "type",
+        "signature": "export type BodyOf<O> = O extends { requestBody?: infer R; } ? JsonBody<NonNullable<R>> : never;"
+      },
+      {
+        "name": "BodyOption",
+        "kind": "type",
+        "signature": "export type BodyOption<O> = [ BodyOf<O> ] extends [ never ] ? { body?: undefined; } : {} extends Pick<O, 'requestBody' & keyof O> ? { body?: BodyOf<O>; } : { body: BodyOf<O>; };"
+      },
+      {
         "name": "Client",
         "kind": "interface",
         "signature": "export interface Client { request<P extends Path, M extends MethodOf<P>>(method: M, path: P, options: RequestOptions<P, M> & { lenient: true; }): Promise<ApiResponse<AnyDataOf<P, M>>>; request<P extends Path, M extends MethodOf<P>>(method: M, path: P, ...options: {} extends RequestOptions<P, M> ? [ options?: RequestOptions<P, M> ] : [ options: RequestOptions<P, M> ]): Promise<ApiResponse<DataOf<P, M>>>; }"
@@ -43,9 +53,39 @@
         "signature": "export type DataOf<P extends Path, M extends MethodOf<P>> = JsonBody<Success<OperationOf<P, M>>> | (304 extends keyof ResponsesOf<OperationOf<P, M>> ? undefined : never);"
       },
       {
+        "name": "HttpMethod",
+        "kind": "type",
+        "signature": "export type HttpMethod = 'get' | 'put' | 'post' | 'delete' | 'patch';"
+      },
+      {
+        "name": "JsonBody",
+        "kind": "type",
+        "signature": "export type JsonBody<R> = R extends { content: { 'application/json': infer B; }; } ? B : never;"
+      },
+      {
         "name": "MethodOf",
         "kind": "type",
         "signature": "export type MethodOf<P extends Path> = { [M in HttpMethod]: [ NonNullable<ApiPaths[P][M & keyof ApiPaths[P]]> ] extends [ never ] ? never : M; }[HttpMethod];"
+      },
+      {
+        "name": "Needs",
+        "kind": "type",
+        "signature": "export type Needs<K extends string, V> = [ V ] extends [ never ] ? {} : {} extends V ? { [k in K]?: V; } : { [k in K]: V; };"
+      },
+      {
+        "name": "OperationOf",
+        "kind": "type",
+        "signature": "export type OperationOf<P extends Path, M extends MethodOf<P>> = NonNullable<ApiPaths[P][M & keyof ApiPaths[P]]>;"
+      },
+      {
+        "name": "ParamsOption",
+        "kind": "type",
+        "signature": "export type ParamsOption<O> = [ keyof Shape<O> ] extends [ never ] ? { params?: undefined; } : {} extends Shape<O> ? { params?: Shape<O>; } : { params: Shape<O>; };"
+      },
+      {
+        "name": "Part",
+        "kind": "type",
+        "signature": "export type Part<O, K extends 'path' | 'query' | 'header'> = O extends { parameters: infer Q; } ? Q extends { [k in K]?: infer V; } ? Exclude<V, undefined> : never : never;"
       },
       {
         "name": "Path",
@@ -56,6 +96,21 @@
         "name": "RequestOptions",
         "kind": "type",
         "signature": "export type RequestOptions<P extends Path, M extends MethodOf<P>> = { token?: string; idempotencyKey?: string; headers?: Record<string, string>; signal?: AbortSignal; } & ParamsOption<OperationOf<P, M>> & BodyOption<OperationOf<P, M>>;"
+      },
+      {
+        "name": "ResponsesOf",
+        "kind": "type",
+        "signature": "export type ResponsesOf<O> = O extends { responses: infer R; } ? R : never;"
+      },
+      {
+        "name": "Shape",
+        "kind": "type",
+        "signature": "export type Shape<O> = Needs<'path', Part<O, 'path'>> & Needs<'query', Part<O, 'query'>> & Needs<'header', Part<O, 'header'>>;"
+      },
+      {
+        "name": "Success",
+        "kind": "type",
+        "signature": "export type Success<O> = ResponsesOf<O>[Extract<keyof ResponsesOf<O>, 200 | 201 | 202 | 203 | 204>];"
       },
       {
         "name": "components",

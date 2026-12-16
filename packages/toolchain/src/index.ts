@@ -36,6 +36,7 @@ export {
 export { type DeployTarget, deploy, type Receipt, sigPath, type Upload, verifierTarget } from './deploy.js';
 export {
   type CaseResult,
+  type CaseStatus,
   createTest,
   EVAL_FORMAT,
   type EvalCase,
@@ -63,6 +64,8 @@ export {
   checkPins,
   checkPublish,
   DECLARATIONS,
+  type Declaration,
+  type Delta,
   type PackInfo,
   planUpgrade,
   type UpgradePlan,

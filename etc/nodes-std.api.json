@@ -3,6 +3,11 @@
   "entries": {
     ".": [
       {
+        "name": "ChatMessage",
+        "kind": "type",
+        "signature": "export type ChatMessage = { role: 'system' | 'user'; content: string; } | { role: 'assistant'; content: string; toolCalls?: ToolCall[]; } | { role: 'tool'; toolCallId: string; content: string; };"
+      },
+      {
         "name": "ChatReply",
         "kind": "interface",
         "signature": "export interface ChatReply { text: string; toolCalls?: ToolCall[]; usage?: { inputTokens: number; outputTokens: number; }; model?: string; finishReason?: string; }"
@@ -41,6 +46,16 @@
         "name": "RemoteCapability",
         "kind": "interface",
         "signature": "export interface RemoteCapability { call(req: { adapter: string; endpoint: string; request: Json; timeoutSec: number; }): Promise<{ [port: string]: Json; }>; }"
+      },
+      {
+        "name": "ToolCall",
+        "kind": "type",
+        "signature": "export type ToolCall = { id: string; name: string; args: Json; };"
+      },
+      {
+        "name": "ToolSpec",
+        "kind": "interface",
+        "signature": "export interface ToolSpec { name: string; description?: string; inputSchema?: Json; }"
       },
       {
         "name": "chatRequestBody",

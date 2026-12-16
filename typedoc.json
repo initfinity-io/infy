@@ -20,7 +20,7 @@
   "treatWarningsAsErrors": true,
   "validation": {
     "invalidLink": true,
-    "notExported": false
+    "notExported": true
   },
   "githubPages": true,
   "hideGenerator": true,
@@ -31,7 +31,7 @@
     "excludeInternal": true,
     "validation": {
       "invalidLink": true,
-      "notExported": false
+      "notExported": true
     }
   }
 }

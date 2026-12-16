@@ -28,6 +28,7 @@ export const INPUT_NODE = '__input';
  */
 export const OUTPUT_NODE = '__output';
 
+/** The compiled callee of a subflow node: its plan, and the names of its inputs and outputs. */
 export interface Child {
   plan: Plan;
   inputs: string[];
