@@ -131,12 +131,19 @@ function fakeTransport(h: Record<string, unknown>, connected: string[]): EgressT
   };
 }
 
-/** A fixed-start clock whose sleeps end at once and move time forward, so logs are stable. */
+/**
+ * A fixed-start clock whose sleeps end at once and move time forward, so logs are stable.
+ * Like the real clock, a sleep ends false when its signal aborts first. The run that scheduled a timeout can finish
+ * (a suspended run aborts its lifetime) before the sleep resolves, and a timer that fires into a finished run
+ * leaks events into the stored log.
+ */
 const virtualClock = (offset = 0): Clock => {
   let t = 1_700_000_000_000 + offset;
   return {
     now: () => t,
     sleep: async (ms, signal) => {
+      if (signal?.aborted) return false;
+      await Promise.resolve();
       if (signal?.aborted) return false;
       t += ms;
       return true;

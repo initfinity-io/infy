@@ -81,7 +81,7 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
         retryLater(cx, act, ev.error, commands)
       )
         return;
-      if (!act || act.status !== 'running') return;
+      if (act?.status !== 'running') return;
       state.running--;
       if (ev.type === 'NodeCompleted') {
         act.taint = taintOf(cx, act, ev.effects);
@@ -170,7 +170,7 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
     }
     case 'NodeEmitted': {
       const act = state.acts[ev.activation];
-      if (!act || act.status !== 'running') return;
+      if (act?.status !== 'running') return;
       (state.emitQueue[act.node] ??= []).push({ outputs: ev.outputs });
       return;
     }

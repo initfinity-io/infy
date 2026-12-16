@@ -172,7 +172,7 @@ export const dfJoin = defineNode({
       for (const l of left) {
         const k = keyOf(l, lk);
         const hits = k === null ? undefined : index.get(k);
-        if (hits && hits.length) {
+        if (hits?.length) {
           for (const i of hits) {
             usedRight.add(i);
             out.push(merge(l, right[i]));

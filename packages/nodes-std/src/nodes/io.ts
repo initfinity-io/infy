@@ -161,7 +161,7 @@ export const choose = defineNode({
     let defaultIndex = parseInt(def, 10) - 1;
     if (!(defaultIndex >= 0 && defaultIndex < items.length)) {
       const i = items.indexOf(def);
-      defaultIndex = i >= 0 ? i : 0;
+      defaultIndex = Math.max(i, 0);
     }
     const title = questionText(message ?? ctx.config.message ?? 'Choose an option:') || 'Choose an option:';
     return hostFn(ctx, 'suspend')({ kind: 'ask', data: { title, options: items, defaultIndex } }) as never;

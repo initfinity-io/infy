@@ -16,7 +16,7 @@ function* files(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== 'node_modules' && entry.name !== 'dist') yield* files(full);
+      if (entry.name !== 'node_modules' && entry.name !== 'dist' && !entry.name.startsWith('.')) yield* files(full);
     } else if (/\.(ts|js|mjs|json|fdl)$/.test(entry.name)) yield full;
   }
 }

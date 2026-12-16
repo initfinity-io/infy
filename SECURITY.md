@@ -36,3 +36,9 @@ Security fixes are released for the **latest published version**. Please update 
 ## Verifying releases
 
 Release binaries are listed in `checksums.txt`, signed with minisign. `initfinity self-update` verifies that signature before it replaces the running program, and npm packages published by the release workflow carry a provenance attestation. If you find a mismatch, treat it as a security report.
+
+The install script (`install.sh`) always checks the binary against `checksums.txt`. That catches a damaged download but not a tampered release. When `minisign` is installed, it also verifies the signature on `checksums.txt` with the release public key, and that is the check that proves a release came from us. Without `minisign`, the script says so and goes on. To make that a failure instead, install `minisign` and run the script with `INITFINITY_REQUIRE_SIGNATURE=1`:
+
+```sh
+curl -fsSL https://initfinity.io/install.sh | INITFINITY_REQUIRE_SIGNATURE=1 sh
+```

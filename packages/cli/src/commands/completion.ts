@@ -17,7 +17,7 @@ export default defineCommand({
   scopes: [],
   effect: 'read',
   idempotent: true,
-  handler: (input, ctx) => {
+  handler: (input, _ctx) => {
     let script: string;
     switch (input.shell) {
       case 'bash':

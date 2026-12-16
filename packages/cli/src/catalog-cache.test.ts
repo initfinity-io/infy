@@ -53,7 +53,7 @@ describe('catalog refresh', () => {
 
   it('fetches, sends the etag back, and accepts 304', async () => {
     const seen: (string | null)[] = [];
-    const f = (async (url: string, init: RequestInit) => {
+    const f = (async (_url: string, init: RequestInit) => {
       seen.push(new Headers(init.headers).get('if-none-match'));
       return seen.length === 1 ? json(newer) : new Response(null, { status: 304 });
     }) as unknown as typeof fetch;

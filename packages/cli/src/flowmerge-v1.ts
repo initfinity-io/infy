@@ -49,7 +49,6 @@ function mergeFields(
 ): Obj {
   const out: Obj = {};
   for (const k of new Set([...Object.keys(o), ...Object.keys(t), ...Object.keys(b ?? {})])) {
-    let r: { value: unknown; conflict: boolean };
     if (k === 'config' && isObj(o[k]) && isObj(t[k])) {
       const inner: Obj = {};
       const bk = b?.[k];
@@ -62,7 +61,7 @@ function mergeFields(
       out[k] = inner;
       continue;
     }
-    r = pick3(b?.[k], o[k], t[k]);
+    const r = pick3(b?.[k], o[k], t[k]);
     if (r.conflict) onConflict(k, o[k], t[k]);
     if (r.value !== undefined) out[k] = r.value;
   }

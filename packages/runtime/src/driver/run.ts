@@ -418,6 +418,8 @@ export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHand
     finish('suspended', refusal);
   } else if (opts.log) {
     const now = clock.now();
+    // Taken before the expired timeouts fire: those start activations of their own, which must not start twice.
+    const inFlight = reinvoke(plan, state);
     for (const e of opts.log) {
       if (
         e.type === 'NodeSuspended' &&
@@ -427,7 +429,7 @@ export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHand
       )
         feed({ type: 'TimerFired', activation: e.activation });
     }
-    for (const cmd of reinvoke(plan, state)) dispatch(cmd);
+    for (const cmd of inFlight) dispatch(cmd);
     for (const [id, a] of Object.entries(state.acts)) {
       const retried = [...log].reverse().find((e) => e.type === 'NodeRetried' && e.activation === id);
       if (a.status === 'sleeping' && retried?.type === 'NodeRetried')

@@ -179,7 +179,7 @@ describe('createNodeHost and runFlow', () => {
           ).text(),
         }),
       });
-    const f = (port: number) => flow([{ id: 'g', type: 'x.get', needs: { net: ['localhost'] } }]);
+    const f = (_port: number) => flow([{ id: 'g', type: 'x.get', needs: { net: ['localhost'] } }]);
 
     it('goes through the guard, injects the credential late and taints http', async () => {
       const s = await serve();

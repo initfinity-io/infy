@@ -12,7 +12,7 @@ const RETIRED = /\b(ultimate|powerful|high-performance|massive)\b/i;
 
 function* readmes(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', '.git', 'docs-site', 'dist'].includes(entry.name)) continue;
+    if (['node_modules', '.git', '.vscode-test', 'docs-site', 'dist'].includes(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) yield* readmes(full);
     else if (/^README\.md$/i.test(entry.name) || (dir === root && /\.md$/.test(entry.name))) yield full;

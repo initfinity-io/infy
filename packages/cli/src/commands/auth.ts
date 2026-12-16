@@ -41,21 +41,6 @@ const apiUrlInput = z
 const sleepFor = (ctx: { sleep?: (ms: number) => Promise<void> }, ms: number) =>
   ctx.sleep ? ctx.sleep(ms) : new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-interface DeviceStart {
-  device_code: string;
-  user_code: string;
-  verification_uri: string;
-  verification_uri_complete: string;
-  expires_in: number;
-  interval: number;
-}
-interface TokenGrant {
-  access_token: string;
-  expires_at: string;
-  scopes: string[];
-  organization_id?: string | null;
-}
-
 interface LoginInput {
   'api-url'?: string | undefined;
   org?: string | undefined;
