@@ -20,7 +20,9 @@ export interface PackInfo {
  * @internal
  */
 export const DECLARATIONS = ['needs', 'hosts', 'executors', 'credentials', 'sinks'] as const;
+/** A kind of declaration a node can make: `needs`, `hosts`, `executors`, `credentials`, or `sinks`. */
 export type Declaration = (typeof DECLARATIONS)[number];
+/** What an upgrade adds to and removes from one kind of declaration. */
 export interface Delta {
   added: string[];
   removed: string[];

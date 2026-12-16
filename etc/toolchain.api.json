@@ -38,6 +38,11 @@
         "signature": "export interface CaseResult { name: string; status: CaseStatus; score: number; recording?: Recording; judgment?: Judgment; }"
       },
       {
+        "name": "CaseStatus",
+        "kind": "type",
+        "signature": "export type CaseStatus = 'scored' | 'no-recording' | 'review';"
+      },
+      {
         "name": "Contract",
         "kind": "interface",
         "signature": "export interface Contract { version?: string; inputs?: Record<string, unknown>; outputs?: Record<string, unknown>; }"
@@ -51,6 +56,16 @@
         "name": "ContractReport",
         "kind": "interface",
         "signature": "export interface ContractReport { breaking: boolean; requiresMajor: boolean; changes: ContractChange[]; diagnostics: Diagnostic[]; }"
+      },
+      {
+        "name": "Declaration",
+        "kind": "type",
+        "signature": "export type Declaration = (typeof DECLARATIONS)[number];"
+      },
+      {
+        "name": "Delta",
+        "kind": "interface",
+        "signature": "export interface Delta { added: string[]; removed: string[]; }"
       },
       {
         "name": "DeployTarget",

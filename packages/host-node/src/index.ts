@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+
+/**
+ * The Node host for flow/1 and the pieces it is built from.
+ * @packageDocumentation
+ * @module @initfinity/host-node
+ */
+
 /**
  * The package name.
  * @internal
@@ -54,5 +61,6 @@ export {
   type RemoteStatus,
 } from './remote.js';
 export { comfyui, genericRest, type RestAdapterOptions } from './remote-adapters.js';
+export type { SandboxOptions } from './sandbox.js';
 export { type FileRunStore, fileRunStore, type RunStore } from './store.js';
 export { nodeTransport } from './transport.js';

@@ -13,6 +13,11 @@
         "signature": "export interface Act { id: string; node: string; wave: number; iteration: number[]; status: ActStatus; attempt?: number; onTimeout?: { [port: string]: Json | undefined; }; hasTimeout?: boolean; out?: { [port: string]: Json; }; error?: ErrorInfo; inTaint?: Taint; taint?: Taint; taintGate?: boolean; cleared?: boolean; child?: { state: RunState; prefix: string; inputs: { [port: string]: Json | undefined; }; result?: { [port: string]: Json | undefined; }; awaiting?: string[]; }; }"
       },
       {
+        "name": "ActStatus",
+        "kind": "type",
+        "signature": "export type ActStatus = 'pending' | 'running' | 'sleeping' | 'suspended' | 'canceled' | 'completed' | 'failed' | 'skipped';"
+      },
+      {
         "name": "ActivationRef",
         "kind": "interface",
         "signature": "export interface ActivationRef { id: string; node: string; wave: number; iteration: number[]; }"
@@ -66,6 +71,11 @@
         "name": "CapError",
         "kind": "class",
         "signature": "export declare class CapError extends Error { slug: 'permission-denied' | 'egress-blocked' | 'credential-unavailable' | 'mcp-not-approved' | 'remote-host-not-granted'; grant?: string | undefined; constructor(slug: 'permission-denied' | 'egress-blocked' | 'credential-unavailable' | 'mcp-not-approved' | 'remote-host-not-granted', message: string, grant?: string | undefined); }"
+      },
+      {
+        "name": "Child",
+        "kind": "interface",
+        "signature": "export interface Child { plan: Plan; inputs: string[]; outputs: string[]; }"
       },
       {
         "name": "Clock",
@@ -168,6 +178,11 @@
         "signature": "export interface ErrorInfo { slug: string; code: string; message: string; data?: Json; retryable?: boolean; }"
       },
       {
+        "name": "Failure",
+        "kind": "interface",
+        "signature": "export interface Failure extends ErrorInfo { node: string; activation: string; handled: boolean; }"
+      },
+      {
         "name": "FireDecision",
         "kind": "type",
         "signature": "export type FireDecision = { decision: 'started' | 'canceledOldest' | 'queued' | 'deduped'; trigger: string; } | { decision: 'dropped'; trigger: string; reason: 'overflow' | 'queue-full'; };"
@@ -216,6 +231,16 @@
         "name": "Logged",
         "kind": "type",
         "signature": "export type Logged = RunEvent & { seq: number; runId: string; at: number; };"
+      },
+      {
+        "name": "LoggedEvent",
+        "kind": "interface",
+        "signature": "export interface LoggedEvent { type: string; at?: number; activation?: string; [k: string]: unknown; }"
+      },
+      {
+        "name": "LoopBody",
+        "kind": "interface",
+        "signature": "export interface LoopBody { edge: number; source: string; target: string; body: string[]; }"
       },
       {
         "name": "Mock",
@@ -303,6 +328,11 @@
         "signature": "export type RunEvent = RunEventBody & { parent?: string; };"
       },
       {
+        "name": "RunEventBody",
+        "kind": "type",
+        "signature": "export type RunEventBody = { type: 'RunStarted'; inputs?: { [name: string]: Json; }; seed?: number; planHash?: string; } | { type: 'EffectRecorded'; activation: string; attempt: number; index: number; kind: string; value?: Json; } | { type: 'StateWritten'; activation: string; scope: string; key: string; value: Json; labels?: string[]; } | { type: 'NodeStarted'; activation: string; attempt: number; } | { type: 'NodeEmitted'; activation: string; outputs: { [port: string]: Json | undefined; }; } | { type: 'NodeCompleted'; activation: string; outputs: { [port: string]: Json | undefined; }; effects?: string[]; } | { type: 'NodeFailed'; activation: string; error: ErrorInfo; supersedes?: boolean; } | { type: 'NodeSkipped'; activation: string; } | { type: 'NodeSuspended'; activation: string; kind: string; prompt?: Json; timeout?: { ms: number; outputs?: { [port: string]: Json | undefined; }; }; } | { type: 'NodeResumed'; activation: string; outputs: { [port: string]: Json | undefined; }; answer?: Json; by?: string; } | { type: 'CancelRequested'; reason?: 'user' | 'run-timeout'; } | { type: 'NodeCanceled'; activation: string; forced: boolean; } | { type: 'NodeRetried'; activation: string; attempt: number; code: string; delayMs: number; } | { type: 'TimerFired'; activation: string; } | { type: 'TaintCleared'; activation: string; by?: string; } | { type: 'CacheHit'; activation: string; key: string; } | { type: 'CacheMiss'; activation: string; } | { type: 'NodeProgress'; activation: string; fraction?: number; message?: string; } | { type: 'NodePreview'; activation: string; blob: string; mime: string; size: number; } | { type: 'CancelDelivered'; activation: string; kind: string; ok: boolean; detail?: string; } | { type: 'OutputTruncated'; activation: string; port: string; bytes: number; } | { type: 'LogWritten'; activation: string; level: string; message: string; } | { type: 'RunFinished'; status: RunStatus; awaiting?: string[]; error?: ErrorInfo & { node: string; }; };"
+      },
+      {
         "name": "RunHandle",
         "kind": "interface",
         "signature": "export interface RunHandle { done: Promise<RunResult>; cancel(reason?: 'user' | 'run-timeout'): void; answer(activation: string, answer: Json, by?: string): { ok: true; } | { ok: false; error: ErrorInfo; }; }"
@@ -346,6 +376,11 @@
         "name": "StepResult",
         "kind": "interface",
         "signature": "export interface StepResult { state: RunState; commands: Command[]; events: RunEvent[]; }"
+      },
+      {
+        "name": "Taint",
+        "kind": "interface",
+        "signature": "export interface Taint { labels: string[]; path: string[]; }"
       },
       {
         "name": "TestOptions",

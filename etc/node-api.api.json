@@ -48,6 +48,11 @@
         "signature": "export type FieldMap = Record<string, FieldType>;"
       },
       {
+        "name": "FieldOpts",
+        "kind": "type",
+        "signature": "export type FieldOpts<T> = { default?: T; optional?: boolean; };"
+      },
+      {
         "name": "FieldType",
         "kind": "type",
         "signature": "export type FieldType = { kind: 'string' | 'number' | 'boolean' | 'json'; default?: Json; optional?: boolean; } | { kind: 'select'; options: readonly string[]; default?: string; optional?: boolean; } | { kind: 'credential'; scheme?: CredentialScheme; optional?: boolean; };"
@@ -86,6 +91,11 @@
         "name": "PortMap",
         "kind": "type",
         "signature": "export type PortMap = Record<string, PortType>;"
+      },
+      {
+        "name": "PortOpts",
+        "kind": "type",
+        "signature": "export type PortOpts = { optional?: boolean; description?: string; };"
       },
       {
         "name": "PortType",

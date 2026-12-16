@@ -139,6 +139,7 @@ export interface EvalFile {
   criteria?: string;
   cases: EvalCase[];
 }
+/** How an eval case was handled: `scored`, `no-recording` when it has no recording to score, or `review` when its recording was made on another plan. */
 export type CaseStatus = 'scored' | 'no-recording' | 'review';
 /** The outcome of one eval case: its status, its score, and the recording and judgment to store. */
 export interface CaseResult {

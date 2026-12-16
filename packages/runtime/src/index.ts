@@ -41,7 +41,7 @@ export {
   seeded,
   startRun,
 } from './driver/index.js';
-export type { ActivationRef, Command, ErrorInfo, Json, RunEvent, RunStatus } from './events/index.js';
+export type { ActivationRef, Command, ErrorInfo, Json, RunEvent, RunEventBody, RunStatus } from './events/index.js';
 export {
   type Assertion,
   bless,
@@ -61,6 +61,7 @@ export {
 } from './flowtest/index.js';
 export {
   type CachePolicy,
+  type Child,
   type CompileResult,
   cacheKey,
   canonicalJson,
@@ -71,6 +72,7 @@ export {
   hashJson,
   INPUT_NODE,
   isRetryable,
+  type LoopBody,
   MAX_SUBFLOW_DEPTH,
   MAX_SUBFLOW_NODES,
   type ModuleImpl,
@@ -94,8 +96,10 @@ export {
 } from './plan/index.js';
 export {
   type Act,
+  type ActStatus,
   DEFAULT_LIMITS,
   type Delivery,
+  type Failure,
   findAct,
   fold,
   initState,
@@ -109,6 +113,7 @@ export {
   SLUG_CODES,
   type StepResult,
   step,
+  type Taint,
 } from './scheduler/index.js';
 export {
   BlobLimit,
@@ -122,6 +127,7 @@ export {
 } from './state/index.js';
 export {
   buildTrace,
+  type LoggedEvent,
   type LogLine,
   PREVIEW_CAP,
   type Preview,

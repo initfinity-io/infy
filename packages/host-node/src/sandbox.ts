@@ -4,6 +4,7 @@ import { Worker } from 'node:worker_threads';
 import type { Invocation, Outcome } from '@initfinity/runtime';
 import { hostCallFor, type QuickJsOptions } from './quickjs.js';
 
+/** Limits for the worker that runs sandboxed node code. */
 export interface SandboxOptions {
   /** Worker heap limit in MB; default 256. */
   memoryMb?: number;

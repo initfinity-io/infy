@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 
+export type { FieldOpts, PortOpts } from './builders.js';
 export { field, port } from './builders.js';
 export type {
   BlobApi,

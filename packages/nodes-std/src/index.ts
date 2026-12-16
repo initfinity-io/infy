@@ -94,6 +94,7 @@ import {
  */
 export const PACKAGE = '@initfinity/nodes-std';
 export {
+  type ChatMessage,
   type ChatReply,
   type ChatRequest,
   chatRequestBody,
@@ -106,6 +107,8 @@ export {
   type RemoteCapability,
   readChatReply,
   readPath,
+  type ToolCall,
+  type ToolSpec,
 } from './nodes/index.js';
 
 /** The headless standard nodes, namespaced `std.<type>`. */

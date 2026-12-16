@@ -13,10 +13,12 @@ export type ToolCall = {
 const isToolCalls = (v: Json | undefined): v is ToolCall[] =>
   Array.isArray(v) &&
   v.every((c) => isObj(c) && typeof c.id === 'string' && typeof c.name === 'string' && isObj(c.args));
+/** One message of a chat: a system or user message, an assistant reply that may call tools, or a tool result. */
 export type ChatMessage =
   | { role: 'system' | 'user'; content: string }
   | { role: 'assistant'; content: string; toolCalls?: ToolCall[] }
   | { role: 'tool'; toolCallId: string; content: string };
+/** A tool a model may call: its name, a description, and the JSON Schema of its input. */
 export interface ToolSpec {
   name: string;
   description?: string;

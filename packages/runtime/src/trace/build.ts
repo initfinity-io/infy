@@ -6,7 +6,8 @@ import { nodeAt, type Plan } from '../plan/index.js';
 import { byteLength, preview } from './preview.js';
 import type { LogLine, TraceRecord, TraceStatus } from './types.js';
 
-interface LoggedEvent {
+/** A recorded run event as `buildTrace` reads it: its `type`, an optional time and activation, and the rest of its fields. */
+export interface LoggedEvent {
   type: string;
   at?: number;
   activation?: string;
