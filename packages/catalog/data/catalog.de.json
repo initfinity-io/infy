@@ -3944,6 +3944,10 @@
               "label": "Dividieren"
             },
             {
+              "value": "floordiv",
+              "label": "Ganzzahldivision"
+            },
+            {
               "value": "mod",
               "label": "Modulo"
             },
@@ -3958,6 +3962,34 @@
             {
               "value": "pow",
               "label": "Potenz"
+            },
+            {
+              "value": "neg",
+              "label": "Negieren"
+            },
+            {
+              "value": "abs",
+              "label": "Betrag"
+            },
+            {
+              "value": "sqrt",
+              "label": "Quadratwurzel"
+            },
+            {
+              "value": "floor",
+              "label": "Abrunden"
+            },
+            {
+              "value": "ceil",
+              "label": "Aufrunden"
+            },
+            {
+              "value": "round",
+              "label": "Runden"
+            },
+            {
+              "value": "log",
+              "label": "Natürlicher Logarithmus"
             }
           ]
         }

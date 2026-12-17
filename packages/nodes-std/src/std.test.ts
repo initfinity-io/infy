@@ -71,6 +71,36 @@ describe('nodes-std', () => {
     expect(r.state.outputs).toMatchObject({ 'm.out': 2, 'f.out': 3, 'g.out': 'Ada', 't.out': 'Hi Ada [1,2] !' });
   });
 
+  it('math covers floor division and the one-input operations', async () => {
+    const calc = async (op: string, a: number, b?: number) => {
+      const wires = [{ from: 'a.out', to: 'm.a' }, ...(b === undefined ? [] : [{ from: 'b.out', to: 'm.b' }])];
+      return (
+        await run(
+          flow(
+            [C('a', a), ...(b === undefined ? [] : [C('b', b)]), { id: 'm', type: 'std.math', config: { op } }],
+            wires,
+          ),
+        )
+      ).r;
+    };
+    const cases: Array<[string, number, number | undefined, number]> = [
+      ['floordiv', 7, 2, 3],
+      ['floordiv', -7, 2, -4],
+      ['neg', 5, undefined, -5],
+      ['abs', -3.5, undefined, 3.5],
+      ['sqrt', 16, undefined, 4],
+      ['floor', -1.5, undefined, -2],
+      ['ceil', 1.2, undefined, 2],
+      ['round', 2.6, undefined, 3],
+      ['log', Math.E, undefined, 1],
+      ['abs', -3, 99, 3],
+    ];
+    for (const [op, a, b, want] of cases) expect((await calc(op, a, b)).state.outputs['m.out'], op).toBe(want);
+    expect((await calc('floordiv', 1, 0)).error).toMatchObject({ message: 'Cannot divide by zero.' });
+    expect((await calc('sqrt', -1)).status).toBe('failed');
+    expect((await calc('log', 0)).status).toBe('failed');
+  });
+
   it('math divides by zero with a node error; json parse failure is parse-error', async () => {
     const z = await run(
       flow(
