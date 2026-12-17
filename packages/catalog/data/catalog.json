@@ -3944,6 +3944,10 @@
               "label": "Divide"
             },
             {
+              "value": "floordiv",
+              "label": "Floor divide"
+            },
+            {
               "value": "mod",
               "label": "Modulo"
             },
@@ -3958,6 +3962,34 @@
             {
               "value": "pow",
               "label": "Power"
+            },
+            {
+              "value": "neg",
+              "label": "Negate"
+            },
+            {
+              "value": "abs",
+              "label": "Absolute value"
+            },
+            {
+              "value": "sqrt",
+              "label": "Square root"
+            },
+            {
+              "value": "floor",
+              "label": "Round down"
+            },
+            {
+              "value": "ceil",
+              "label": "Round up"
+            },
+            {
+              "value": "round",
+              "label": "Round"
+            },
+            {
+              "value": "log",
+              "label": "Natural log"
             }
           ]
         }

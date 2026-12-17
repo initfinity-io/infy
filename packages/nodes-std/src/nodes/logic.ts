@@ -69,20 +69,55 @@ export const math = defineNode({
   version: 1,
   inputs: { a: port.number(), b: port.number({ optional: true }) },
   outputs: { out: port.number() },
-  config: { op: field.select(['add', 'sub', 'mul', 'div', 'mod', 'min', 'max', 'pow'], 'add') },
+  config: {
+    op: field.select(
+      [
+        'add',
+        'sub',
+        'mul',
+        'div',
+        'floordiv',
+        'mod',
+        'min',
+        'max',
+        'pow',
+        'neg',
+        'abs',
+        'sqrt',
+        'floor',
+        'ceil',
+        'round',
+        'log',
+      ],
+      'add',
+    ),
+  },
   run: ({ a, b }, ctx) => {
     const [x, y] = [Number(a), Number(b ?? 0)];
     const op = String(ctx.config.op ?? 'add');
-    if (op === 'div' && y === 0) throw new NodeError('division-by-zero', 'Cannot divide by zero.');
+    if ((op === 'div' || op === 'floordiv') && y === 0)
+      throw new NodeError('division-by-zero', 'Cannot divide by zero.');
+    if (op === 'sqrt' && x < 0)
+      throw new NodeError('domain-error', 'Cannot take the square root of a negative number.');
+    if (op === 'log' && x <= 0) throw new NodeError('domain-error', 'The natural log needs a number above zero.');
     const out = {
       add: x + y,
       sub: x - y,
       mul: x * y,
       div: x / y,
+      floordiv: Math.floor(x / y),
       mod: x % y,
       min: Math.min(x, y),
       max: Math.max(x, y),
       pow: x ** y,
+      // The one-input operations ignore `b`.
+      neg: -x,
+      abs: Math.abs(x),
+      sqrt: Math.sqrt(x),
+      floor: Math.floor(x),
+      ceil: Math.ceil(x),
+      round: Math.round(x),
+      log: Math.log(x),
     }[op];
     if (out === undefined) throw new NodeError('bad-op', `Unknown operation ${op}.`);
     return { out };
