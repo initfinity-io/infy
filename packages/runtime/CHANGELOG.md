@@ -1,5 +1,13 @@
 # @initfinity/runtime
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @initfinity/flow-schema@0.1.1
+  - @initfinity/node-api@0.1.1
+
 ## 0.1.1
 
 ### Patch Changes
