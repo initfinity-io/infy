@@ -1,5 +1,17 @@
 # @initfinity/cli
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [8fc5244]
+  - @initfinity/nodes-std@0.2.0
+  - @initfinity/catalog@0.2.0
+  - @initfinity/client@0.2.0
+  - @initfinity/host-node@0.2.0
+  - @initfinity/runtime@0.2.0
+  - @initfinity/toolchain@0.2.0
+
 ## 0.1.2
 
 ### Patch Changes
