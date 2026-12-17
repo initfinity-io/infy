@@ -1,5 +1,11 @@
 # @initfinity/host-node
 
+## 0.2.0
+
+### Patch Changes
+
+- @initfinity/runtime@0.2.0
+
 ## 0.1.2
 
 ### Patch Changes
