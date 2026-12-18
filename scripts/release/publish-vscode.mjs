@@ -53,18 +53,18 @@ export function publishCommands(file, version, env) {
 /** Both registries reject a second upload of the same version with a message that says so. */
 export const alreadyPublished = (output) => /already exists|is already published|version .* exists/i.test(output);
 
-export function publishAll(file, version, { env = process.env, dryRun = false, run } = {}) {
+export function publishAll(file, version, { env = process.env, dryRun = false, run, log = console.log } = {}) {
   const exec =
     run ?? ((args, extraEnv) => spawnSync('npx', args, { encoding: 'utf8', env: { ...process.env, ...extraEnv } }));
   const results = [];
   for (const c of publishCommands(file, version, env)) {
     if (!c.ready) {
-      console.log(`::warning::${c.missing}, so ${c.registry} was skipped`);
+      log(`::warning::${c.missing}, so ${c.registry} was skipped`);
       results.push({ registry: c.registry, outcome: 'skipped: no token' });
       continue;
     }
     if (dryRun) {
-      console.log(`would publish ${path.basename(file)} to ${c.registry}`);
+      log(`would publish ${path.basename(file)} to ${c.registry}`);
       results.push({ registry: c.registry, outcome: 'dry run' });
       continue;
     }
