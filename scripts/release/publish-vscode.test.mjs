@@ -4,6 +4,8 @@ import assert from 'node:assert';
 import { test } from 'node:test';
 import { alreadyPublished, canUseOidc, isPreRelease, publishAll, publishCommands } from './publish-vscode.mjs';
 
+const quiet = () => {};
+
 test('an odd minor version is a pre-release, an even one is a release', () => {
   assert.strictEqual(isPreRelease('0.1.0'), true);
   assert.strictEqual(isPreRelease('0.2.3'), false);
@@ -45,7 +47,7 @@ test('a Marketplace token wins over trusted publishing', () => {
 test('with an OIDC token and no PATs, the Marketplace publishes and Open VSX is skipped', () => {
   const calls = [];
   const run = (args) => (calls.push(args), { status: 0, stdout: '', stderr: '' });
-  const out = publishAll('/tmp/a.vsix', '0.1.0', { env: OIDC_ENV, run });
+  const out = publishAll('/tmp/a.vsix', '0.1.0', { env: OIDC_ENV, run, log: quiet });
   assert.deepStrictEqual(
     out.map((r) => r.outcome),
     ['published', 'skipped: no token'],
@@ -57,7 +59,7 @@ test('with an OIDC token and no PATs, the Marketplace publishes and Open VSX is 
 test('a registry without a token is skipped and the other one still publishes', () => {
   const calls = [];
   const run = (args) => (calls.push(args), { status: 0, stdout: '', stderr: '' });
-  const out = publishAll('/tmp/a.vsix', '0.1.0', { env: { OVSX_PAT: 'x' }, run });
+  const out = publishAll('/tmp/a.vsix', '0.1.0', { env: { OVSX_PAT: 'x' }, run, log: quiet });
   assert.deepStrictEqual(
     out.map((r) => r.outcome),
     ['skipped: no token', 'published'],
@@ -76,6 +78,11 @@ test('a version that is already published is skipped; any other failure stops th
 
 test('a dry run publishes nothing', () => {
   const run = () => assert.fail('must not run');
-  const out = publishAll('/tmp/a.vsix', '0.1.0', { env: { VSCE_PAT: 'a', OVSX_PAT: 'b' }, dryRun: true, run });
+  const out = publishAll('/tmp/a.vsix', '0.1.0', {
+    env: { VSCE_PAT: 'a', OVSX_PAT: 'b' },
+    dryRun: true,
+    run,
+    log: quiet,
+  });
   assert.ok(out.every((r) => r.outcome === 'dry run'));
 });
