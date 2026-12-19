@@ -63,6 +63,7 @@ import {
   llmNeeds,
   log,
   logic,
+  map,
   math,
   mathExpr,
   mcpCall,
@@ -201,6 +202,7 @@ export const stdNodes: NodeDefinition[] = [
   objectEdit,
   stop,
   arrayMerge,
+  map,
 ] as NodeDefinition[];
 
 const typeId = (d: NodeDefinition): string => `std.${d.type}`;
@@ -226,6 +228,7 @@ export function stdRegistry(): Registry {
     const { run: _run, ...manifest } = { ...d, type: typeId(d) };
     const sandboxed = d === (codeNode as NodeDefinition);
     const isSubflow = d === (subflow as NodeDefinition);
+    const isMap = d === (map as NodeDefinition);
     // Migrations are functions, which a hash cannot cover; the version they upgrade to stands in for them.
     const { migrate: _migrate, ...hashable } = manifest;
     byType.set(typeId(d), {
@@ -234,6 +237,7 @@ export function stdRegistry(): Registry {
       executor: sandboxed ? 'quickjs' : 'inline',
       ...(sandboxed ? { ports: codePorts as never } : {}),
       ...(isSubflow ? { subflow: true, ports: subflowPorts as never } : {}),
+      ...(isMap ? { subflow: true, map: true } : {}),
       ...(d === (switchNode as NodeDefinition) ? { ports: switchPorts as never } : {}),
       ...(d === (llm as NodeDefinition)
         ? { check: llmCheck as never, needsFor: llmNeeds as never, effects: ['http', 'llm'] }

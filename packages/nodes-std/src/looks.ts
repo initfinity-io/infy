@@ -83,6 +83,7 @@ export const stdLooks: { [type: string]: NodeLook } = {
   'std.rss': { icon: '📰', backgroundColor: '#1e293b', borderColor: '#38bdf8' },
   'std.state.get': { icon: '📬', backgroundColor: '#1e293b', borderColor: '#64748b' },
   'std.state.set': { icon: '📮', backgroundColor: '#1e293b', borderColor: '#64748b' },
+  'std.map': { icon: '🗺️', backgroundColor: '#1e1b2e', borderColor: '#8b5cf6' },
   'std.subflow': { icon: '🪆', backgroundColor: '#1e1b2e', borderColor: '#8b5cf6' },
   'std.text.template': { icon: '🖋️', backgroundColor: '#1e293b', borderColor: '#64748b' },
   'std.text.transform': { icon: '🔤', backgroundColor: '#1a1a1a', borderColor: '#71717a' },

@@ -10,7 +10,7 @@
       {
         "name": "Act",
         "kind": "interface",
-        "signature": "export interface Act { id: string; node: string; wave: number; iteration: number[]; status: ActStatus; attempt?: number; onTimeout?: { [port: string]: Json | undefined; }; hasTimeout?: boolean; out?: { [port: string]: Json; }; error?: ErrorInfo; inTaint?: Taint; taint?: Taint; taintGate?: boolean; cleared?: boolean; child?: { state: RunState; prefix: string; inputs: { [port: string]: Json | undefined; }; result?: { [port: string]: Json | undefined; }; awaiting?: string[]; }; }"
+        "signature": "export interface Act { id: string; node: string; wave: number; iteration: number[]; status: ActStatus; attempt?: number; onTimeout?: { [port: string]: Json | undefined; }; hasTimeout?: boolean; out?: { [port: string]: Json; }; error?: ErrorInfo; inTaint?: Taint; taint?: Taint; taintGate?: boolean; cleared?: boolean; child?: ChildRun; map?: MapRun; }"
       },
       {
         "name": "ActStatus",
@@ -75,7 +75,12 @@
       {
         "name": "Child",
         "kind": "interface",
-        "signature": "export interface Child { plan: Plan; inputs: string[]; outputs: string[]; }"
+        "signature": "export interface Child { map?: boolean; plan: Plan; inputs: string[]; outputs: string[]; }"
+      },
+      {
+        "name": "ChildRun",
+        "kind": "interface",
+        "signature": "export interface ChildRun { state: RunState; prefix: string; inputs: { [port: string]: Json | undefined; }; result?: { [port: string]: Json | undefined; }; awaiting?: string[]; index?: number; }"
       },
       {
         "name": "Clock",
@@ -243,6 +248,11 @@
         "signature": "export interface LoopBody { edge: number; source: string; target: string; body: string[]; }"
       },
       {
+        "name": "MapRun",
+        "kind": "interface",
+        "signature": "export interface MapRun { items: Json[]; next: number; concurrency: number; onError: 'fail' | 'continue'; runs: { [index: string]: ChildRun; }; results: Json[]; errors: Json[]; failing?: { index: number; node: string; slug: string; message: string; }; }"
+      },
+      {
         "name": "Mock",
         "kind": "interface",
         "signature": "export interface Mock { node: string; output: { [port: string]: Json | undefined; }; }"
@@ -310,7 +320,7 @@
       {
         "name": "ResolvedType",
         "kind": "interface",
-        "signature": "export interface ResolvedType { manifest: NodeManifest; hash: string; executor: string; pack?: { name: string; version: string; }; subflow?: boolean; effects?: string[]; ports?(config: { [key: string]: JsonValue; }): { inputs?: PortMap; outputs?: PortMap; }; check?(config: { [key: string]: JsonValue; }): { path: string; message: string; }[]; needsFor?(config: { [key: string]: JsonValue; }): { needs: string[]; hosts?: string[]; }; }"
+        "signature": "export interface ResolvedType { manifest: NodeManifest; hash: string; executor: string; pack?: { name: string; version: string; }; subflow?: boolean; map?: boolean; effects?: string[]; ports?(config: { [key: string]: JsonValue; }): { inputs?: PortMap; outputs?: PortMap; }; check?(config: { [key: string]: JsonValue; }): { path: string; message: string; }[]; needsFor?(config: { [key: string]: JsonValue; }): { needs: string[]; hosts?: string[]; }; }"
       },
       {
         "name": "ResumeInput",

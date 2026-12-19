@@ -6,9 +6,11 @@ export { fold, inputsOf, type ResumeInput, type ResumeResult, reinvoke, resume }
 export {
   type Act,
   type ActStatus,
+  type ChildRun,
   type Delivery,
   type Failure,
   initState,
+  type MapRun,
   type RunState,
   type Taint,
 } from './state.js';

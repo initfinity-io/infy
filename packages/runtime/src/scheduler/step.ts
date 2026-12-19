@@ -7,7 +7,7 @@ import { cacheKey, isRetryable, NEVER_RETRIED_TYPES, retryDelay } from '../plan/
 import { readiness } from './ready.js';
 import { activeWaves, admitEmit, type Ctx, compare, errorOf, markPending, open, settle } from './settle.js';
 import type { Act, RunState, Taint } from './state.js';
-import { pump, route, startChild } from './subflow.js';
+import { cancelChildren, childRuns, route, startChild, startMap } from './subflow.js';
 import { topologyOf } from './topology.js';
 
 /** What one reducer step returns: the new state, the commands for the driver, and the events the reducer authored. */
@@ -95,8 +95,8 @@ function apply(cx: Ctx, ev: RunEvent, commands: Command[]): void {
       state.cancelReason = ev.reason ?? 'user';
       state.emitQueue = {};
       for (const act of Object.values(state.acts)) {
-        if (act.child && (act.status === 'running' || act.status === 'suspended'))
-          pump(cx, act, { type: 'CancelRequested', reason: state.cancelReason }, commands);
+        if ((act.child || act.map) && (act.status === 'running' || act.status === 'suspended'))
+          cancelChildren(cx, act, state.cancelReason, commands);
         else if (act.status === 'running') commands.push({ type: 'Cancel', activation: act.id });
         else if (act.status === 'sleeping' || act.status === 'suspended') {
           act.status = 'canceled';
@@ -251,7 +251,8 @@ function advance(cx: Ctx, commands: Command[]): void {
         // A cacheable node starts only once the driver reports a miss.
         if (!plan.cache) cx.events.push({ type: 'NodeStarted', activation: act.id, attempt: 1 });
         if (plan.child) {
-          startChild(cx, act, r.inputs, commands);
+          if (plan.child.map) startMap(cx, act, r.inputs, commands);
+          else startChild(cx, act, r.inputs, commands);
           changed = true;
           continue;
         }
@@ -274,7 +275,10 @@ function advance(cx: Ctx, commands: Command[]): void {
   if (state.running > 0 || queued || Object.values(state.acts).some((a) => a.status === 'sleeping')) return;
   const awaiting = Object.values(state.acts)
     .filter((a) => a.status === 'suspended')
-    .flatMap((a) => a.child?.awaiting ?? [a.id])
+    .flatMap((a) => {
+      const runs = childRuns(a);
+      return runs.length > 0 ? runs.flatMap((c) => c.awaiting ?? []) : [a.id];
+    })
     .sort();
   if (awaiting.length > 0) {
     state.status = 'suspended';

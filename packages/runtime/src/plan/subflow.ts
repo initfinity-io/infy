@@ -30,6 +30,8 @@ export const OUTPUT_NODE = '__output';
 
 /** The compiled callee of a subflow node: its plan, and the names of its inputs and outputs. */
 export interface Child {
+  /** The node maps the callee over a list: one child run per item. */
+  map?: boolean;
   plan: Plan;
   inputs: string[];
   outputs: string[];
@@ -143,6 +145,19 @@ export function compileChildren(
       names.filter((n) => !calleeEdges.some((e) => parsePortRef(e[pick]) && e[pick] === `${prefix}.${n}`));
     const unfed = wired(Object.keys(callee.inputs ?? {}), 'from', '$input');
     const unproduced = wired(Object.keys(callee.outputs ?? {}), 'to', '$output');
+    if (resolved.get(node.id)?.type.map) {
+      const ins = Object.keys(callee.inputs ?? {}),
+        outs = Object.keys(callee.outputs ?? {});
+      if (ins.some((n) => n !== 'item' && n !== 'index') || outs.length !== 1 || outs[0] !== 'result')
+        diagnostics.push({
+          ...base,
+          code: 'IF1308',
+          slug: 'subflow-wiring',
+          path: `/nodes/${i}/config/flow`,
+          message: `The callee of a map takes "item" and "index" as inputs and returns one output named "result".`,
+          found: [...ins, ...outs].join(','),
+        });
+    }
     for (const n of unfed)
       diagnostics.push({
         ...base,
@@ -185,6 +200,7 @@ export function compileChildren(
           expected: MAX_SUBFLOW_NODES,
         });
       children.set(node.id, {
+        ...(resolved.get(node.id)?.type.map ? { map: true } : {}),
         plan: r.plan,
         inputs: Object.keys(callee.inputs ?? {}),
         outputs: Object.keys(callee.outputs ?? {}),

@@ -148,7 +148,7 @@ export const IF_HELP: IfHelp[] = [
     codes: 'IF2001 to IF2004',
     first: 'IF2001',
     last: 'IF2004',
-    meaning: 'node-error, non-serializable-output, approval-timeout, subflow-failed',
+    meaning: 'node-error, non-serializable-output, approval-timeout, subflow-failed, map-failed',
     cause:
       'A node threw, or returned a value that cannot be stored (a function, a cycle). The run records the failure on that activation.',
     fix: 'Open the trace (`infy run`, or the page from `infy dev`) to see the node and its message, then fix the node or its inputs.',

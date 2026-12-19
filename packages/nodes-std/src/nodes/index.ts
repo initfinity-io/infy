@@ -53,6 +53,7 @@ export {
 export { type ChatReply, type ChatRequest, chatRequestBody, readChatReply } from './llm-openai.js';
 export { constant, first, ifNode, math, merge } from './logic.js';
 export { currencyRates, dnsLookup, FIXED_HOSTS } from './lookup.js';
+export { map } from './map.js';
 export { type McpCallResult, type McpCapability, mcpCall } from './mcp.js';
 export { CONDITION_OPS, holds } from './ops.js';
 export { type RemoteCapability, remoteCall } from './remote.js';
