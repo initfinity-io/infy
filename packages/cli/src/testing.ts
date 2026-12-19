@@ -472,6 +472,12 @@ export function fakeApi(options: FakeApiOptions = {}): FakeApi {
           plan: 'pro',
           resetAt: '2026-12-01T00:00:00.000Z',
           outbound: { used: null, limit: 5000 },
+          aiAllowance: {
+            monthly: { percent: 12.4, resetAt: '2026-12-01T00:00:00.000Z' },
+            weekly: { percent: 80, resetAt: '2026-11-23T00:00:00.000Z' },
+            binding: 'week',
+            notice: 'notice75',
+          },
         })
       );
     }

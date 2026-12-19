@@ -399,7 +399,7 @@ export interface paths {
         put?: never;
         /**
          * Chat completion on your account's AI allowance
-         * @description OpenAI-compatible: send `messages` (and optionally `model`, `tools`, `temperature`, `max_tokens`) and read `choices`. The same service the editor uses, so the same guard, plan limits, fair-use cap and moderation apply, and the usage is billed to the token's account. `model` is a preference; the service picks a route. Refusals use the service's own error body, `{ error, code }`, with the HTTP status (429 `quota_exceeded` or `fair_use_reached`, 503 `ai_disabled`, 403 `ai_blocked`).
+         * @description OpenAI-compatible: send `messages` (and optionally `model`, `tools`, `temperature`, `max_tokens`) and read `choices`. The same service the editor uses, so the same guard, plan limits, fair-use cap and moderation apply, and the usage is billed to the token's account. `model` is a preference; the service picks a route. Refusals use the service's own error body, `{ error, code }`, with the HTTP status (429 `quota_exceeded` or `fair_use_reached`, 503 `ai_disabled`, 403 `ai_blocked`). A `fair_use_reached` refusal also carries `window` (`month` or `week`) and `resetAt`, the time the allowance reopens; a token cannot continue on the free model.
          */
         post: operations["chatCompletions"];
         delete?: never;
@@ -799,6 +799,28 @@ export interface components {
         /** @enum {string} */
         Scope: "account:read" | "ai:use" | "flows:read" | "flows:write" | "flows:deploy" | "flows:run" | "flows:publish" | "plugins:publish" | "executions:read" | "credentials:manage" | "credentials:use" | "backups:manage";
         Usage: {
+            /** @description Percent of the AI allowance used this month and this week. Null on the Free plan, which has no allowance. Never dollars. */
+            aiAllowance?: {
+                /**
+                 * @description The bar that is closer to its limit
+                 * @enum {string}
+                 */
+                binding: "month" | "week";
+                monthly: {
+                    /** @description Share of the monthly AI allowance used, in percent */
+                    percent: number;
+                    /** Format: date-time */
+                    resetAt: string;
+                };
+                /** @enum {string} */
+                notice: "none" | "notice75" | "notice90" | "reached";
+                weekly: {
+                    /** @description Share of the weekly pace limit used, in percent */
+                    percent: number;
+                    /** Format: date-time */
+                    resetAt: string;
+                };
+            } | null;
             limit: number;
             outbound: {
                 limit: number;

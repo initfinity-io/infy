@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveApiUrl } from './api.js';
-import { flowsRuns, slugify } from './commands/flows.js';
+import { flowsRuns, slugify, usage } from './commands/flows.js';
 import { orgsList } from './commands/orgs.js';
 import { createCredentialStore, credentialsFile, type RunResult, type RunTool } from './credentials.js';
 import { memoryFs } from './fs.js';
@@ -1130,7 +1130,43 @@ describe('flows enable, disable, run, runs and usage', () => {
         runs: { used: 7, limit: 100 },
         outbound: { used: null, limit: 5000 },
         resetAt: '2026-12-01T00:00:00.000Z',
+        aiAllowance: { monthly: { percent: 12.4 }, weekly: { percent: 80 }, binding: 'week', notice: 'notice75' },
       });
+    });
+
+    it('shows the AI allowance as percents, and tells a used-up allowance when it reopens', () => {
+      const text = usage.render?.(
+        {
+          apiUrl: 'https://x',
+          plan: 'pro',
+          runs: { used: 1, limit: 10 },
+          outbound: { used: 0, limit: 5 },
+          resetAt: '2026-12-01T00:00:00.000Z',
+          aiAllowance: {
+            monthly: { percent: 40.2, resetAt: '2026-12-01T00:00:00.000Z' },
+            weekly: { percent: 100.4, resetAt: '2026-11-23T00:00:00.000Z' },
+            binding: 'week',
+            notice: 'reached',
+          },
+        } as never,
+        {} as never,
+      );
+      expect(text).toContain('AI month:  40% used, resets 2026-12-01');
+      expect(text).toContain('AI week:   100% used, resets 2026-11-23');
+      expect(text).toContain('reopens 2026-11-23 (UTC)');
+      expect(
+        usage.render?.(
+          {
+            apiUrl: 'https://x',
+            plan: 'free',
+            runs: { used: 1, limit: 10 },
+            outbound: { used: 0, limit: 5 },
+            resetAt: '2026-12-01T00:00:00.000Z',
+            aiAllowance: null,
+          } as never,
+          {} as never,
+        ),
+      ).not.toContain('AI ');
     });
 
     it('lists organizations and needs account:read', async () => {
