@@ -20,6 +20,7 @@ export {
 } from './compute.js';
 export { aesDecrypt, aesEncrypt, hmacSign, hmacVerify } from './crypto.js';
 export { json, readPath, stateGet, stateSet, template } from './data.js';
+export { datasetCompare } from './dataset.js';
 export { objectEdit } from './edit.js';
 export { counter, dateFormat, log, random, variable } from './effects.js';
 export { mathExpr } from './expr.js';
@@ -56,8 +57,10 @@ export { currencyRates, dnsLookup, FIXED_HOSTS } from './lookup.js';
 export { map } from './map.js';
 export { type McpCallResult, type McpCapability, mcpCall } from './mcp.js';
 export { CONDITION_OPS, holds } from './ops.js';
+export { totpGenerate, totpVerify } from './otp.js';
 export { type RemoteCapability, remoteCall } from './remote.js';
 export { parseSwitchRules, type SwitchRule, stop, switchNode, switchPorts } from './route.js';
 export { cryptoHash, cryptoUuid, delay, interval, timeElapsed, timeNow, zoneParts } from './util.js';
 export { linkPreview, parseFeed, parsePreview, rss, webUrl } from './web.js';
+export { xmlBuild, xmlParse } from './xml.js';
 export { timeSun, timeZone } from './zone.js';

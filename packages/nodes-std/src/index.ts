@@ -23,6 +23,7 @@ import {
   cryptoUuid,
   csvParse,
   currencyRates,
+  datasetCompare,
   dateFormat,
   delay,
   dfCast,
@@ -89,9 +90,13 @@ import {
   timeNow,
   timeSun,
   timeZone,
+  totpGenerate,
+  totpVerify,
   urlParse,
   validate,
   variable,
+  xmlBuild,
+  xmlParse,
 } from './nodes/index.js';
 
 /**
@@ -202,7 +207,12 @@ export const stdNodes: NodeDefinition[] = [
   objectEdit,
   stop,
   arrayMerge,
+  datasetCompare,
   map,
+  totpGenerate,
+  totpVerify,
+  xmlBuild,
+  xmlParse,
 ] as NodeDefinition[];
 
 const typeId = (d: NodeDefinition): string => `std.${d.type}`;

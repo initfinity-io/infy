@@ -11,7 +11,7 @@ const utf8 = (s: string): Bytes => new TextEncoder().encode(s) as Bytes;
 const HASHES = ['SHA-256', 'SHA-384', 'SHA-512'] as const;
 
 /** The key a node signs or encrypts with: the credential in config (read once, never returned or logged), else a wired `key` string. */
-async function keyText(
+export async function keyText(
   ctx: { config: { [k: string]: unknown }; reveal?: (c: Credential) => Promise<string> },
   wired: unknown,
 ): Promise<string> {
