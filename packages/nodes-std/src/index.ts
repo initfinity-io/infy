@@ -66,6 +66,7 @@ import {
   mathExpr,
   mcpCall,
   merge,
+  objectEdit,
   objectEntries,
   objectMerge,
   objectWrap,
@@ -76,7 +77,10 @@ import {
   rss,
   stateGet,
   stateSet,
+  stop,
   subflow,
+  switchNode,
+  switchPorts,
   template,
   textTransform,
   timeElapsed,
@@ -192,6 +196,9 @@ export const stdNodes: NodeDefinition[] = [
   dfToCsv,
   dfUnique,
   dfUnpivot,
+  switchNode,
+  objectEdit,
+  stop,
 ] as NodeDefinition[];
 
 const typeId = (d: NodeDefinition): string => `std.${d.type}`;
@@ -223,6 +230,7 @@ export function stdRegistry(): Registry {
       executor: sandboxed ? 'quickjs' : 'inline',
       ...(sandboxed ? { ports: codePorts as never } : {}),
       ...(isSubflow ? { subflow: true, ports: subflowPorts as never } : {}),
+      ...(d === (switchNode as NodeDefinition) ? { ports: switchPorts as never } : {}),
       ...(d === (llm as NodeDefinition)
         ? { check: llmCheck as never, needsFor: llmNeeds as never, effects: ['http', 'llm'] }
         : {}),
