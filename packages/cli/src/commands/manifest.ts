@@ -59,7 +59,7 @@ export const COMMAND_MANIFEST: readonly ManifestEntry[] = [
   { path: ['flows', 'schedules'], summary: 'List the schedules your live flows run on' },
   { path: ['org', 'use'], summary: 'Sign in again for an organization' },
   { path: ['orgs', 'list'], summary: 'List the organizations you belong to' },
-  { path: ['usage'], summary: "Show this month's hosted-flow usage" },
+  { path: ['usage'], summary: "Show this month's hosted-flow and AI usage" },
   { path: ['flows', 'unlink'], summary: 'Forget which cloud flow a file belongs to' },
   { path: ['catalog', 'update'], summary: 'Download the current node catalog into the local cache' },
   { path: ['format'], summary: 'Rewrite FDL files in canonical form' },
