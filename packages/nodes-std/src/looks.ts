@@ -68,6 +68,7 @@ export const stdLooks: { [type: string]: NodeLook } = {
   'std.math': { icon: '🧮', backgroundColor: '#1e1b4b', borderColor: '#818cf8' },
   'std.math.expr': { icon: '➗', backgroundColor: '#1e1b4b', borderColor: '#818cf8' },
   'std.mcp.call': { icon: '🛠️', backgroundColor: '#1e293b', borderColor: '#64748b' },
+  'std.array.merge': { icon: '🧩', backgroundColor: '#1a1a1a', borderColor: '#71717a' },
   'std.object.edit': { icon: '✏️', backgroundColor: '#1a1a1a', borderColor: '#71717a' },
   'std.stop': { icon: '🛑', backgroundColor: '#2e1616', borderColor: '#ef4444' },
   'std.switch': { icon: '🧭', backgroundColor: '#2e1616', borderColor: '#ef4444' },

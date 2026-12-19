@@ -10,6 +10,7 @@ import {
   arrayFilter,
   arrayItem,
   arrayJoin,
+  arrayMerge,
   ask,
   CODE_SOURCE,
   choose,
@@ -199,6 +200,7 @@ export const stdNodes: NodeDefinition[] = [
   switchNode,
   objectEdit,
   stop,
+  arrayMerge,
 ] as NodeDefinition[];
 
 const typeId = (d: NodeDefinition): string => `std.${d.type}`;
@@ -224,9 +226,11 @@ export function stdRegistry(): Registry {
     const { run: _run, ...manifest } = { ...d, type: typeId(d) };
     const sandboxed = d === (codeNode as NodeDefinition);
     const isSubflow = d === (subflow as NodeDefinition);
+    // Migrations are functions, which a hash cannot cover; the version they upgrade to stands in for them.
+    const { migrate: _migrate, ...hashable } = manifest;
     byType.set(typeId(d), {
       manifest,
-      hash: hashJson((sandboxed ? { manifest, code: CODE_SOURCE } : manifest) as never),
+      hash: hashJson((sandboxed ? { manifest: hashable, code: CODE_SOURCE } : hashable) as never),
       executor: sandboxed ? 'quickjs' : 'inline',
       ...(sandboxed ? { ports: codePorts as never } : {}),
       ...(isSubflow ? { subflow: true, ports: subflowPorts as never } : {}),

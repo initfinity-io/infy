@@ -37,6 +37,7 @@ export {
 } from './frames.js';
 export { dfPivot, dfRename, dfSelect, dfSlice, dfSort, dfToCsv, dfUnique, dfUnpivot } from './frames-more.js';
 export { approve, ask, choose, http } from './io.js';
+export { arrayMerge } from './join.js';
 export {
   type ChatMessage,
   chatMessages,
