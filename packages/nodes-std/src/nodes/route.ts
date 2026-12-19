@@ -82,9 +82,11 @@ export const stop = defineNode({
     message: field.string({ default: 'Stopped by a Stop node.' }),
     code: field.string({ default: 'stopped' }),
   },
-  // `in` only orders the node after its source: the runtime carries a failure's code and message, not a payload.
-  run: (_inputs, ctx) => {
+  // What arrives on `in` rides along as the failure's `data`, so an error handler can see the item that was refused.
+  run: ({ in: input }, ctx) => {
     const code = String(ctx.config.code ?? 'stopped');
-    throw new NodeError(/^[a-z][a-z0-9-]{0,63}$/.test(code) ? code : 'stopped', String(ctx.config.message ?? ''));
+    throw new NodeError(/^[a-z][a-z0-9-]{0,63}$/.test(code) ? code : 'stopped', String(ctx.config.message ?? ''), {
+      ...(input === undefined ? {} : { data: input as Json }),
+    });
   },
 });

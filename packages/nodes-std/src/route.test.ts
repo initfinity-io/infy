@@ -137,7 +137,9 @@ describe('std.stop', () => {
   it('sends the failure down an error edge', async () => {
     const r = await run(stopFlow([{ from: 'st.error', to: 'h.items', kind: 'error' }]));
     expect(r.status).toBe('succeeded');
-    expect(r.state.outputs['h.out']).toEqual([{ code: 'bad-order', message: 'Order 7 is invalid', nodeId: 'st' }]);
+    expect(r.state.outputs['h.out']).toEqual([
+      { code: 'bad-order', message: 'Order 7 is invalid', data: { id: 7 }, nodeId: 'st' },
+    ]);
   });
 });
 
