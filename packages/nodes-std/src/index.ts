@@ -44,6 +44,8 @@ import {
   dfUnique,
   dfUnpivot,
   dnsLookup,
+  fileConvert,
+  fileExtract,
   first,
   fsNode,
   gate,
@@ -213,6 +215,8 @@ export const stdNodes: NodeDefinition[] = [
   totpVerify,
   xmlBuild,
   xmlParse,
+  fileConvert,
+  fileExtract,
 ] as NodeDefinition[];
 
 const typeId = (d: NodeDefinition): string => `std.${d.type}`;

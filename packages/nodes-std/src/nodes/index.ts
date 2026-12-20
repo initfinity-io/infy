@@ -25,6 +25,7 @@ export { objectEdit } from './edit.js';
 export { counter, dateFormat, log, random, variable } from './effects.js';
 export { mathExpr } from './expr.js';
 export { arrayItem, fsNode, gate, jwtDecode, jwtSign, jwtVerify, kv, subflow, validate } from './extra.js';
+export { fileConvert, fileExtract } from './file.js';
 export {
   dfCast,
   dfConcat,

@@ -88,6 +88,8 @@ export const stdLooks: { [type: string]: NodeLook } = {
   'std.totp.verify': { icon: '🔐', backgroundColor: '#1a1a2e', borderColor: '#34d399' },
   'std.xml.parse': { icon: '🗂️', backgroundColor: '#1a1a1a', borderColor: '#71717a' },
   'std.xml.build': { icon: '🏗️', backgroundColor: '#1a1a1a', borderColor: '#71717a' },
+  'std.file.convert': { icon: '📤', backgroundColor: '#1a1a1a', borderColor: '#71717a' },
+  'std.file.extract': { icon: '📥', backgroundColor: '#1a1a1a', borderColor: '#71717a' },
   'std.map': { icon: '🗺️', backgroundColor: '#1e1b2e', borderColor: '#8b5cf6' },
   'std.subflow': { icon: '🪆', backgroundColor: '#1e1b2e', borderColor: '#8b5cf6' },
   'std.text.template': { icon: '🖋️', backgroundColor: '#1e293b', borderColor: '#64748b' },
