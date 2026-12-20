@@ -223,6 +223,7 @@ export function fakeApi(options: FakeApiOptions = {}): FakeApi {
   const statuses = options.runStatuses ?? ['running', 'completed'];
   const remote = { name: 'Cloud flow', enabled: false, definition, etag: '"abc123"' };
   const published = new Set<string>(['daily-digest']);
+  let webhook: { prefix: string; createdAt: string } | null = null;
   let acceptedPluginTerms = false;
   const secretsReceived: string[] = [];
   const stored = new Map<string, { name: string | null; provider: string | null }>([
@@ -508,6 +509,26 @@ export function fakeApi(options: FakeApiOptions = {}): FakeApi {
         etag: remote.etag,
         updatedAt: '2026-01-04T00:00:00.000Z',
       });
+    }
+    if (req.path === `/api/cli/v1/flows/${FAKE_FLOW_ID}/webhook-token`) {
+      if (req.method === 'GET') {
+        const denied = need('flows:read', req);
+        if (denied) return denied;
+        return json(webhook ? { exists: true, ...webhook, lastUsedAt: null } : { exists: false });
+      }
+      if (req.method === 'POST') {
+        const denied = need('flows:deploy', req);
+        if (denied) return denied;
+        webhook = { prefix: 'whk_FAKE', createdAt: '2026-01-05T00:00:00.000Z' };
+        return json({ prefix: webhook.prefix, url: `https://infy.run/h/whk_${'F'.repeat(43)}` }, 201);
+      }
+      if (req.method === 'DELETE') {
+        const denied = need('flows:deploy', req);
+        if (denied) return denied;
+        const revoked = webhook !== null;
+        webhook = null;
+        return json({ revoked });
+      }
     }
     if (req.path === `/api/cli/v1/flows/${FAKE_FLOW_ID}/publish` && req.method === 'POST') {
       const denied = need('flows:publish', req);

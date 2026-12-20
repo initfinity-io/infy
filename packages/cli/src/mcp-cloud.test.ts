@@ -72,6 +72,7 @@ describe('mcp cloud tools: which tools are offered', () => {
         'flows_schedules',
         'flows_unlink',
         'flows_versions',
+        'flows_webhook-token_status',
         'orgs_list',
         'usage',
         'whoami',
@@ -90,6 +91,7 @@ describe('mcp cloud tools: which tools are offered', () => {
         'flows_runs',
         'flows_schedules',
         'flows_versions',
+        'flows_webhook-token_status',
         'orgs_list',
         'usage',
         'whoami',
@@ -98,7 +100,7 @@ describe('mcp cloud tools: which tools are offered', () => {
     const write = names((await session({ tools: 'cloud-write', requests: [list] })).out[0]);
     expect(write).toEqual(['flows_link', 'flows_push', 'flows_restore', 'flows_unlink']);
     const run = names((await session({ tools: 'cloud-run', requests: [list] })).out[0]);
-    expect(run).toEqual(['flows_disable', 'flows_enable', 'flows_run']);
+    expect(run).toEqual(['flows_disable', 'flows_enable', 'flows_run', 'flows_webhook-token_revoke']);
   });
 
   it('never offers login, logout or a tool outside the profile', async () => {
@@ -188,7 +190,25 @@ describe('mcp cloud tools: calls', () => {
         })
       ).out[0],
     );
-    expect(withScope).toEqual(['flows_disable', 'flows_enable', 'flows_publish', 'flows_run', 'flows_unpublish']);
+    expect(withScope).toEqual([
+      'flows_disable',
+      'flows_enable',
+      'flows_publish',
+      'flows_run',
+      'flows_unpublish',
+      'flows_webhook-token_revoke',
+    ]);
+  });
+
+  it('never offers the tool that prints a webhook address, so the secret stays out of an agent transcript', async () => {
+    const s = await session({
+      tools: 'read,authoring,all,cloud-read,cloud-write,cloud-run,cloud-publish',
+      api: { scopes: [...ALL_SCOPES, 'flows:publish'] },
+      requests: [list],
+    });
+    const offered = names(s.out[0]);
+    expect(offered).toContain('flows_webhook-token_status');
+    expect(offered).not.toContain('flows_webhook-token_new');
   });
 
   it('never offers a credentials tool under any profile, so a secret cannot pass through an agent', async () => {

@@ -10,3 +10,4 @@ export { flowsPull, slugify } from './flows/pull.js';
 export { flowsDiff, flowsPush } from './flows/push.js';
 export { flowsRun } from './flows/run.js';
 export { usage } from './flows/usage.js';
+export { flowsWebhookTokenNew, flowsWebhookTokenRevoke, flowsWebhookTokenStatus } from './flows/webhook.js';
