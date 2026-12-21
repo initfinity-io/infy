@@ -1,5 +1,11 @@
 # @initfinity/nodes-std
 
+## 0.4.0
+
+### Patch Changes
+
+- @initfinity/runtime@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes
