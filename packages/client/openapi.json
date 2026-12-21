@@ -1024,6 +1024,182 @@
         }
       }
     },
+    "/api/cli/v1/flows/{id}/webhook-token": {
+      "get": {
+        "operationId": "getFlowWebhookToken",
+        "summary": "Say whether a flow has a webhook token",
+        "description": "Never returns the token or its address; those are shown once, when the token is created. `prefix` is the first characters, for telling tokens apart.",
+        "tags": ["flows"],
+        "security": [
+          {
+            "bearer": ["flows:read"]
+          }
+        ],
+        "x-required-scope": "flows:read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/FlowId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The token status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exists": {
+                      "type": "boolean"
+                    },
+                    "prefix": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "lastUsedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["exists"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "issueFlowWebhookToken",
+        "summary": "Create or replace the webhook token",
+        "description": "Returns the flow's infy.run address once; only a hash is kept, so it cannot be shown again. A live token is replaced, and the old address stops working at once.",
+        "tags": ["flows"],
+        "security": [
+          {
+            "bearer": ["flows:deploy"]
+          }
+        ],
+        "x-required-scope": "flows:deploy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/FlowId"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The new address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prefix": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["prefix", "url"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "revokeFlowWebhookToken",
+        "summary": "Revoke the webhook token",
+        "description": "The address stops working at once. `revoked` is false when there was no live token.",
+        "tags": ["flows"],
+        "security": [
+          {
+            "bearer": ["flows:deploy"]
+          }
+        ],
+        "x-required-scope": "flows:deploy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/FlowId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revoked": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["revoked"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/api/cli/v1/flows/{id}/publish": {
       "post": {
         "operationId": "publishFlow",

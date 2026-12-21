@@ -118,6 +118,9 @@ export default defineCommand({
   },
   render: (d) =>
     d.accepted
-      ? `deployed ${d.bundleHash ?? ''}${d.awaitingOwnerApproval ? ' (awaiting owner approval; triggers stay detached)' : ''}`.trim()
+      ? `deployed ${d.bundleHash ?? ''}${d.awaitingOwnerApproval ? ' (awaiting owner approval; triggers stay detached)' : ''}`.trim() +
+        (d.awaitingOwnerApproval
+          ? '\nNext: the owner approves it from the link in the email they were sent, or under Hosted flows in the editor. Nothing runs until then. A webhook trigger gets its address on approval, shown once.'
+          : '')
       : d.diagnostics.map((x) => `${x.code} ${x.message}`).join('\n') || 'rejected',
 });

@@ -1709,3 +1709,48 @@ describe('backups', () => {
     expect(err(await run(c, ['backups', 'list'])).code).toBe('AUTH_REQUIRED');
   });
 });
+
+describe('flows webhook-token', () => {
+  const env = { INITFINITY_TOKEN: FAKE_TOKEN };
+  const make = (scopes = ['account:read', 'flows:read', 'flows:deploy']) => cloud({ scopes }, env);
+  const data = (r: Awaited<ReturnType<typeof run>>) => (r.envelope as { data: Record<string, unknown> }).data;
+
+  it('makes an address, prints it once with a warning, and never shows it again', async () => {
+    const c = make();
+    const logs: string[] = [];
+    c.ctx.log = (m: string) => void logs.push(m);
+    expect(data(await run(c, ['flows', 'webhook-token', 'status', FAKE_FLOW_ID]))).toEqual({ exists: false });
+    const made = await run(c, ['flows', 'webhook-token', 'new', FAKE_FLOW_ID]);
+    expect(made.exit).toBe(0);
+    expect(data(made)).toMatchObject({
+      id: FAKE_FLOW_ID,
+      prefix: 'whk_FAKE',
+      url: expect.stringMatching(/^https:\/\/infy\.run\/h\/whk_/),
+    });
+    expect(logs.join('\n')).toContain('shown once');
+    const status = data(await run(c, ['flows', 'webhook-token', 'status', FAKE_FLOW_ID]));
+    expect(status).toMatchObject({ exists: true, prefix: 'whk_FAKE', lastUsedAt: null });
+    expect(JSON.stringify(status)).not.toContain('/h/');
+  });
+
+  it('revokes, and says so when there was nothing to revoke', async () => {
+    const c = make();
+    await run(c, ['flows', 'webhook-token', 'new', FAKE_FLOW_ID]);
+    expect(data(await run(c, ['flows', 'webhook-token', 'revoke', FAKE_FLOW_ID]))).toEqual({
+      id: FAKE_FLOW_ID,
+      revoked: true,
+    });
+    expect(data(await run(c, ['flows', 'webhook-token', 'revoke', FAKE_FLOW_ID]))).toEqual({
+      id: FAKE_FLOW_ID,
+      revoked: false,
+    });
+  });
+
+  it('needs flows:deploy to make or revoke, and flows:read to look', async () => {
+    const readOnly = make(['account:read', 'flows:read']);
+    expect(err(await run(readOnly, ['flows', 'webhook-token', 'new', FAKE_FLOW_ID])).code).toBe('AUTH_REQUIRED');
+    expect(err(await run(readOnly, ['flows', 'webhook-token', 'revoke', FAKE_FLOW_ID])).code).toBe('AUTH_REQUIRED');
+    const noRead = make(['account:read', 'flows:deploy']);
+    expect(err(await run(noRead, ['flows', 'webhook-token', 'status', FAKE_FLOW_ID])).code).toBe('AUTH_REQUIRED');
+  });
+});

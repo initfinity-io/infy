@@ -36,6 +36,8 @@ const CAPABILITIES = {
  * managed only from a terminal.
  */
 const HIDDEN = new Set([
+  // Prints the flow's secret address, which would stay in the agent's transcript; make it from a terminal.
+  'flows webhook-token new',
   'mcp',
   'completion',
   'complete',
@@ -84,10 +86,11 @@ const CLOUD_PROFILES: Record<string, ReadonlySet<string>> = {
     'flows runs',
     'flows schedules',
     'flows published',
+    'flows webhook-token status',
     'backups list',
   ]),
   'cloud-write': new Set(['flows push', 'flows restore', 'flows link', 'flows unlink']),
-  'cloud-run': new Set(['flows enable', 'flows disable', 'flows run']),
+  'cloud-run': new Set(['flows enable', 'flows disable', 'flows run', 'flows webhook-token revoke']),
   'cloud-publish': new Set(['flows publish', 'flows unpublish']),
 };
 /** Commands that stream until interrupted; a tool call returns one answer, so they are not offered over MCP. */
@@ -95,7 +98,14 @@ const STREAMING = new Set(['flows logs']);
 const CLOUD_COMMANDS = new Set(Object.values(CLOUD_PROFILES).flatMap((s) => [...s]));
 
 /** Tools that change what is live or overwrite stored content: the caller must pass `confirm: true`. */
-const CONFIRM_FIRST = new Set(['flows enable', 'flows disable', 'flows restore', 'flows publish', 'flows unpublish']);
+const CONFIRM_FIRST = new Set([
+  'flows enable',
+  'flows disable',
+  'flows restore',
+  'flows publish',
+  'flows unpublish',
+  'flows webhook-token revoke',
+]);
 
 const asList = (profile: McpProfile | readonly McpProfile[]): readonly McpProfile[] =>
   typeof profile === 'string' ? [profile] : profile;

@@ -60,6 +60,12 @@ export const COMMAND_MANIFEST: readonly ManifestEntry[] = [
   { path: ['org', 'use'], summary: 'Sign in again for an organization' },
   { path: ['orgs', 'list'], summary: 'List the organizations you belong to' },
   { path: ['usage'], summary: "Show this month's hosted-flow and AI usage" },
+  { path: ['flows', 'webhook-token', 'status'], summary: 'Say whether a cloud flow has a webhook address' },
+  {
+    path: ['flows', 'webhook-token', 'new'],
+    summary: 'Make a webhook address for a cloud flow, or replace the current one',
+  },
+  { path: ['flows', 'webhook-token', 'revoke'], summary: "Turn a cloud flow's webhook address off" },
   { path: ['flows', 'unlink'], summary: 'Forget which cloud flow a file belongs to' },
   { path: ['catalog', 'update'], summary: 'Download the current node catalog into the local cache' },
   { path: ['format'], summary: 'Rewrite FDL files in canonical form' },

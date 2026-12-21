@@ -38,6 +38,9 @@ import {
   flowsUnlink,
   flowsUnpublish,
   flowsVersions,
+  flowsWebhookTokenNew,
+  flowsWebhookTokenRevoke,
+  flowsWebhookTokenStatus,
   usage,
 } from './flows.js';
 import format from './format.js';
@@ -107,6 +110,9 @@ export function createRegistry(): Registry {
     flowsUnlink,
     flowsUnpublish,
     flowsVersions,
+    flowsWebhookTokenNew,
+    flowsWebhookTokenRevoke,
+    flowsWebhookTokenStatus,
     format,
     git,
     gitMergeDriver,
