@@ -289,7 +289,8 @@ export function runSync(plan: Plan, options: SyncOptions | Partial<Limits> = {})
     cached,
     retryDelaysMs,
     attempts: Object.fromEntries(Object.values(state.acts).map((a) => [a.id, a.attempt ?? 1])),
-    order: started.map((id) => `${id} ${findAct(state, id)!.status}`),
+    // A map drops an item's run once it finishes, so its activations have no status left to read.
+    order: started.map((id) => `${id} ${findAct(state, id)?.status ?? 'dropped'}`),
     events: log,
     finish,
     ...(firstFinish ? { firstFinish } : {}),
