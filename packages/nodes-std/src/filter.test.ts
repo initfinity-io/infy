@@ -4,7 +4,7 @@ import { createNodeHost, runFlow } from '@initfinity/host-node';
 import { compile, type Permissions } from '@initfinity/runtime';
 import { describe, expect, it } from 'vitest';
 import { stdImpls, stdRegistry } from './index.js';
-import { arrayFilter } from './nodes/compute.js';
+import { arrayFilter } from './nodes/filter.js';
 
 const perms: Permissions = { net: {}, fs: false, env: false, exec: false, code: true, secrets: true, caps: [] };
 const items = [

@@ -4,7 +4,6 @@
 export { CODE_SOURCE, codeNode, codePorts, declaredNames, declaredPorts } from './code.js';
 export {
   arrayEdit,
-  arrayFilter,
   arrayJoin,
   compare,
   csvParse,
@@ -26,6 +25,7 @@ export { counter, dateFormat, log, random, variable } from './effects.js';
 export { mathExpr } from './expr.js';
 export { arrayItem, fsNode, gate, jwtDecode, jwtSign, jwtVerify, kv, subflow, validate } from './extra.js';
 export { fileConvert, fileExtract } from './file.js';
+export { arrayFilter } from './filter.js';
 export {
   dfCast,
   dfConcat,
