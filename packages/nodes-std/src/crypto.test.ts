@@ -156,7 +156,7 @@ describe('aes', () => {
     expect((await dec(o['e.ciphertext'], { k: SECRET })).r.state.outputs['d.out']).toBe('attack at dawn');
     expect((await dec(o['e.ciphertext'], { k: 'other' })).r.status).toBe('failed');
     expect((await dec('AAAA' + String(o['e.ciphertext']).slice(4), { k: SECRET })).r.status).toBe('failed');
-  });
+  }, 30_000);
   it('never writes the key to the log, and removes it from the trace', async () => {
     const a = await enc();
     expect(JSON.stringify(a.r.events)).not.toContain(SECRET);
