@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
+import { createNodeHost, runFlow } from '@initfinity/host-node';
+import { compile, type Permissions } from '@initfinity/runtime';
 import { describe, expect, it } from 'vitest';
+import { stdImpls, stdRegistry } from './index.js';
 import { readCsv, writeCsv } from './nodes/file.js';
 import { fileConvert, fileExtract } from './nodes/index.js';
 
@@ -99,5 +102,28 @@ describe('std.file.convert and std.file.extract', () => {
     await fails(extract({ in: btoa('\xff\xfe') }, { format: 'text' }), 'not-text');
     await fails(convert({ in: { a: 1 } }, { format: 'text' }), 'not-text');
     await fails(convert({ in: [] }, { format: 'csv', delimiter: '"' }), 'bad-delimiter');
+  });
+  it('works wired into a flow, with default settings', async () => {
+    const perms: Permissions = { net: {}, fs: false, env: false, exec: false, code: false, secrets: false, caps: [] };
+    const nh = createNodeHost({ nodes: stdImpls(), permissions: perms });
+    const f = {
+      format: 'initfinity.flow/1',
+      id: 'f',
+      name: 'f',
+      nodes: [
+        { id: 'c', type: 'std.const', version: 1, config: { value: [{ a: 'x' }] } },
+        { id: 'w', type: 'std.file.convert', version: 1, config: {} },
+        { id: 'r', type: 'std.file.extract', version: 1, config: {} },
+      ],
+      edges: [
+        { from: 'c.out', to: 'w.in' },
+        { from: 'w.file', to: 'r.in' },
+      ],
+    };
+    const c = compile(f, stdRegistry(), nh.info);
+    expect(c.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const r = await (await runFlow(c.plan!, nh)).done;
+    nh.dispose();
+    expect(r.state.outputs).toMatchObject({ 'r.out': [{ a: 'x' }], 'r.count': 1 });
   });
 });
