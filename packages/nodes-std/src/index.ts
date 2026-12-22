@@ -49,6 +49,7 @@ import {
   first,
   fsNode,
   gate,
+  graphql,
   hmacSign,
   hmacVerify,
   http,
@@ -217,6 +218,7 @@ export const stdNodes: NodeDefinition[] = [
   xmlParse,
   fileConvert,
   fileExtract,
+  graphql,
 ] as NodeDefinition[];
 
 const typeId = (d: NodeDefinition): string => `std.${d.type}`;

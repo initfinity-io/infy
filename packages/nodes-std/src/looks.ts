@@ -56,6 +56,7 @@ export const stdLooks: { [type: string]: NodeLook } = {
   'std.fs': { icon: '📁', backgroundColor: '#2a1a3e', borderColor: '#a855f7' },
   'std.gate': { icon: '🚦', backgroundColor: '#2e1616', borderColor: '#ef4444' },
   'std.http': { icon: '🕸️', backgroundColor: '#1e293b', borderColor: '#38bdf8' },
+  'std.graphql': { icon: '🔷', backgroundColor: '#1e293b', borderColor: '#38bdf8' },
   'std.if': { icon: '🔀', backgroundColor: '#2e1616', borderColor: '#ef4444' },
   'std.interval': { icon: '🔄', backgroundColor: '#1a2e1a', borderColor: '#4ade80' },
   'std.json': { icon: '🧱', backgroundColor: '#1a1a1a', borderColor: '#71717a' },
