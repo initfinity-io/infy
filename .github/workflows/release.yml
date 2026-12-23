@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v0.2.0 (the version in packages/cli/package.json and src/version.ts must match).
+# Push a signed tag like v0.2.0 (the version in packages/cli/package.json and src/version.ts must match, and the
+# signing key must be in .github/allowed_signers).
 # verify -> binaries -> smoke -> release (needs approval) -> npm, npm-libs, and vscode
 # Runs in the public repository, so the npm packages get a provenance attestation. Each package needs a trusted
 # publisher on npm (this workflow, environment `release`) after its first, manual publish.
@@ -26,6 +27,24 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Nothing is built from a tag a maintainer did not sign. The keys come from the default branch, so a tag cannot
+      # bring its own list; checkout may leave only a lightweight copy of the tag, so the tag object is fetched first.
+      - name: Tag is signed by a key in .github/allowed_signers
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --force origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          git fetch --no-tags --depth=1 origin "+refs/heads/${DEFAULT_BRANCH}:refs/remotes/origin/${DEFAULT_BRANCH}"
+          if [ "$(git cat-file -t "refs/tags/${GITHUB_REF_NAME}")" != tag ]; then
+            echo "::error::${GITHUB_REF_NAME} is a lightweight tag; push a signed tag (git tag -s)."
+            exit 1
+          fi
+          git show "origin/${DEFAULT_BRANCH}:.github/allowed_signers" > "$RUNNER_TEMP/allowed_signers"
+          if ! git -c gpg.ssh.allowedSignersFile="$RUNNER_TEMP/allowed_signers" verify-tag "${GITHUB_REF_NAME}"; then
+            echo "::error::${GITHUB_REF_NAME} is not signed by a key in .github/allowed_signers."
+            exit 1
+          fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

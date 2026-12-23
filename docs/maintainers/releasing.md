@@ -14,7 +14,17 @@ The mechanics are in [docs/versioning.md](../versioning.md). This is the list to
 ## The tag
 
 - [ ] From an up-to-date `main`, create a signed tag `v<version>` (the shared product version) and push it. Only
-      maintainers can create `v*` tags.
+      maintainers can create `v*` tags. The `verify` job refuses a tag that is lightweight or not signed with an SSH
+      key listed in `.github/allowed_signers` on `main`, before anything is built:
+
+      ```sh
+      git -c gpg.format=ssh -c user.signingkey=~/.ssh/<key>.pub tag -s v<version> -m "v<version>"
+      git push origin v<version>
+      ```
+
+      To sign every tag without the flags, set `gpg.format ssh`, `user.signingkey`, and `tag.gpgSign true` in your
+      checkout. A new maintainer's key is added to `.github/allowed_signers` (`<email> namespaces="git" <key>`) in a
+      reviewed pull request, and works for the first tag pushed after it merges.
 - [ ] Watch the `Release` workflow. The `release` environment waits for a maintainer's approval; check the artifact list
       and checksums before approving.
 - [ ] The `vscode` job packages the extension once, attaches the `.vsix` to the release, and publishes to the

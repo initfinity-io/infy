@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Magos Holdings, LLC
+# The SSH keys allowed to sign a release tag, one per line: principal, namespaces="git", key type, key.
+# The release workflow reads this file from the default branch, so a key is added by a reviewed pull request.
+ops@universalsyntax.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF8DrP+6qcKdWqNxVSzlc7gAAkCeemv/7RP69WufkHeG
