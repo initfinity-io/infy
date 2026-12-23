@@ -36,8 +36,9 @@ invalid is breaking.
 2. To prepare a release, a maintainer runs `pnpm version-packages`. It consumes the changesets, bumps the versions,
    writes each package's `CHANGELOG.md`, and keeps the version the command line reports in sync. Review and merge
    the result like any change.
-3. A maintainer pushes the tag `v<version>` (the shared product version). The release workflow checks that the tag,
-   `packages/cli/package.json`, and `src/version.ts` agree, builds, signs, and publishes.
+3. A maintainer pushes the signed tag `v<version>` (the shared product version). The release workflow checks the
+   signature against `.github/allowed_signers` and that the tag, `packages/cli/package.json`, and `src/version.ts`
+   agree, then builds, signs, and publishes.
 4. The GitHub release notes are the changelog sections released since the previous tag, followed by GitHub's list of
    merged pull requests and new contributors. Each package's `CHANGELOG.md` ships in its npm package.
 
