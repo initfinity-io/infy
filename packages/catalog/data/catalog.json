@@ -1,9 +1,9 @@
 {
   "catalogSchema": 1,
   "license": "Initfinity Catalog Data License 1.0, see DATA-LICENSE or https://initfinity.io/terms",
-  "catalogRevision": "9a43dd03fcd7ae26",
-  "appVersion": "1.7.1",
-  "generatedAt": "2026-12-17T13:42:10.811Z",
+  "catalogRevision": "e7dbc58c7df1b54f",
+  "appVersion": "1.7.2",
+  "generatedAt": "2026-12-23T01:48:40.688Z",
   "lang": "en",
   "nodes": [
     {
@@ -153,7 +153,7 @@
     {
       "typeKey": "std.array.filter",
       "label": "Array Filter",
-      "description": "Filter array by property value",
+      "description": "Keeps the items of a list that pass your conditions.",
       "icon": "🧹",
       "category": "processor",
       "runtimeKind": "compute",
@@ -171,14 +171,38 @@
           "label": "Property",
           "type": "string",
           "defaultValue": "active",
-          "description": "The property of each item to test. Items without it are dropped."
+          "description": "Used when there are no conditions: the property of each item to test. Items without it are dropped."
         },
         {
           "key": "value",
           "label": "Value",
           "type": "string",
           "defaultValue": "true",
-          "description": "Keeps the items whose property, read as text, equals this."
+          "description": "Used when there are no conditions: keeps the items whose property, read as text, equals this."
+        },
+        {
+          "key": "conditions",
+          "label": "Conditions",
+          "type": "json",
+          "defaultValue": [],
+          "description": "A list of tests, each with a field (path), a test (op) and a value (than). With none, Property and Value are used."
+        },
+        {
+          "key": "match",
+          "label": "Keep when",
+          "type": "select",
+          "defaultValue": "all",
+          "options": [
+            {
+              "value": "all",
+              "label": "All hold"
+            },
+            {
+              "value": "any",
+              "label": "Any holds"
+            }
+          ],
+          "description": "All keeps an item when every condition holds; Any when at least one does."
         }
       ],
       "ports": [
@@ -311,6 +335,106 @@
           "direction": "output",
           "kind": "data",
           "dataType": "string"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.array.merge",
+      "label": "Merge Lists",
+      "description": "Combines two lists: one after the other, by position, by a matching key, or every pair.",
+      "icon": "🧩",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "array",
+        "merge"
+      ],
+      "fields": [
+        {
+          "key": "mode",
+          "label": "Mode",
+          "type": "select",
+          "defaultValue": "append",
+          "options": [
+            {
+              "value": "append",
+              "label": "Append"
+            },
+            {
+              "value": "position",
+              "label": "By position"
+            },
+            {
+              "value": "key",
+              "label": "By key"
+            },
+            {
+              "value": "cross",
+              "label": "Every pair"
+            }
+          ],
+          "description": "How to combine A and B. When two objects pair up they merge into one, with B's fields winning."
+        },
+        {
+          "key": "keyA",
+          "label": "Key in A",
+          "type": "string",
+          "description": "With By key: the field of each item in A to match on, like id."
+        },
+        {
+          "key": "keyB",
+          "label": "Key in B",
+          "type": "string",
+          "description": "With By key: the field of each item in B to match on. Empty uses Key in A."
+        },
+        {
+          "key": "join",
+          "label": "Keep",
+          "type": "select",
+          "defaultValue": "inner",
+          "options": [
+            {
+              "value": "inner",
+              "label": "Matches only"
+            },
+            {
+              "value": "left",
+              "label": "All of A"
+            },
+            {
+              "value": "outer",
+              "label": "Everything"
+            }
+          ],
+          "description": "With By key: Matches only keeps pairs, All of A also keeps unmatched items of A, Everything also keeps unmatched items of B."
+        }
+      ],
+      "ports": [
+        {
+          "id": "a",
+          "label": "A",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "out",
+          "label": "Out",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
         }
       ],
       "credentials": []
@@ -1555,6 +1679,89 @@
           "direction": "output",
           "kind": "data",
           "dataType": "object"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.dataset.compare",
+      "label": "Compare Datasets",
+      "description": "Compares two lists by a key and sorts the items into only in A, only in B, same and different.",
+      "icon": "🆚",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "dataset",
+        "compare"
+      ],
+      "fields": [
+        {
+          "key": "keyA",
+          "label": "Key in A",
+          "type": "string",
+          "defaultValue": "id",
+          "description": "The field that identifies an item in A, like id. Every item needs one, and no two may share it."
+        },
+        {
+          "key": "keyB",
+          "label": "Key in B",
+          "type": "string",
+          "description": "The field that identifies an item in B. Empty uses Key in A."
+        },
+        {
+          "key": "ignore",
+          "label": "Ignore fields",
+          "type": "json",
+          "defaultValue": [],
+          "description": "A list of top-level field names to leave out of the comparison, like [\"updatedAt\"]."
+        }
+      ],
+      "ports": [
+        {
+          "id": "a",
+          "label": "A",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "onlyA",
+          "label": "Only in A",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "onlyB",
+          "label": "Only in B",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "same",
+          "label": "Same",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "different",
+          "label": "Different",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
         }
       ],
       "credentials": []
@@ -2947,6 +3154,175 @@
       "credentials": []
     },
     {
+      "typeKey": "std.file.convert",
+      "label": "Convert to File",
+      "description": "Turns rows, JSON or text into a file as CSV, JSON, NDJSON or text.",
+      "icon": "📤",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "file",
+        "convert"
+      ],
+      "fields": [
+        {
+          "key": "format",
+          "label": "Format",
+          "type": "select",
+          "defaultValue": "csv",
+          "options": [
+            {
+              "value": "csv",
+              "label": "CSV"
+            },
+            {
+              "value": "json",
+              "label": "JSON"
+            },
+            {
+              "value": "ndjson",
+              "label": "NDJSON"
+            },
+            {
+              "value": "text",
+              "label": "Text"
+            }
+          ],
+          "description": "The kind of file to make. Text needs a string input."
+        },
+        {
+          "key": "name",
+          "label": "File name",
+          "type": "string",
+          "defaultValue": "data",
+          "description": "The file's name. The extension for the format is added when it is missing."
+        },
+        {
+          "key": "delimiter",
+          "label": "Delimiter",
+          "type": "string",
+          "defaultValue": ",",
+          "description": "For CSV: what separates the cells, usually a comma or a semicolon."
+        },
+        {
+          "key": "safe",
+          "label": "Defuse formulas",
+          "type": "boolean",
+          "defaultValue": false,
+          "description": "For CSV: puts a quote mark before a cell that starts with =, +, - or @, so a spreadsheet does not run it as a formula."
+        }
+      ],
+      "ports": [
+        {
+          "id": "in",
+          "label": "In",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "file",
+          "label": "File",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "text",
+          "label": "Text",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "string"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.file.extract",
+      "label": "Extract from File",
+      "description": "Reads a file's contents into rows, JSON, lines or text.",
+      "icon": "📥",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "file",
+        "extract"
+      ],
+      "fields": [
+        {
+          "key": "format",
+          "label": "Format",
+          "type": "select",
+          "defaultValue": "csv",
+          "options": [
+            {
+              "value": "csv",
+              "label": "CSV"
+            },
+            {
+              "value": "json",
+              "label": "JSON"
+            },
+            {
+              "value": "ndjson",
+              "label": "NDJSON"
+            },
+            {
+              "value": "text",
+              "label": "Text"
+            }
+          ],
+          "description": "How to read the file."
+        },
+        {
+          "key": "delimiter",
+          "label": "Delimiter",
+          "type": "string",
+          "defaultValue": ",",
+          "description": "For CSV: what separates the cells, usually a comma or a semicolon."
+        },
+        {
+          "key": "header",
+          "label": "First row is headers",
+          "type": "boolean",
+          "defaultValue": true,
+          "description": "For CSV: each row becomes an object keyed by the first row. Off gives a list of cell lists."
+        }
+      ],
+      "ports": [
+        {
+          "id": "in",
+          "label": "File",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "out",
+          "label": "Out",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "count",
+          "label": "Count",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
+        }
+      ],
+      "credentials": []
+    },
+    {
       "typeKey": "std.first",
       "label": "First",
       "description": "Passes the first value that arrives.",
@@ -3105,6 +3481,102 @@
         }
       ],
       "credentials": []
+    },
+    {
+      "typeKey": "std.graphql",
+      "label": "GraphQL",
+      "description": "Sends a GraphQL query or mutation to an endpoint and gives back its data.",
+      "icon": "🔷",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "graphql"
+      ],
+      "fields": [
+        {
+          "key": "url",
+          "label": "URL",
+          "type": "string",
+          "description": "The GraphQL endpoint, like https://api.example.com/graphql."
+        },
+        {
+          "key": "query",
+          "label": "Query",
+          "type": "string",
+          "description": "The GraphQL query or mutation text."
+        },
+        {
+          "key": "variables",
+          "label": "Variables",
+          "type": "json",
+          "description": "An object of variable names and values. A wired Variables input is merged over it."
+        },
+        {
+          "key": "operationName",
+          "label": "Operation",
+          "type": "string",
+          "description": "Which operation to run when the query text holds more than one."
+        },
+        {
+          "key": "headers",
+          "label": "Headers",
+          "type": "json",
+          "description": "Extra request headers, as an object of names and values."
+        },
+        {
+          "key": "auth",
+          "label": "Auth",
+          "type": "credential",
+          "description": "A saved credential sent with the request, such as a bearer token."
+        },
+        {
+          "key": "onErrors",
+          "label": "On GraphQL errors",
+          "type": "select",
+          "defaultValue": "fail",
+          "options": [
+            {
+              "value": "fail",
+              "label": "Fail"
+            },
+            {
+              "value": "output",
+              "label": "Output"
+            }
+          ],
+          "description": "A server reports a failed query with an errors list. Fail sends it down the error edge; Output keeps any partial data and passes the errors on."
+        }
+      ],
+      "ports": [
+        {
+          "id": "variables",
+          "label": "Variables",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "data",
+          "label": "Data",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "errors",
+          "label": "Errors",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        }
+      ],
+      "credentials": [
+        "auth"
+      ]
     },
     {
       "typeKey": "std.http",
@@ -3907,6 +4379,77 @@
       "credentials": []
     },
     {
+      "typeKey": "std.map",
+      "label": "Map",
+      "description": "Runs a flow once for each item of a list and collects the results in order.",
+      "icon": "🗺️",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "map"
+      ],
+      "fields": [
+        {
+          "key": "flow",
+          "label": "Flow",
+          "type": "json",
+          "description": "The flow run for each item. It takes item and index as inputs and returns one output named result."
+        },
+        {
+          "key": "concurrency",
+          "label": "At once",
+          "type": "number",
+          "defaultValue": 1,
+          "description": "How many items run at the same time, 1 to 16. The results keep the order of the list either way."
+        },
+        {
+          "key": "onError",
+          "label": "When an item fails",
+          "type": "select",
+          "defaultValue": "fail",
+          "options": [
+            {
+              "value": "fail",
+              "label": "Stop"
+            },
+            {
+              "value": "continue",
+              "label": "Continue"
+            }
+          ],
+          "description": "Stop fails the whole map on the first failed item. Continue leaves null for that item and lists the failure in Errors."
+        }
+      ],
+      "ports": [
+        {
+          "id": "in",
+          "label": "List",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "out",
+          "label": "Results",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "errors",
+          "label": "Errors",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        }
+      ],
+      "credentials": []
+    },
+    {
       "typeKey": "std.math",
       "label": "Math",
       "description": "Does arithmetic on two numbers.",
@@ -4177,6 +4720,48 @@
           "direction": "output",
           "kind": "data",
           "dataType": "array"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.object.edit",
+      "label": "Edit Object",
+      "description": "Sets, removes, renames or keeps fields of an object, in order.",
+      "icon": "✏️",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "object",
+        "edit"
+      ],
+      "fields": [
+        {
+          "key": "edits",
+          "label": "Edits",
+          "type": "json",
+          "defaultValue": [],
+          "description": "A list of edits run in order: set a path to a value, remove a path, rename a path to another, or keep only some paths."
+        }
+      ],
+      "ports": [
+        {
+          "id": "in",
+          "label": "Object",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "out",
+          "label": "Out",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "object"
         }
       ],
       "credentials": []
@@ -4732,6 +5317,47 @@
       "credentials": []
     },
     {
+      "typeKey": "std.stop",
+      "label": "Stop",
+      "description": "Fails the run with your own code and message. An error edge can catch it.",
+      "icon": "🛑",
+      "category": "sink",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "stop"
+      ],
+      "fields": [
+        {
+          "key": "message",
+          "label": "Message",
+          "type": "string",
+          "defaultValue": "Stopped by a Stop node.",
+          "description": "The error message the run fails with."
+        },
+        {
+          "key": "code",
+          "label": "Code",
+          "type": "string",
+          "defaultValue": "stopped",
+          "description": "A short error code in lowercase letters, digits and hyphens, like out-of-stock. Anything else becomes stopped."
+        }
+      ],
+      "ports": [
+        {
+          "id": "in",
+          "label": "In",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        }
+      ],
+      "credentials": []
+    },
+    {
       "typeKey": "std.subflow",
       "label": "Subflow",
       "description": "Runs another flow as one node, with a port for each value in and out.",
@@ -4759,6 +5385,70 @@
         }
       ],
       "ports": [],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.switch",
+      "label": "Switch",
+      "description": "Sends the value to the output of the rule it matches, or to Fallback.",
+      "icon": "🧭",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "switch"
+      ],
+      "fields": [
+        {
+          "key": "rules",
+          "label": "Rules",
+          "type": "json",
+          "defaultValue": [],
+          "description": "A list of rules, each with a name (its output), a test (op) and a value. Up to 32 rules."
+        },
+        {
+          "key": "path",
+          "label": "Field",
+          "type": "string",
+          "description": "A field of the input to test, like user.age. Empty tests the whole input. The whole input is sent on either way."
+        },
+        {
+          "key": "mode",
+          "label": "Send to",
+          "type": "select",
+          "defaultValue": "first",
+          "options": [
+            {
+              "value": "first",
+              "label": "First match"
+            },
+            {
+              "value": "all",
+              "label": "Every match"
+            }
+          ],
+          "description": "First match sends the value to one output. Every match sends it to each rule that holds."
+        }
+      ],
+      "ports": [
+        {
+          "id": "in",
+          "label": "In",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "fallback",
+          "label": "Fallback",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "any"
+        }
+      ],
       "credentials": []
     },
     {
@@ -5343,6 +6033,197 @@
       "credentials": []
     },
     {
+      "typeKey": "std.totp.generate",
+      "label": "TOTP Generate",
+      "description": "Makes the current one-time code for a secret, as an authenticator app shows it.",
+      "icon": "🔢",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "totp",
+        "generate"
+      ],
+      "fields": [
+        {
+          "key": "key",
+          "label": "Secret",
+          "type": "credential",
+          "description": "A saved credential holding the base32 secret. Without one, a wired Secret input is used."
+        },
+        {
+          "key": "algorithm",
+          "label": "Algorithm",
+          "type": "select",
+          "defaultValue": "SHA1",
+          "options": [
+            {
+              "value": "SHA1",
+              "label": "SHA-1"
+            },
+            {
+              "value": "SHA256",
+              "label": "SHA-256"
+            },
+            {
+              "value": "SHA512",
+              "label": "SHA-512"
+            }
+          ],
+          "description": "The hash the code uses. Most apps use SHA-1."
+        },
+        {
+          "key": "digits",
+          "label": "Digits",
+          "type": "number",
+          "defaultValue": 6,
+          "description": "How long the code is: 6, 7 or 8 digits."
+        },
+        {
+          "key": "period",
+          "label": "Period (seconds)",
+          "type": "number",
+          "defaultValue": 30,
+          "description": "How long each code lasts, usually 30 seconds."
+        }
+      ],
+      "ports": [
+        {
+          "id": "secret",
+          "label": "Secret",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "string"
+        },
+        {
+          "id": "time",
+          "label": "Time",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "number"
+        },
+        {
+          "id": "code",
+          "label": "Code",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "string"
+        },
+        {
+          "id": "remaining",
+          "label": "Seconds left",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
+        }
+      ],
+      "credentials": [
+        "key"
+      ]
+    },
+    {
+      "typeKey": "std.totp.verify",
+      "label": "TOTP Verify",
+      "description": "Checks a one-time code against a secret.",
+      "icon": "🔐",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "totp",
+        "verify"
+      ],
+      "fields": [
+        {
+          "key": "key",
+          "label": "Secret",
+          "type": "credential",
+          "description": "A saved credential holding the base32 secret. Without one, a wired Secret input is used."
+        },
+        {
+          "key": "algorithm",
+          "label": "Algorithm",
+          "type": "select",
+          "defaultValue": "SHA1",
+          "options": [
+            {
+              "value": "SHA1",
+              "label": "SHA-1"
+            },
+            {
+              "value": "SHA256",
+              "label": "SHA-256"
+            },
+            {
+              "value": "SHA512",
+              "label": "SHA-512"
+            }
+          ],
+          "description": "The hash the code uses. Most apps use SHA-1."
+        },
+        {
+          "key": "digits",
+          "label": "Digits",
+          "type": "number",
+          "defaultValue": 6,
+          "description": "How long the code is: 6, 7 or 8 digits."
+        },
+        {
+          "key": "period",
+          "label": "Period (seconds)",
+          "type": "number",
+          "defaultValue": 30,
+          "description": "How long each code lasts, usually 30 seconds."
+        },
+        {
+          "key": "window",
+          "label": "Window (steps)",
+          "type": "number",
+          "defaultValue": 1,
+          "description": "How many periods before and after now also count, for clocks that drift. 0 to 5."
+        }
+      ],
+      "ports": [
+        {
+          "id": "code",
+          "label": "Code",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "string"
+        },
+        {
+          "id": "secret",
+          "label": "Secret",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "string"
+        },
+        {
+          "id": "time",
+          "label": "Time",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "number"
+        },
+        {
+          "id": "valid",
+          "label": "Valid",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "boolean"
+        }
+      ],
+      "credentials": [
+        "key"
+      ]
+    },
+    {
       "typeKey": "std.url.parse",
       "label": "URL Params",
       "description": "Splits a URL into its query parameters, path, and hash.",
@@ -5552,6 +6433,111 @@
         {
           "id": "out",
           "label": "Out",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "any"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.xml.build",
+      "label": "XML Build",
+      "description": "Writes JSON as XML text.",
+      "icon": "🏗️",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "xml",
+        "build"
+      ],
+      "fields": [
+        {
+          "key": "root",
+          "label": "Root element",
+          "type": "string",
+          "defaultValue": "root",
+          "description": "The name of the outer element. An object with a single key uses that key instead."
+        },
+        {
+          "key": "declaration",
+          "label": "XML declaration",
+          "type": "boolean",
+          "defaultValue": true,
+          "description": "Starts the text with <?xml version=\"1.0\" encoding=\"UTF-8\"?>."
+        },
+        {
+          "key": "pretty",
+          "label": "Indent",
+          "type": "boolean",
+          "defaultValue": false,
+          "description": "Puts each element on its own line, indented."
+        }
+      ],
+      "ports": [
+        {
+          "id": "in",
+          "label": "JSON",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "out",
+          "label": "XML",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "string"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.xml.parse",
+      "label": "XML Parse",
+      "description": "Reads XML text into JSON.",
+      "icon": "🗂️",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "cloud"
+      ],
+      "keywords": [
+        "xml",
+        "parse"
+      ],
+      "fields": [
+        {
+          "key": "trim",
+          "label": "Trim text",
+          "type": "boolean",
+          "defaultValue": true,
+          "description": "Removes the spaces and line breaks around each piece of text."
+        },
+        {
+          "key": "attributes",
+          "label": "Keep attributes",
+          "type": "boolean",
+          "defaultValue": true,
+          "description": "Keeps attributes as keys starting with @. Off drops them."
+        }
+      ],
+      "ports": [
+        {
+          "id": "in",
+          "label": "XML",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "string"
+        },
+        {
+          "id": "out",
+          "label": "JSON",
           "direction": "output",
           "kind": "data",
           "dataType": "any"
