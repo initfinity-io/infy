@@ -97,6 +97,7 @@ export {
 export {
   type Act,
   type ActStatus,
+  type ChildRun,
   DEFAULT_LIMITS,
   type Delivery,
   type Failure,
@@ -105,6 +106,7 @@ export {
   initState,
   inputsOf,
   type Limits,
+  type MapRun,
   type ResumeInput,
   type ResumeResult,
   type RunState,

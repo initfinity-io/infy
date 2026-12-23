@@ -46,13 +46,35 @@ export interface Act {
   taintGate?: boolean;
   cleared?: boolean;
   /** The child run of a subflow activation. */
-  child?: {
-    state: RunState;
-    prefix: string;
-    inputs: { [port: string]: Json | undefined };
-    result?: { [port: string]: Json | undefined };
-    awaiting?: string[];
-  };
+  child?: ChildRun;
+  /** The per-item child runs of a map activation. */
+  map?: MapRun;
+}
+
+/** One child run: its reducer state, the id prefix it lives under, what it was started with, and what it returned. */
+export interface ChildRun {
+  state: RunState;
+  prefix: string;
+  inputs: { [port: string]: Json | undefined };
+  result?: { [port: string]: Json | undefined };
+  awaiting?: string[];
+  /** For a map item: its position in the input list. */
+  index?: number;
+}
+
+/** A map activation: the items, how far it has started, the child runs still going, and what it has collected. */
+export interface MapRun {
+  items: Json[];
+  /** The index of the next item to start. */
+  next: number;
+  concurrency: number;
+  onError: 'fail' | 'continue';
+  /** Child runs not yet finished, by item index. */
+  runs: { [index: string]: ChildRun };
+  results: Json[];
+  errors: Json[];
+  /** Set once an item has failed under `onError: fail`; the map ends in failure when the rest have stopped. */
+  failing?: { index: number; node: string; slug: string; message: string };
 }
 
 /** A failure recorded on a run: the node and activation it came from, and whether an error edge handled it. */

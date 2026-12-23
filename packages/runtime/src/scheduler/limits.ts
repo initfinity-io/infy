@@ -50,6 +50,7 @@ export const SLUG_CODES: Record<string, string> = {
   'replay-divergence': 'IF4101',
   'taint-blocked': 'IF3501',
   'subflow-failed': 'IF2004',
+  'map-failed': 'IF2004',
   'approval-timeout': 'IF2003',
   'run-timeout': 'IF3006',
   'activation-limit': 'IF3001',

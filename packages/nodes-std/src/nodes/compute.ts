@@ -284,24 +284,6 @@ export const objectEntries = defineNode({
   },
 });
 
-/** Keeps the objects whose `property` equals `value`, compared as text. */
-export const arrayFilter = defineNode({
-  type: 'array.filter',
-  version: 1,
-  inputs: { in: port.any() },
-  outputs: { out: port.array(port.any()) },
-  config: { property: field.string({ default: 'active' }), value: field.string({ default: 'true' }) },
-  run: ({ in: input }, ctx) => {
-    const prop = cfg(ctx.config.property, 'active'),
-      target = cfg(ctx.config.value, 'true');
-    return {
-      out: (Array.isArray(input) ? input : []).filter(
-        (item) => !!item && String((item as { [k: string]: unknown })[prop]) === target,
-      ) as Json[],
-    };
-  },
-});
-
 /** Pushes or unshifts `item` (an array adds each of its items), or pops or shifts one off. Works on a copy. */
 export const arrayEdit = defineNode({
   type: 'array.edit',

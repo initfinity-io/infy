@@ -10,6 +10,7 @@ import {
   arrayFilter,
   arrayItem,
   arrayJoin,
+  arrayMerge,
   ask,
   CODE_SOURCE,
   choose,
@@ -22,6 +23,7 @@ import {
   cryptoUuid,
   csvParse,
   currencyRates,
+  datasetCompare,
   dateFormat,
   delay,
   dfCast,
@@ -42,9 +44,12 @@ import {
   dfUnique,
   dfUnpivot,
   dnsLookup,
+  fileConvert,
+  fileExtract,
   first,
   fsNode,
   gate,
+  graphql,
   hmacSign,
   hmacVerify,
   http,
@@ -62,10 +67,12 @@ import {
   llmNeeds,
   log,
   logic,
+  map,
   math,
   mathExpr,
   mcpCall,
   merge,
+  objectEdit,
   objectEntries,
   objectMerge,
   objectWrap,
@@ -76,16 +83,23 @@ import {
   rss,
   stateGet,
   stateSet,
+  stop,
   subflow,
+  switchNode,
+  switchPorts,
   template,
   textTransform,
   timeElapsed,
   timeNow,
   timeSun,
   timeZone,
+  totpGenerate,
+  totpVerify,
   urlParse,
   validate,
   variable,
+  xmlBuild,
+  xmlParse,
 } from './nodes/index.js';
 
 /**
@@ -192,6 +206,19 @@ export const stdNodes: NodeDefinition[] = [
   dfToCsv,
   dfUnique,
   dfUnpivot,
+  switchNode,
+  objectEdit,
+  stop,
+  arrayMerge,
+  datasetCompare,
+  map,
+  totpGenerate,
+  totpVerify,
+  xmlBuild,
+  xmlParse,
+  fileConvert,
+  fileExtract,
+  graphql,
 ] as NodeDefinition[];
 
 const typeId = (d: NodeDefinition): string => `std.${d.type}`;
@@ -217,12 +244,17 @@ export function stdRegistry(): Registry {
     const { run: _run, ...manifest } = { ...d, type: typeId(d) };
     const sandboxed = d === (codeNode as NodeDefinition);
     const isSubflow = d === (subflow as NodeDefinition);
+    const isMap = d === (map as NodeDefinition);
+    // Migrations are functions, which a hash cannot cover; the version they upgrade to stands in for them.
+    const { migrate: _migrate, ...hashable } = manifest;
     byType.set(typeId(d), {
       manifest,
-      hash: hashJson((sandboxed ? { manifest, code: CODE_SOURCE } : manifest) as never),
+      hash: hashJson((sandboxed ? { manifest: hashable, code: CODE_SOURCE } : hashable) as never),
       executor: sandboxed ? 'quickjs' : 'inline',
       ...(sandboxed ? { ports: codePorts as never } : {}),
       ...(isSubflow ? { subflow: true, ports: subflowPorts as never } : {}),
+      ...(isMap ? { subflow: true, map: true } : {}),
+      ...(d === (switchNode as NodeDefinition) ? { ports: switchPorts as never } : {}),
       ...(d === (llm as NodeDefinition)
         ? { check: llmCheck as never, needsFor: llmNeeds as never, effects: ['http', 'llm'] }
         : {}),

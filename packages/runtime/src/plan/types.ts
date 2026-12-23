@@ -23,6 +23,8 @@ export interface ResolvedType {
   pack?: { name: string; version: string };
   /** The node runs an inline callee flow as a child run. */
   subflow?: boolean;
+  /** With `subflow`: the callee runs once per item of the node's `in` list, with `item` and `index` as its inputs and `result` as its output. */
+  map?: boolean;
   /** Taint labels the node's outputs carry from its own effects; derived from `needs` when absent. */
   effects?: string[];
   /** Nodes whose ports depend on config (subflows, remote adapters). Overlays the manifest ports. */

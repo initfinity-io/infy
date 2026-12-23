@@ -7,7 +7,7 @@ import type { Limits } from './limits.js';
 import { readiness } from './ready.js';
 import { initState, type RunState } from './state.js';
 import { type StepResult, step } from './step.js';
-import { findAct } from './subflow.js';
+import { childRuns, findAct } from './subflow.js';
 import { topologyOf } from './topology.js';
 
 /** Events the driver supplies; everything else in a log is reducer-authored and is rebuilt by folding. */
@@ -89,15 +89,17 @@ export function reinvoke(plan: Plan, state: RunState, prefix = '', nodePath = ''
   const liftNode = (id: string): string => (nodePath ? `${nodePath}/${id}` : id);
   for (const act of Object.values(state.acts)) {
     if (act.status !== 'running') continue;
-    if (act.child) {
-      out.push(
-        ...reinvoke(
-          defined(lookup(topo.nodes, act.node).plan.child, 'child plan').plan,
-          act.child.state,
-          lift(act.child.prefix),
-          liftNode(act.node),
-        ),
-      );
+    const runs = childRuns(act);
+    if (runs.length > 0 || act.map) {
+      for (const c of runs)
+        out.push(
+          ...reinvoke(
+            defined(lookup(topo.nodes, act.node).plan.child, 'child plan').plan,
+            c.state,
+            lift(c.prefix),
+            liftNode(act.node),
+          ),
+        );
       continue;
     }
     const r = readiness(topo, state, act);

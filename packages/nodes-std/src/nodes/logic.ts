@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import { defineNode, field, NodeError, port } from '@initfinity/node-api';
+import { holds } from './ops.js';
 
 /** Outputs a fixed value. A value wired to `in` replaces it (a wired null counts as nothing wired). */
 export const constant = defineNode({
@@ -15,7 +16,6 @@ export const constant = defineNode({
 });
 
 const OPS = ['truthy', 'falsy', 'nullish', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte'] as const;
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** Sends `in` down `then` or `else`; the other port gets a skip. */
 export const ifNode = defineNode({
@@ -24,26 +24,8 @@ export const ifNode = defineNode({
   inputs: { in: port.any() },
   outputs: { then: port.any(), else: port.any() },
   config: { op: field.select(OPS, 'truthy'), than: field.json({ optional: true }) },
-  run: ({ in: v }, ctx) => {
-    const t = ctx.config.than as never;
-    const op = String(ctx.config.op ?? 'truthy');
-    const hit =
-      op === 'truthy'
-        ? Boolean(v)
-        : op === 'falsy'
-          ? !v
-          : op === 'nullish'
-            ? v == null
-            : op === 'eq'
-              ? same(v, t)
-              : op === 'neq'
-                ? !same(v, t)
-                : (() => {
-                    const [a, b] = [Number(v), Number(t)];
-                    return op === 'gt' ? a > b : op === 'gte' ? a >= b : op === 'lt' ? a < b : a <= b;
-                  })();
-    return hit ? { then: v as never } : { else: v as never };
-  },
+  run: ({ in: v }, ctx) =>
+    holds(String(ctx.config.op ?? 'truthy'), v, ctx.config.than) ? { then: v as never } : { else: v as never },
 });
 
 /** First value that arrived, in edge order; skipped inputs are already omitted. */

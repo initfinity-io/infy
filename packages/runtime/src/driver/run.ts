@@ -291,13 +291,14 @@ export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHand
       const retryable = (t as { retryable?: boolean } | undefined)?.retryable === true;
       const grant =
         typeof (t as { grant?: unknown } | undefined)?.grant === 'string' ? (t as { grant: string }).grant : undefined;
+      const data = failureData((t as { data?: unknown } | undefined)?.data, grant);
       return feed({
         type: 'NodeFailed',
         activation: id,
         error: {
           ...err(slug, t instanceof Error ? t.message : String(t)),
           ...(retryable ? { retryable } : {}),
-          ...(grant ? { data: { grant } } : {}),
+          ...(data === undefined ? {} : { data }),
         },
       });
     }
@@ -469,4 +470,22 @@ export function startRun(plan: Plan, host: Host, opts: RunOptions = {}): RunHand
       });
   }
   return { done: done.then((r) => (refusal ? { ...r, resumeError: refusal } : r)), cancel, answer };
+}
+
+/** The most JSON text a failure's `data` may hold before it is dropped, so an error edge never carries a runaway payload. */
+const MAX_FAILURE_DATA = 65_536;
+
+/** A failure's `data` as the error edge carries it: the node's own data (when it is small JSON), plus the permission grant. */
+function failureData(raw: unknown, grant: string | undefined): Json | undefined {
+  let own: Json | undefined;
+  if (raw !== undefined) {
+    try {
+      const text = JSON.stringify(raw);
+      if (text !== undefined && text.length <= MAX_FAILURE_DATA) own = JSON.parse(text) as Json;
+    } catch {
+      /* not JSON: drop it */
+    }
+  }
+  if (!grant) return own;
+  return own !== null && typeof own === 'object' && !Array.isArray(own) ? { ...own, grant } : { grant };
 }
