@@ -1,5 +1,12 @@
 # @initfinity/toolchain
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [23a95e4]
+  - @initfinity/runtime@0.5.0
+
 ## 0.4.0
 
 ### Patch Changes
