@@ -143,6 +143,48 @@ describe('table nodes in a flow', () => {
     expect((await start(flow([find(file)]), readOnly)).r?.state.outputs['find.count']).toBe(1);
   });
 
+  it('mirrors a source with several pages, and leaves the table alone when one page fails', async () => {
+    let people = [1, 2, 3, 4, 5];
+    let broken = false;
+    let calls = 0;
+    const server = http.createServer((req, res) => {
+      calls++;
+      const page = Number(new URL(req.url ?? '', 'http://x').searchParams.get('page') ?? 1);
+      if (broken && page === 3) res.statusCode = 500;
+      else if (page * 2 < people.length) res.setHeader('link', `</?page=${page + 1}>; rel="next"`);
+      res.end(JSON.stringify(people.slice(page * 2 - 2, page * 2).map((id) => ({ id }))));
+    });
+    await new Promise<void>((r) => server.listen(0, r));
+    const file = newFile();
+    const url = `http://localhost:${(server.address() as AddressInfo).port}/`;
+    const f = flow(
+      [
+        { id: 'get', type: 'std.http', config: { url, paging: 'link' }, needs: { net: ['localhost'] } },
+        { id: 'save', type: 'std.table.upsert', config: { file, table: 'people', key: 'id', missing: 'delete' } },
+      ],
+      [{ from: 'get.items', to: 'save.rows' }],
+    );
+    const ids = async () =>
+      ((await start(flow([find(file)]))).r?.state.outputs['find.rows'] as { id: number }[]).map((r) => r.id);
+    try {
+      const first = await start(f);
+      expect(first.errors).toEqual([]);
+      expect(first.r?.state.outputs['get.pages']).toBe(3);
+      expect(await ids()).toEqual([1, 2, 3, 4, 5]);
+      broken = true;
+      expect((await start(f)).r?.status).toBe('failed');
+      expect(await ids()).toEqual([1, 2, 3, 4, 5]);
+      broken = false;
+      people = [1, 3, 5, 6];
+      calls = 0;
+      expect((await start(f)).r?.state.outputs['save.removed']).toEqual([{ id: 2 }, { id: 4 }]);
+      expect(calls).toBe(2);
+      expect(await ids()).toEqual([1, 3, 5, 6]);
+    } finally {
+      server.close();
+    }
+  });
+
   it('marks rows that vanished from the source with the time of the run', async () => {
     const file = newFile();
     await start(save(file, [{ id: 1 }, { id: 2 }]));

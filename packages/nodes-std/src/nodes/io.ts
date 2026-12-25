@@ -3,14 +3,25 @@
 
 import { type Credential, defineNode, field, type Json, NodeError, port } from '@initfinity/node-api';
 import { hostFn } from './host.js';
+import { DEFAULT_MAX_PAGES, PAGING, type Page, readPages } from './paging.js';
 
+/**
+ * Sends one HTTP request, or with `paging` reads every page of a list: `items` then holds the rows of all pages, and
+ * `status`, `body`, and `json` are those of the last one. A page that fails fails the node, so `items` is never a part.
+ */
 export const http = defineNode({
   type: 'http',
   version: 1,
   needs: ['net'],
   cacheable: { effects: 'fetch' },
   inputs: { body: port.any({ optional: true }) },
-  outputs: { status: port.number(), body: port.string(), json: port.any() },
+  outputs: {
+    status: port.number(),
+    body: port.string(),
+    json: port.any(),
+    items: port.array(port.any()),
+    pages: port.number(),
+  },
   config: {
     // `url` may stay empty when `urlSecret` names a credential that holds the whole URL (a chat webhook URL is itself the secret).
     url: field.string({ optional: true }),
@@ -18,38 +29,62 @@ export const http = defineNode({
     method: field.select(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], 'GET'),
     headers: field.json({ optional: true }),
     auth: field.credential({ optional: true }),
+    paging: field.select(PAGING, 'none'),
+    /** Where the list is in the reply, such as `data.results`. Empty means the reply is the list. */
+    items: field.string({ optional: true }),
+    /** For `next`: where the next address or cursor is, and the query parameter a cursor goes into. */
+    nextPath: field.string({ optional: true }),
+    nextParam: field.string({ optional: true }),
+    /** For `page`: the query parameter that takes the page number, and the first number. */
+    pageParam: field.string({ default: 'page' }),
+    firstPage: field.number({ default: 1 }),
+    maxPages: field.number({ default: DEFAULT_MAX_PAGES }),
   },
   run: async ({ body }, ctx) => {
-    if (!ctx.fetch) throw new NodeError('permission-denied', 'Network access is not granted.');
+    const send = ctx.fetch;
+    if (!send) throw new NodeError('permission-denied', 'Network access is not granted.');
     const method = String(ctx.config.method ?? 'GET');
     const secretUrl =
       typeof ctx.config.urlSecret === 'string' && ctx.config.urlSecret ? ctx.config.urlSecret : undefined;
     const url = String(ctx.config.url ?? '');
     if (!secretUrl && !url) throw new NodeError('bad-url', 'The node needs a url or a urlSecret credential.');
-    const res = await ctx.fetch(secretUrl ? 'https://secret.invalid/' : url, {
-      method,
-      headers: (ctx.config.headers ?? undefined) as Record<string, string> | undefined,
-      // Config holds the credential's name; a handle object is accepted too.
-      auth: secretUrl
-        ? { $credential: secretUrl, scheme: { type: 'url' } }
-        : typeof ctx.config.auth === 'string' && ctx.config.auth
-          ? { $credential: ctx.config.auth }
-          : (ctx.config.auth as Credential | undefined) || undefined,
-      ...(body === undefined || method === 'GET' ? {} : { body: body as Json }),
-    });
-    const text = await res.text();
-    if (!res.ok)
-      throw new NodeError('http-error', `HTTP ${res.status}`, {
-        retryable: res.status >= 500,
-        data: { status: res.status } as Json,
+    const request = async (to: string): Promise<Page> => {
+      const res = await send(to, {
+        method,
+        headers: (ctx.config.headers ?? undefined) as Record<string, string> | undefined,
+        // Config holds the credential's name; a handle object is accepted too.
+        auth: secretUrl
+          ? { $credential: secretUrl, scheme: { type: 'url' } }
+          : typeof ctx.config.auth === 'string' && ctx.config.auth
+            ? { $credential: ctx.config.auth }
+            : (ctx.config.auth as Credential | undefined) || undefined,
+        ...(body === undefined || method === 'GET' ? {} : { body: body as Json }),
       });
-    let parsed: Json = null;
-    try {
-      parsed = JSON.parse(text) as Json;
-    } catch {
-      /* not JSON */
+      const text = await res.text();
+      if (!res.ok)
+        throw new NodeError('http-error', `HTTP ${res.status}`, {
+          retryable: res.status >= 500,
+          data: { status: res.status } as Json,
+        });
+      let parsed: Json = null;
+      try {
+        parsed = JSON.parse(text) as Json;
+      } catch {
+        /* not JSON */
+      }
+      return { status: res.status, body: text, json: parsed, headers: res.headers };
+    };
+    const paged = !!ctx.config.paging && ctx.config.paging !== 'none';
+    if (paged && (method !== 'GET' || secretUrl))
+      throw new NodeError('bad-config', 'Paging needs the GET method and a url that is not a secret.');
+    if (paged && !URL.canParse(url)) throw new NodeError('bad-url', 'That is not a valid URL.');
+    // Without paging and a path to a list, `items` and `pages` send nothing.
+    if (!paged && !ctx.config.items) {
+      const { status, body: text, json } = await request(secretUrl ? 'https://secret.invalid/' : url);
+      return { status, body: text, json } as never;
     }
-    return { status: res.status, body: text, json: parsed };
+    const { last, items, pages } = await readPages(ctx.config, secretUrl ? 'https://secret.invalid/' : url, request);
+    return { status: last.status, body: last.body, json: last.json, items, pages };
   },
 });
 
