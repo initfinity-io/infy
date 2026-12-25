@@ -1,9 +1,9 @@
 {
   "catalogSchema": 1,
   "license": "Initfinity Catalog Data License 1.0, see DATA-LICENSE or https://initfinity.io/terms",
-  "catalogRevision": "e7dbc58c7df1b54f",
-  "appVersion": "1.7.2",
-  "generatedAt": "2026-12-23T01:48:40.688Z",
+  "catalogRevision": "b54d45f07d384f9a",
+  "appVersion": "1.8.0",
+  "generatedAt": "2026-12-25T21:20:35.073Z",
   "lang": "en",
   "nodes": [
     {
@@ -3643,6 +3643,70 @@
           "label": "Auth",
           "type": "credential",
           "description": "A saved credential used to authorize the request. The flow keeps only its name, never the secret."
+        },
+        {
+          "key": "paging",
+          "label": "Paging",
+          "type": "select",
+          "defaultValue": "none",
+          "options": [
+            {
+              "value": "none",
+              "label": "Off"
+            },
+            {
+              "value": "link",
+              "label": "Link header"
+            },
+            {
+              "value": "next",
+              "label": "Value in the reply"
+            },
+            {
+              "value": "page",
+              "label": "Page number"
+            }
+          ],
+          "description": "For a list that comes in pages: how to find the next one. All pages are read and joined on Items, or the node fails."
+        },
+        {
+          "key": "items",
+          "label": "Items path",
+          "type": "string",
+          "description": "Where the list is in the reply, such as data.items. Empty when the reply itself is the list."
+        },
+        {
+          "key": "nextPath",
+          "label": "Next page path",
+          "type": "string",
+          "description": "With Value in the reply: where the address or cursor of the next page is, such as paging.next."
+        },
+        {
+          "key": "nextParam",
+          "label": "Cursor parameter",
+          "type": "string",
+          "description": "With Value in the reply: the URL parameter that takes the value. Empty when the value is an address."
+        },
+        {
+          "key": "pageParam",
+          "label": "Page parameter",
+          "type": "string",
+          "defaultValue": "page",
+          "description": "With Page number: the URL parameter that holds the number."
+        },
+        {
+          "key": "firstPage",
+          "label": "First page",
+          "type": "number",
+          "defaultValue": 1,
+          "description": "With Page number: the number of the first page, 1 or 0 for most services."
+        },
+        {
+          "key": "maxPages",
+          "label": "Page limit",
+          "type": "number",
+          "defaultValue": 100,
+          "description": "The node fails when there are more pages than this, up to 1,000."
         }
       ],
       "ports": [
@@ -3673,6 +3737,20 @@
           "direction": "output",
           "kind": "data",
           "dataType": "any"
+        },
+        {
+          "id": "items",
+          "label": "Items",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "pages",
+          "label": "Pages",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
         }
       ],
       "credentials": [
@@ -5447,6 +5525,345 @@
           "direction": "output",
           "kind": "data",
           "dataType": "any"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.table.append",
+      "label": "Add to Table",
+      "description": "Adds rows to the end of a table in a SQLite file, always as new ones.",
+      "icon": "📎",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "device"
+      ],
+      "keywords": [
+        "table",
+        "append"
+      ],
+      "fields": [
+        {
+          "key": "file",
+          "label": "File",
+          "type": "string",
+          "description": "The SQLite file that holds the table, such as /workspace/crm.sqlite."
+        },
+        {
+          "key": "table",
+          "label": "Table",
+          "type": "string",
+          "description": "The name of the table in the file."
+        },
+        {
+          "key": "create",
+          "label": "Create if missing",
+          "type": "boolean",
+          "defaultValue": true,
+          "description": "Makes the file and the table on the first write. When off, a missing one fails the node."
+        },
+        {
+          "key": "newColumns",
+          "label": "New fields",
+          "type": "select",
+          "defaultValue": "add",
+          "options": [
+            {
+              "value": "add",
+              "label": "Add a column"
+            },
+            {
+              "value": "ignore",
+              "label": "Leave it out"
+            },
+            {
+              "value": "fail",
+              "label": "Fail"
+            }
+          ],
+          "description": "What to do with a field the table has no column for."
+        }
+      ],
+      "ports": [
+        {
+          "id": "rows",
+          "label": "Rows",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "count",
+          "label": "Count",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
+        },
+        {
+          "id": "ids",
+          "label": "Row ids",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.table.find",
+      "label": "Find in Table",
+      "description": "Reads rows from a table in a SQLite file.",
+      "icon": "🪣",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "device"
+      ],
+      "keywords": [
+        "table",
+        "find"
+      ],
+      "fields": [
+        {
+          "key": "file",
+          "label": "File",
+          "type": "string",
+          "description": "The SQLite file that holds the table, such as /workspace/crm.sqlite."
+        },
+        {
+          "key": "table",
+          "label": "Table",
+          "type": "string",
+          "description": "The name of the table in the file."
+        },
+        {
+          "key": "conditions",
+          "label": "Conditions",
+          "type": "json",
+          "defaultValue": [],
+          "description": "A list of tests, each with a column (path), a test (op), and a value (than). With none, every row passes."
+        },
+        {
+          "key": "combine",
+          "label": "Keep when",
+          "type": "select",
+          "defaultValue": "all",
+          "options": [
+            {
+              "value": "all",
+              "label": "All hold"
+            },
+            {
+              "value": "any",
+              "label": "Any holds"
+            }
+          ],
+          "description": "All keeps a row when every condition holds; Any when at least one does. A wired Match must always hold."
+        },
+        {
+          "key": "columns",
+          "label": "Columns",
+          "type": "string",
+          "defaultValue": "",
+          "description": "The columns to read, separated by commas. Empty reads all of them."
+        },
+        {
+          "key": "sort",
+          "label": "Sort",
+          "type": "json",
+          "defaultValue": [],
+          "description": "A list of columns to sort by, such as [{\"column\": \"name\", \"dir\": \"asc\"}]. Up to 4."
+        },
+        {
+          "key": "limit",
+          "label": "Limit",
+          "type": "number",
+          "defaultValue": 100,
+          "description": "The most rows to return, up to 10,000. More is true when it left some out."
+        },
+        {
+          "key": "offset",
+          "label": "Skip",
+          "type": "number",
+          "defaultValue": 0,
+          "description": "How many rows to pass over first, to read a table page by page."
+        }
+      ],
+      "ports": [
+        {
+          "id": "match",
+          "label": "Match",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "rows",
+          "label": "Rows",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "first",
+          "label": "First",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "count",
+          "label": "Count",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
+        },
+        {
+          "id": "more",
+          "label": "More",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "boolean"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.table.upsert",
+      "label": "Save to Table",
+      "description": "Adds new rows to a table in a SQLite file, and updates the ones that are already there.",
+      "icon": "💾",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "device"
+      ],
+      "keywords": [
+        "table",
+        "upsert"
+      ],
+      "fields": [
+        {
+          "key": "file",
+          "label": "File",
+          "type": "string",
+          "description": "The SQLite file that holds the table, such as /workspace/crm.sqlite."
+        },
+        {
+          "key": "table",
+          "label": "Table",
+          "type": "string",
+          "description": "The name of the table in the file."
+        },
+        {
+          "key": "key",
+          "label": "Key",
+          "type": "string",
+          "description": "The column that tells rows apart, such as id. Separate several with commas. Every row needs a value for it."
+        },
+        {
+          "key": "create",
+          "label": "Create if missing",
+          "type": "boolean",
+          "defaultValue": true,
+          "description": "Makes the file and the table on the first write. When off, a missing one fails the node."
+        },
+        {
+          "key": "newColumns",
+          "label": "New fields",
+          "type": "select",
+          "defaultValue": "add",
+          "options": [
+            {
+              "value": "add",
+              "label": "Add a column"
+            },
+            {
+              "value": "ignore",
+              "label": "Leave it out"
+            },
+            {
+              "value": "fail",
+              "label": "Fail"
+            }
+          ],
+          "description": "What to do with a field the table has no column for."
+        },
+        {
+          "key": "missing",
+          "label": "Rows no longer there",
+          "type": "select",
+          "defaultValue": "keep",
+          "options": [
+            {
+              "value": "keep",
+              "label": "Keep"
+            },
+            {
+              "value": "mark",
+              "label": "Mark with a date"
+            },
+            {
+              "value": "delete",
+              "label": "Delete"
+            }
+          ],
+          "description": "What to do with a stored row that is not in this call. For a table that copies a source; send all of its rows in one call."
+        },
+        {
+          "key": "removedColumn",
+          "label": "Date column",
+          "type": "string",
+          "defaultValue": "removed_at",
+          "description": "With Mark with a date: the column that holds when a row went missing."
+        }
+      ],
+      "ports": [
+        {
+          "id": "rows",
+          "label": "Rows",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "inserted",
+          "label": "New",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "updated",
+          "label": "Changed",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "removed",
+          "label": "Removed",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "unchanged",
+          "label": "Unchanged",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
+        },
+        {
+          "id": "total",
+          "label": "Total",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
         }
       ],
       "credentials": []
