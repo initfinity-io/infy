@@ -22,12 +22,14 @@ interface FindRequest extends Target {
   offset: number;
 }
 
+type Missing = 'keep' | 'mark' | 'delete';
+
 /** What the host provides behind `ctx.cap('table')`: tables in SQLite files, with the path check and the recorded call. */
 export interface TableCapability {
   append(req: WriteRequest): Promise<{ count: number; ids: Json[] }>;
   upsert(
-    req: WriteRequest & { key: string[] },
-  ): Promise<{ inserted: Row[]; updated: Row[]; unchanged: number; total: number }>;
+    req: WriteRequest & { key: string[]; missing: Missing; removedColumn: string; now: string },
+  ): Promise<{ inserted: Row[]; updated: Row[]; removed: Row[]; unchanged: number; total: number }>;
   find(req: FindRequest): Promise<{ rows: Row[]; more: boolean }>;
 }
 
@@ -39,6 +41,8 @@ declare module '@initfinity/node-api' {
 
 type Config = { [k: string]: unknown };
 
+const MISSING = ['keep', 'mark', 'delete'] as const;
+const REMOVED = 'removed_at';
 const NEW_COLUMNS = ['add', 'ignore', 'fail'] as const;
 const target = { file: field.string(), table: field.string() };
 const writing = { create: field.boolean({ default: true }), newColumns: field.select(NEW_COLUMNS, 'add') };
@@ -70,7 +74,9 @@ function list(v: unknown, what: string, code: string): { [k: string]: Json }[] {
 /**
  * Adds rows to a table in a SQLite file, and updates the ones whose `key` is already there. `rows` is an object or a
  * list of them, with column names as fields; only the fields a row has are written. `inserted` and `updated` hold the
- * rows that were new or did change, so a flow can act on just those.
+ * rows that were new or did change, so a flow can act on just those. To keep a table equal to a source, give all rows of
+ * the source in one call and set `missing`: a stored row that is not among them is then dated in `removedColumn`
+ * (`mark`) or deleted, and its key is in `removed`. A call with no rows removes nothing.
  */
 export const tableUpsert = defineNode({
   type: 'table.upsert',
@@ -80,14 +86,28 @@ export const tableUpsert = defineNode({
   outputs: {
     inserted: port.array(port.any()),
     updated: port.array(port.any()),
+    removed: port.array(port.any()),
     unchanged: port.number(),
     total: port.number(),
   },
-  config: { ...target, key: field.string(), ...writing },
+  config: {
+    ...target,
+    key: field.string(),
+    ...writing,
+    missing: field.select(MISSING, 'keep'),
+    removedColumn: field.string({ default: REMOVED }),
+  },
   run: async ({ rows }, ctx) => {
     const c = ctx.config as Config;
+    const missing = MISSING.find((m) => m === c.missing) ?? 'keep';
     return {
-      ...(await ctx.cap('table').upsert({ ...writeOf(c, (rows ?? null) as Json), key: names(c.key) })),
+      ...(await ctx.cap('table').upsert({
+        ...writeOf(c, (rows ?? null) as Json),
+        key: names(c.key),
+        missing,
+        removedColumn: String(c.removedColumn || REMOVED),
+        now: missing === 'mark' ? new Date(await ctx.now()).toISOString() : '',
+      })),
     };
   },
 });

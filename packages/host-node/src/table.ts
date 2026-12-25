@@ -10,6 +10,7 @@ import {
   encode,
   fold,
   isUnique,
+  literal,
   MAX_COLUMNS,
   quote,
   type Sql,
@@ -130,16 +131,21 @@ function append(db: TableDb, req: TableAppendRequest, rows: TableRow[]): TableAp
 }
 
 function upsert(db: TableDb, req: TableUpsertRequest, rows: TableRow[], key: string[]): TableUpsertResult {
-  const info = prepare(db, req, rows, key);
+  const marks = req.missing === 'mark';
+  // A row that is here is not missing, so a mark from an earlier call is cleared.
+  const stored = marks ? rows.map((row) => ({ ...row, [req.removedColumn]: null })) : rows;
+  const info = prepare(db, req, stored, key);
   const table = quote(info.name);
   const keyCols = key.map((k) => columnOf(info, k));
   const keySet = new Set(keyCols);
+  const id = (r: unknown[] | undefined): string => JSON.stringify(r?.slice(1).map((c) => [typeof c, String(c)]));
   /** What became of each distinct key, by its stored value, so a key that repeats in one call is reported once. */
   const done = new Map<string, { kind: 'inserted' | 'updated' | 'unchanged'; row: TableRow }>();
 
   rows.forEach((row, i) => {
     atRow(i, req.file, () => {
-      const set = cells(info, row);
+      const values = stored[i] ?? row;
+      const set = cells(info, values);
       const isKey = set.filter((c) => keySet.has(c.col));
       const rest = set.filter((c) => !keySet.has(c.col));
       const where = isKey.map((c) => `${quote(c.col)} = +${c.value.sql}`).join(' AND ');
@@ -148,11 +154,10 @@ function upsert(db: TableDb, req: TableUpsertRequest, rows: TableRow[], key: str
       const same = rest.map((c) => `${quote(c.col)} IS +${c.value.sql} COLLATE BINARY`).join(' AND ') || '1';
       const look = `SELECT ${selectList([same, ...keyCols.map(quote)])} FROM ${table} WHERE ${where}`;
       const lookParams = [...rest.flatMap((c) => c.value.params), ...whereParams];
-      const id = (r: unknown[] | undefined): string => JSON.stringify(r?.slice(1).map((c) => [typeof c, String(c)]));
 
       const [found] = db.all(look, lookParams);
       if (!found) {
-        insert(db, info, row);
+        insert(db, info, values);
         done.set(id(db.all(look, lookParams)[0]), { kind: 'inserted', row });
         return;
       }
@@ -170,10 +175,30 @@ function upsert(db: TableDb, req: TableUpsertRequest, rows: TableRow[], key: str
       }
     });
   });
+  const removed: TableRow[] = [];
+  if (req.missing !== 'keep') {
+    const mark = marks ? quote(columnOf(info, req.removedColumn)) : '';
+    // A row with an empty key was not saved by this node, so it is left alone.
+    const known = keyCols.map((c) => `${quote(c)} IS NOT NULL`).join(' AND ');
+    const gone = db
+      .all(
+        `SELECT ${selectList(['1', ...keyCols.map(quote)])} FROM ${table} WHERE ${known}${marks ? ` AND ${mark} IS NULL` : ''}`,
+      )
+      .filter((r) => !done.has(id(r)));
+    for (const r of gone) {
+      const at = keyCols.map((c, i) => ({ col: quote(c), value: literal(r[i + 1]) }));
+      const where = at.map((c) => `${c.col} = +${c.value.sql}`).join(' AND ');
+      const params = at.flatMap((c) => c.value.params);
+      if (marks) db.all(`UPDATE ${table} SET ${mark} = ? WHERE ${where}`, [req.now, ...params]);
+      else db.all(`DELETE FROM ${table} WHERE ${where}`, params);
+      removed.push(Object.fromEntries(keyCols.map((c, i) => [c, decode(r[i + 1])])));
+    }
+  }
   const of = (kind: string) => [...done.values()].filter((d) => d.kind === kind).map((d) => d.row);
   return {
     inserted: of('inserted'),
     updated: of('updated'),
+    removed,
     unchanged: of('unchanged').length,
     total: rows.length,
   };
@@ -194,6 +219,17 @@ function checkKey(rows: TableRow[], key: string[]): void {
     if (missing.length > 0)
       throw new NodeError('missing-key', `Row ${i + 1} has no value for the key ${missing.join(', ')}.`);
   });
+}
+
+/** The mark is this node's own column: a row that brings the same field, or a key on it, would fight over it. */
+function checkMark(rows: TableRow[], req: TableUpsertRequest): void {
+  checkName(req.removedColumn, 'column');
+  const mark = fold(req.removedColumn);
+  if ([...req.key, ...rows.flatMap((r) => Object.keys(r))].some((n) => fold(n) === mark))
+    throw new NodeError(
+      'bad-column',
+      `The rows already have a field ${req.removedColumn}. Name another column for the removal date.`,
+    );
 }
 
 /**
@@ -223,7 +259,8 @@ export function tableOperations(driver: TableDriver): TableCapability {
       checkName(req.table, 'table');
       const rows = readRows(req.rows);
       checkKey(rows, req.key);
-      if (rows.length === 0) return { inserted: [], updated: [], unchanged: 0, total: 0 };
+      if (req.missing === 'mark') checkMark(rows, req);
+      if (rows.length === 0) return { inserted: [], updated: [], removed: [], unchanged: 0, total: 0 };
       return open(req.file, { mode: 'write', create: req.create }, (db) => upsert(db, req, rows, req.key));
     },
     async find(req) {

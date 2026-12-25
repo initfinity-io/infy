@@ -14,6 +14,12 @@ export interface TableTarget {
 /** What to do with a field that the table has no column for. */
 export type NewColumns = 'add' | 'ignore' | 'fail';
 
+/**
+ * What to do with a stored row whose key is not among the rows of the call: leave it, note when it went missing, or
+ * delete it. A call with no rows never touches one, so a source that answered with nothing cannot empty a table.
+ */
+export type MissingRows = 'keep' | 'mark' | 'delete';
+
 /** Rows to add to a table. */
 export interface TableAppendRequest extends TableTarget {
   rows: Json;
@@ -25,6 +31,10 @@ export interface TableAppendRequest extends TableTarget {
 /** Rows to add or, when `key` already exists, to update. */
 export interface TableUpsertRequest extends TableAppendRequest {
   key: string[];
+  missing: MissingRows;
+  /** With `mark`: the column that holds when a row went missing, and the time to write. */
+  removedColumn: string;
+  now: string;
 }
 
 /** One test of a column, with an operator from `std.switch`. */
@@ -56,6 +66,8 @@ export interface TableAppendResult {
 export interface TableUpsertResult {
   inserted: TableRow[];
   updated: TableRow[];
+  /** The keys of the rows that were marked or deleted because the call did not have them. */
+  removed: TableRow[];
   unchanged: number;
   total: number;
 }

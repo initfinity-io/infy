@@ -71,7 +71,18 @@ describe.each([
     db.close();
   };
   const upsert = (rows: Json, key = ['id'], o: object = {}) =>
-    t.upsert({ file, table: 't', rows, key, create: true, newColumns: 'add', ...o });
+    t.upsert({
+      file,
+      table: 't',
+      rows,
+      key,
+      create: true,
+      newColumns: 'add',
+      missing: 'keep',
+      removedColumn: 'removed_at',
+      now: 'T1',
+      ...o,
+    });
   const append = (rows: Json, o: object = {}) =>
     t.append({ file, table: 't', rows, create: true, newColumns: 'add', ...o });
   const find = (o: Partial<TableFindRequest> = {}) =>
@@ -95,8 +106,65 @@ describe.each([
         { id: 2, name: 'Bea' },
         { id: 3, name: 'Cy' },
       ]),
-    ).toEqual({ inserted: [{ id: 3, name: 'Cy' }], updated: [{ id: 2, name: 'Bea' }], unchanged: 1, total: 3 });
+    ).toEqual({
+      inserted: [{ id: 3, name: 'Cy' }],
+      updated: [{ id: 2, name: 'Bea' }],
+      removed: [],
+      unchanged: 1,
+      total: 3,
+    });
     expect((await find()).rows.map((r) => r.name)).toEqual(['Ada', 'Bea', 'Cy']);
+  });
+
+  it('deletes rows the call does not have, only when asked, and never for an empty call', async () => {
+    await upsert([{ id: 1 }, { id: 2 }, { id: 3 }]);
+    expect((await upsert([{ id: 1 }])).removed).toEqual([]);
+    expect((await upsert([], ['id'], { missing: 'delete' })).removed).toEqual([]);
+    expect((await find()).rows).toHaveLength(3);
+    expect(await upsert([{ id: 2 }, { id: 4 }], ['id'], { missing: 'delete' })).toMatchObject({
+      inserted: [{ id: 4 }],
+      removed: [{ id: 1 }, { id: 3 }],
+      unchanged: 1,
+    });
+    expect((await find()).rows).toEqual([{ id: 2 }, { id: 4 }]);
+  });
+
+  it('marks a missing row once, and clears the mark when it is back', async () => {
+    const mark = (rows: Json, now: string) => upsert(rows, ['id'], { missing: 'mark', now });
+    await upsert([{ id: 1 }, { id: 2 }]);
+    expect(await mark([{ id: 1 }], 'T1')).toMatchObject({ removed: [{ id: 2 }], updated: [], unchanged: 1 });
+    expect((await mark([{ id: 1 }], 'T2')).removed).toEqual([]);
+    expect((await find()).rows).toEqual([
+      { id: 1, removed_at: null },
+      { id: 2, removed_at: 'T1' },
+    ]);
+    expect(await mark([{ id: 1 }, { id: 2 }], 'T3')).toMatchObject({ removed: [], updated: [{ id: 2 }] });
+    expect((await find({ match: { id: 2 } })).rows[0]?.removed_at).toBeNull();
+    expect(await code(mark([{ id: 1, Removed_At: 'x' }], 'T4'))).toBe('bad-column');
+    expect(await code(upsert([{ id: 1 }], ['id'], { missing: 'mark', removedColumn: '' }))).toBe('bad-column');
+  });
+
+  it('removes by any kind of key, leaves rows with an empty key, and undoes all of it on a failure', async () => {
+    sql(`CREATE TABLE t (a, b TEXT COLLATE NOCASE, UNIQUE (a, b));
+      INSERT INTO t VALUES (9007199254740993, 'x'), (1.5, 'x'), ('it''s', 'x'), (x'00ff', 'x'), (NULL, 'x'), (1, 'KEEP');`);
+    const r = await upsert([{ a: 1, b: 'keep' }], ['a', 'b'], { missing: 'delete' });
+    expect(r.removed.map((x) => x.a)).toEqual(
+      expect.arrayContaining(['9007199254740993', 1.5, "it's", { blob: true, bytes: 2 }]),
+    );
+    expect(r.removed).toHaveLength(4);
+    expect((await find()).rows).toEqual(
+      expect.arrayContaining([
+        { a: null, b: 'x' },
+        { a: 1, b: 'KEEP' },
+      ]),
+    );
+    expect((await find()).rows).toHaveLength(2);
+
+    file = join(dir, `t${n++}.sqlite`);
+    sql(`CREATE TABLE t (id INTEGER PRIMARY KEY); INSERT INTO t VALUES (1), (2);
+      CREATE TRIGGER no BEFORE DELETE ON t BEGIN SELECT RAISE(ABORT, 'CHECK constraint failed: no'); END;`);
+    expect(await code(upsert([{ id: 3 }], ['id'], { missing: 'delete' }))).toBe('constraint');
+    expect((await find()).rows).toEqual([{ id: 1 }, { id: 2 }]);
   });
 
   it('writes only the fields a row has, and null clears one', async () => {
@@ -191,7 +259,7 @@ describe.each([
       { id: 1, a: 1 },
       { id: 1, a: 2, b: 3 },
     ]);
-    expect(r).toEqual({ inserted: [{ id: 1, a: 2, b: 3 }], updated: [], unchanged: 0, total: 2 });
+    expect(r).toEqual({ inserted: [{ id: 1, a: 2, b: 3 }], updated: [], removed: [], unchanged: 0, total: 2 });
     expect(
       (
         await upsert([

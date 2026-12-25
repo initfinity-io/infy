@@ -50,6 +50,7 @@ export {
 } from './remote.js';
 export type { RunStore } from './store.js';
 export {
+  type MissingRows,
   type NewColumns,
   type SqlCell,
   type SqlParam,

@@ -143,6 +143,21 @@ describe('table nodes in a flow', () => {
     expect((await start(flow([find(file)]), readOnly)).r?.state.outputs['find.count']).toBe(1);
   });
 
+  it('marks rows that vanished from the source with the time of the run', async () => {
+    const file = newFile();
+    await start(save(file, [{ id: 1 }, { id: 2 }]));
+    const f = save(file, [{ id: 1 }]);
+    Object.assign((f.nodes[1] as { config: object }).config, { missing: 'mark' });
+    const { r } = await start(f);
+    expect(r?.error).toBeUndefined();
+    expect(r?.state.outputs['save.removed']).toEqual([{ id: 2 }]);
+    const all = await start(flow([find(file)]));
+    expect(all.r?.state.outputs['find.rows']).toEqual([
+      { id: 1, removed_at: null },
+      { id: 2, removed_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/) },
+    ]);
+  });
+
   it('replays a write and a read from the log without the file', async () => {
     const file = newFile();
     const log: Logged[] = [];

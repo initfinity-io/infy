@@ -93,6 +93,11 @@
         "signature": "export interface McpTool { name: string; description?: string; inputSchema?: Json; outputSchema?: Json; }"
       },
       {
+        "name": "MissingRows",
+        "kind": "type",
+        "signature": "export type MissingRows = 'keep' | 'mark' | 'delete';"
+      },
+      {
         "name": "NewColumns",
         "kind": "type",
         "signature": "export type NewColumns = 'add' | 'ignore' | 'fail';"
@@ -240,12 +245,12 @@
       {
         "name": "TableUpsertRequest",
         "kind": "interface",
-        "signature": "export interface TableUpsertRequest extends TableAppendRequest { key: string[]; }"
+        "signature": "export interface TableUpsertRequest extends TableAppendRequest { key: string[]; missing: MissingRows; removedColumn: string; now: string; }"
       },
       {
         "name": "TableUpsertResult",
         "kind": "interface",
-        "signature": "export interface TableUpsertResult { inserted: TableRow[]; updated: TableRow[]; unchanged: number; total: number; }"
+        "signature": "export interface TableUpsertResult { inserted: TableRow[]; updated: TableRow[]; removed: TableRow[]; unchanged: number; total: number; }"
       },
       {
         "name": "anthropicMessages",
@@ -445,6 +450,11 @@
         "signature": "export interface McpTool { name: string; description?: string; inputSchema?: Json; outputSchema?: Json; }"
       },
       {
+        "name": "MissingRows",
+        "kind": "type",
+        "signature": "export type MissingRows = 'keep' | 'mark' | 'delete';"
+      },
+      {
         "name": "NewColumns",
         "kind": "type",
         "signature": "export type NewColumns = 'add' | 'ignore' | 'fail';"
@@ -567,12 +577,12 @@
       {
         "name": "TableUpsertRequest",
         "kind": "interface",
-        "signature": "export interface TableUpsertRequest extends TableAppendRequest { key: string[]; }"
+        "signature": "export interface TableUpsertRequest extends TableAppendRequest { key: string[]; missing: MissingRows; removedColumn: string; now: string; }"
       },
       {
         "name": "TableUpsertResult",
         "kind": "interface",
-        "signature": "export interface TableUpsertResult { inserted: TableRow[]; updated: TableRow[]; unchanged: number; total: number; }"
+        "signature": "export interface TableUpsertResult { inserted: TableRow[]; updated: TableRow[]; removed: TableRow[]; unchanged: number; total: number; }"
       },
       {
         "name": "createHost",

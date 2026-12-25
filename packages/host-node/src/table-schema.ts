@@ -53,6 +53,15 @@ export function encode(v: Json | undefined): Sql {
   return { sql: '?', params: [text] };
 }
 
+/** A stored value as SQL, exactly as it is, to find its own row again. */
+export function literal(v: SqlCell | undefined): Sql {
+  if (typeof v === 'bigint') return { sql: 'CAST(? AS INTEGER)', params: [String(v)] };
+  if (typeof v === 'number') return { sql: 'CAST(? AS REAL)', params: [v] };
+  if (v instanceof Uint8Array)
+    return { sql: `x'${[...v].map((b) => b.toString(16).padStart(2, '0')).join('')}'`, params: [] };
+  return v === undefined || v === null ? { sql: 'NULL', params: [] } : { sql: '?', params: [v] };
+}
+
 /** A stored value as JSON. Integers a JavaScript number cannot hold exactly become text; a blob becomes its size. */
 export function decode(v: SqlCell | undefined): Json {
   if (v === undefined || v === null) return null;

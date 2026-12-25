@@ -64,6 +64,7 @@ export { comfyui, genericRest, type RestAdapterOptions } from './remote-adapters
 export type { SandboxOptions } from './sandbox.js';
 export { type FileRunStore, fileRunStore, type RunStore } from './store.js';
 export {
+  type MissingRows,
   type NewColumns,
   type SqlCell,
   type SqlParam,
