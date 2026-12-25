@@ -4,7 +4,7 @@
 const EN = {
   'run.notFlow': 'Expected a flow in the initfinity.flow/1 format (JSON, or FDL 1).',
   'run.noTrigger': 'The flow has no trigger named {id} (triggers: {have}).',
-  'run.badInputs': 'The run inputs do not fit the flow: {problems}.',
+  'run.badInputs': 'The run inputs do not fit the flow. {problems}',
   'run.badJson': 'The file is not valid JSON.',
   'run.permission':
     'This flow needs permissions that were not granted: {codes}. Re-run with the matching --allow flag, or review the declaration first.',

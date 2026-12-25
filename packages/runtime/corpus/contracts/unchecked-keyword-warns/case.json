@@ -1,0 +1,16 @@
+{
+  "title": "A rule in the declared inputs that is not checked is a warning",
+  "flow": "flow.json",
+  "inputs": {
+    "n": 5
+  },
+  "expect": {
+    "status": "succeeded",
+    "diagnostics": [
+      {
+        "code": "IF1409",
+        "severity": "warning"
+      }
+    ]
+  }
+}

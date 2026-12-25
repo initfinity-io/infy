@@ -1,0 +1,28 @@
+{
+  "title": "Coerce mode leaves out a field the flow does not declare, with a warning",
+  "contract": {
+    "n": {
+      "type": "number"
+    }
+  },
+  "mode": "coerce",
+  "cases": [
+    {
+      "raw": {
+        "n": "1",
+        "token": "abc"
+      },
+      "expect": {
+        "inputs": {
+          "n": 1
+        },
+        "warnings": [
+          {
+            "code": "IF2103",
+            "path": "/inputs/token"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,79 +1,37 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+import type { Flow } from '@initfinity/flow-schema';
+import type { InputMode, InputsResult } from '@initfinity/runtime';
 
-type Schema = boolean | { [keyword: string]: unknown };
-const kind = (v: unknown): string =>
-  v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v;
-const isType = (v: unknown, t: string): boolean =>
-  t === 'number'
-    ? typeof v === 'number'
-    : t === 'integer'
-      ? Number.isInteger(v)
-      : kind(v) === t || (t === 'object' && kind(v) === 'object');
+type Runtime = Pick<typeof import('@initfinity/runtime'), 'validateInputs' | 'mapTriggerInput'>;
+type Trigger = NonNullable<Flow['triggers']>[number];
 
-/** The common JSON Schema keywords (type, enum, const, required, properties, items, bounds, pattern), enough to catch a wrong run input early. Unknown keywords are ignored. */
-export function checkValue(schema: Schema, value: unknown, at = '$'): string[] {
-  if (schema === true) return [];
-  if (schema === false) return [`${at}: no value is allowed here`];
-  const out: string[] = [];
-  const t = schema.type;
-  if (t !== undefined) {
-    const types = Array.isArray(t) ? (t as string[]) : [t as string];
-    if (!types.some((x) => isType(value, x))) return [`${at}: expected ${types.join(' or ')}, got ${kind(value)}`];
-  }
-  if (Array.isArray(schema.enum) && !schema.enum.some((e) => JSON.stringify(e) === JSON.stringify(value)))
-    out.push(`${at}: not one of ${JSON.stringify(schema.enum)}`);
-  if ('const' in schema && JSON.stringify(schema.const) !== JSON.stringify(value))
-    out.push(`${at}: must equal ${JSON.stringify(schema.const)}`);
-  if (typeof value === 'number') {
-    if (typeof schema.minimum === 'number' && value < schema.minimum)
-      out.push(`${at}: below the minimum ${schema.minimum}`);
-    if (typeof schema.maximum === 'number' && value > schema.maximum)
-      out.push(`${at}: above the maximum ${schema.maximum}`);
-  }
-  if (typeof value === 'string') {
-    if (typeof schema.minLength === 'number' && value.length < schema.minLength)
-      out.push(`${at}: shorter than ${schema.minLength}`);
-    if (typeof schema.maxLength === 'number' && value.length > schema.maxLength)
-      out.push(`${at}: longer than ${schema.maxLength}`);
-    if (typeof schema.pattern === 'string') {
-      try {
-        if (!new RegExp(schema.pattern).test(value)) out.push(`${at}: does not match ${schema.pattern}`);
-      } catch {
-        /* an unusable pattern is not the caller's fault */
-      }
-    }
-  }
-  if (Array.isArray(value)) {
-    if (typeof schema.minItems === 'number' && value.length < schema.minItems)
-      out.push(`${at}: fewer than ${schema.minItems} items`);
-    if (typeof schema.maxItems === 'number' && value.length > schema.maxItems)
-      out.push(`${at}: more than ${schema.maxItems} items`);
-    if (schema.items !== undefined && !Array.isArray(schema.items))
-      value.forEach((v, i) => out.push(...checkValue(schema.items as Schema, v, `${at}[${i}]`)));
-  }
-  if (kind(value) === 'object') {
-    const obj = value as Record<string, unknown>;
-    for (const r of (Array.isArray(schema.required) ? schema.required : []) as string[])
-      if (!(r in obj)) out.push(`${at}.${r}: required`);
-    const props = (schema.properties ?? {}) as Record<string, Schema>;
-    for (const [k, sub] of Object.entries(props)) if (k in obj) out.push(...checkValue(sub, obj[k], `${at}.${k}`));
-    if (schema.additionalProperties === false)
-      for (const k of Object.keys(obj)) if (!(k in props)) out.push(`${at}.${k}: not allowed`);
-  }
-  return out;
+const modeOf = (t: Trigger): InputMode | undefined => {
+  const mode = (t.config as { inputMode?: unknown } | undefined)?.inputMode;
+  return mode === 'strict' || mode === 'coerce' ? mode : undefined;
+};
+
+/** The inputs one trigger fire gives a run. As on the hosted service, they are checked only when the trigger asks for it. */
+export function triggerInputs(rt: Runtime, flow: Flow, trigger: Trigger, payload: never): InputsResult {
+  const inputs = rt.mapTriggerInput(trigger as never, payload);
+  const mode = modeOf(trigger);
+  return mode ? rt.validateInputs(flow.inputs, inputs, { mode }) : { ok: true, inputs, warnings: [] };
 }
 
-/** Checks run inputs against the flow's declared schemas; undeclared names are reported too. */
-export function checkRunInputs(
-  declared: Record<string, Schema> | undefined,
-  values: Record<string, unknown>,
-): string[] {
-  const out: string[] = [];
-  for (const [name, v] of Object.entries(values)) {
-    const schema = declared?.[name];
-    if (schema === undefined) out.push(`${name}: the flow does not declare this input`);
-    else out.push(...checkValue(schema, v, name));
-  }
-  return out;
+/**
+ * The inputs for `infy run`, checked and with defaults filled in. A trigger's `inputMode` decides how its payload is
+ * read. A trigger without one keeps to what was sent: those values are checked, and a missing input is not an error.
+ */
+export function runInputs(
+  rt: Pick<Runtime, 'validateInputs'>,
+  flow: Flow,
+  given: unknown,
+  trigger?: Trigger,
+): InputsResult {
+  const mode = trigger ? modeOf(trigger) : 'strict';
+  if (mode) return rt.validateInputs(flow.inputs, given, { mode });
+  const sent = Object.fromEntries(
+    Object.entries(flow.inputs ?? {}).filter(([name]) => Object.hasOwn((given ?? {}) as object, name)),
+  );
+  return rt.validateInputs(sent, given, { mode: 'strict' });
 }

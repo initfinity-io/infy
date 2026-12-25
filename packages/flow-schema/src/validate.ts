@@ -174,7 +174,7 @@ function moduleProblems(modules: unknown): Diagnostic[] {
   return out;
 }
 
-/** Cron needs five fields and an IANA zone, webhook a method and path, event a host source. */
+/** Cron needs five fields and an IANA zone, webhook a method and path (and a known `inputMode`, if any), event a host source. */
 function triggerConfigProblem(kind: unknown, config: unknown): string | undefined {
   if (kind !== 'cron' && kind !== 'webhook' && kind !== 'event') return undefined;
   const c = isObject(config) ? config : {};
@@ -185,6 +185,8 @@ function triggerConfigProblem(kind: unknown, config: unknown): string | undefine
   } else if (kind === 'webhook') {
     if (typeof c.method !== 'string' || typeof c.path !== 'string')
       return 'A webhook trigger needs a method and a path';
+    if (c.inputMode !== undefined && c.inputMode !== 'strict' && c.inputMode !== 'coerce')
+      return 'The inputMode of a webhook trigger must be "strict" or "coerce"';
   } else if (typeof c.source !== 'string' || !c.source.startsWith('host:'))
     return 'An event trigger needs a source such as "host:<name>"';
   return undefined;

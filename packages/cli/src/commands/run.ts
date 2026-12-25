@@ -4,7 +4,7 @@ import path from 'node:path';
 import { z } from 'zod/v4';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
-import { checkRunInputs } from '../input-check.js';
+import { runInputs } from '../input-check.js';
 import { localHostOptions } from '../local-host.js';
 import { withModules } from '../modules-v1.js';
 import { withGrantHint } from '../permission-hint.js';
@@ -87,10 +87,11 @@ export default defineCommand({
     if (input.resume && !input.runId)
       throw new CliError('USAGE_MISSING_ARGUMENT', msg('run.resumeNeedsId'), { pointer: '--resume' });
     const { flow } = await loadFlowV1(ctx, input.file);
-    let inputs: Record<string, never> | undefined;
-    if (input.input !== undefined) inputs = (await jsonArg(ctx, input.input, '--input')) as Record<string, never>;
+    let given: unknown;
+    if (input.input !== undefined) given = await jsonArg(ctx, input.input, '--input');
+    let trigger: NonNullable<typeof flow.triggers>[number] | undefined;
     if (input.on !== undefined) {
-      const trigger = flow.triggers?.find((t) => t.id === input.on);
+      trigger = flow.triggers?.find((t) => t.id === input.on);
       if (!trigger)
         throw new CliError(
           'USAGE_INVALID_VALUE',
@@ -99,20 +100,22 @@ export default defineCommand({
         );
       const payload = input.payload === undefined ? null : await jsonArg(ctx, input.payload, '--payload');
       const { mapTriggerInput } = await import('@initfinity/runtime');
-      inputs = { ...mapTriggerInput(trigger, payload as never), ...(inputs ?? {}) } as never;
-    }
-    if (inputs) {
-      const bad = checkRunInputs(flow.inputs as never, inputs);
-      if (bad.length > 0)
-        throw new CliError('USAGE_INVALID_VALUE', msg('run.badInputs', { problems: bad.join('; ') }), {
-          pointer: '--input',
-        });
+      given = { ...mapTriggerInput(trigger, payload as never), ...((given as object | undefined) ?? {}) };
     }
     const [rt, std, host] = await Promise.all([
       import('@initfinity/runtime'),
       import('@initfinity/nodes-std'),
       import('@initfinity/host-node'),
     ]);
+    // A resumed run keeps the inputs it started with.
+    const checked = input.resume ? undefined : runInputs(rt, flow, given, trigger);
+    if (checked && !checked.ok)
+      throw new CliError(
+        'USAGE_INVALID_VALUE',
+        msg('run.badInputs', { problems: checked.diagnostics.map((d) => `${d.message} (${d.code})`).join(' ') }),
+        { pointer: trigger && input.input === undefined ? '--payload' : '--input' },
+      );
+    const inputs = checked && Object.keys(checked.inputs).length > 0 ? checked.inputs : undefined;
     const nodes = std.stdImpls() as Record<string, unknown>;
     const modules = withModules(rt, flow as never, std.stdRegistry(), nodes);
     const nh = host.createNodeHost({
@@ -178,12 +181,15 @@ export default defineCommand({
       status,
       outputs: r.state.outputs as Record<string, unknown>,
       trace: r.trace,
-      diagnostics: r.diagnostics.map((d) => ({
-        code: d.code,
-        severity: d.severity,
-        message: d.message,
-        node: d.location,
-      })),
+      diagnostics: [
+        ...shown(checked?.warnings ?? []),
+        ...r.diagnostics.map((d) => ({
+          code: d.code,
+          severity: d.severity,
+          message: d.message,
+          node: d.location,
+        })),
+      ],
       ...(r.error
         ? {
             error: {

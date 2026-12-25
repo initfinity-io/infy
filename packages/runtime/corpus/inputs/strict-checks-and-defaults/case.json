@@ -1,0 +1,154 @@
+{
+  "title": "Strict mode fills defaults, and refuses a missing, mistyped, or unknown input",
+  "contract": {
+    "n": {
+      "type": "integer",
+      "required": true
+    },
+    "lang": {
+      "type": "string",
+      "default": "en"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "mode": "strict",
+  "cases": [
+    {
+      "raw": {
+        "n": 1
+      },
+      "expect": {
+        "inputs": {
+          "n": 1,
+          "lang": "en"
+        }
+      }
+    },
+    {
+      "raw": {
+        "n": 1,
+        "lang": "de",
+        "note": "x"
+      },
+      "expect": {
+        "inputs": {
+          "n": 1,
+          "lang": "de",
+          "note": "x"
+        }
+      }
+    },
+    {
+      "raw": {},
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2101",
+            "path": "/inputs/n"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "n": "5"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/n"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "n": null
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/n"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "n": 1.5
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/n"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "n": 1,
+        "x": 2
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2103",
+            "path": "/inputs/x"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "lang": 5,
+        "x": 2
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2101",
+            "path": "/inputs/n"
+          },
+          {
+            "code": "IF2102",
+            "path": "/inputs/lang"
+          },
+          {
+            "code": "IF2103",
+            "path": "/inputs/x"
+          }
+        ]
+      }
+    },
+    {
+      "raw": [
+        1
+      ],
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs"
+          }
+        ]
+      }
+    },
+    {
+      "raw": null,
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs"
+          }
+        ]
+      }
+    }
+  ]
+}

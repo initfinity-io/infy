@@ -14,6 +14,8 @@ corpus/<area>/<case>/
 
 `expect` holds the normative observable behavior: status, activation order, outputs, diagnostics and exit code. A runtime passes a case when its observable behavior matches `expect`.
 
+The `inputs` area has no flow. Each `case.json` there gives a `contract` (the `inputs` a flow declares), a `mode`, and a list of `cases`: `raw` values with the `inputs` and `warnings` that `validateInputs` must return, or the `diagnostics`, in order.
+
 ## `case.json`
 
 | Field | Meaning |

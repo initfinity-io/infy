@@ -1,0 +1,51 @@
+{
+  "title": "Coerce mode takes an empty field as missing, unless it is text",
+  "contract": {
+    "n": {
+      "type": "number",
+      "default": 3
+    },
+    "r": {
+      "type": "integer",
+      "required": true
+    },
+    "s": {
+      "type": "string",
+      "default": "x"
+    },
+    "l": {
+      "type": "array"
+    }
+  },
+  "mode": "coerce",
+  "cases": [
+    {
+      "raw": {
+        "n": "",
+        "r": "1",
+        "s": "",
+        "l": ""
+      },
+      "expect": {
+        "inputs": {
+          "n": 3,
+          "r": 1,
+          "s": ""
+        }
+      }
+    },
+    {
+      "raw": {
+        "r": ""
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2101",
+            "path": "/inputs/r"
+          }
+        ]
+      }
+    }
+  ]
+}

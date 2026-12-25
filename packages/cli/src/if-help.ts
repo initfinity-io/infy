@@ -145,6 +145,17 @@ export const IF_HELP: IfHelp[] = [
     example: 'infy upgrade flows/flow.json',
   },
   {
+    codes: 'IF1409',
+    first: 'IF1409',
+    last: 'IF1409',
+    meaning:
+      'contract-keyword-unchecked: the flow contract uses a schema keyword validateInputs does not check (warning)',
+    cause:
+      'An input declares a rule that is not checked before a run, such as `multipleOf`, or gives a checked rule a value that cannot be used, such as a pattern that does not compile. A value that breaks the rule can reach the flow.',
+    fix: 'Use a checked rule (`type`, `enum`, `const`, number, text and list limits, `pattern`, `format`, `items`, `properties`, `required`, `additionalProperties`), or test the value in the flow with `std.validate`.',
+    example: '"multipleOf": 5   ->   "enum": [5, 10, 15]',
+  },
+  {
     codes: 'IF2001 to IF2004',
     first: 'IF2001',
     last: 'IF2004',
@@ -163,6 +174,17 @@ export const IF_HELP: IfHelp[] = [
       'A network call failed before a response arrived, or the server answered 429, 5xx or 529. These are retried by default.',
     fix: 'Check the host and your connection. Add a `retry` setting on the node if the service is flaky.',
     example: 'retry: { "max": 3, "delayMs": 500 }',
+  },
+  {
+    codes: 'IF2101 to IF2104',
+    first: 'IF2101',
+    last: 'IF2104',
+    meaning:
+      'input-missing, input-type, input-unknown (strict only), input-coercion-failed (coerce only); pre-run refusals, no run id',
+    cause:
+      'The values given for a run do not fit the inputs the flow declares: one is missing (IF2101), breaks its schema (IF2102), has a name the flow does not declare (IF2103), or is text that cannot be read as the declared type (IF2104). No run was started.',
+    fix: 'Compare the values with `inputs` in the flow file. Numbers and booleans are not written in quotes. The message names the input and the rule, never the value.',
+    example: 'infy run flow.json --input \'{"count": 5}\'',
   },
   {
     codes: 'IF2301, IF2302',

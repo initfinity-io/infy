@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import { type Diagnostic, type Flow, type FlowNode, parsePortRef, validateFlow } from '@initfinity/flow-schema';
+import { uncheckedKeywords } from '../inputs/index.js';
 import { defined, lookup } from '../invariant.js';
 import { cachePolicy, checkCache } from './cache.js';
 import { hashJson } from './canonical.js';
@@ -81,6 +82,8 @@ export function compile(input: unknown, registryIn: Registry, host: HostInfo, de
       message: 'A stdio MCP server needs "exec", which this host does not grant.',
       found: 'exec',
     });
+  // Only a top-level run takes inputs from outside; a callee gets them from its caller.
+  if (depth === 0) diagnostics.push(...uncheckedKeywords(flow.inputs));
   const { children, diagnostics: childDiags } = compileChildren(flow, resolved, registry, host, depth, compile);
   diagnostics.push(...childDiags);
   const declaration = unionDeclaration(own, children.values());

@@ -105,6 +105,28 @@ describe('dev', () => {
     });
   });
 
+  it('answers 422 and starts no run when a payload does not fit and the trigger has an inputMode', async () => {
+    const f = JSON.parse(FLOW);
+    f.inputs = { a: { type: 'number', required: true }, b: { type: 'number', default: 5 } };
+    f.triggers[0].config.inputMode = 'coerce';
+    await withDev({ '/work/f.json': JSON.stringify(f) }, async ({ post, get }) => {
+      const bad = await post('/api/fire/hook', { id: 'k1', x: 'four' });
+      expect(bad.status).toBe(422);
+      const body = (await bad.json()) as any;
+      expect(body.diagnostics).toMatchObject([{ code: 'IF2104', path: '/inputs/a' }]);
+      expect(JSON.stringify(body)).not.toContain('four');
+      expect((await get('/api/runs/dev-1')).status).toBe(404);
+      // The refused fire did not use up its idempotency key.
+      expect(await (await post('/api/fire/hook', { id: 'k1', x: '4' })).json()).toMatchObject({ decision: 'started' });
+      let run: any;
+      for (let i = 0; i < 100 && run?.status !== 'succeeded'; i++) {
+        await new Promise((r) => setTimeout(r, 20));
+        run = await (await get('/api/runs/dev-1')).json().catch(() => undefined);
+      }
+      expect(run).toMatchObject({ status: 'succeeded', outputs: { 's.out': 9 } });
+    });
+  });
+
   it('a fired trigger starts a run with the mapped inputs; a repeated idempotency key is deduped', async () => {
     await withDev({ '/work/f.json': FLOW }, async ({ post, get }) => {
       const first = (await (await post('/api/fire/hook', { id: 'k1', x: 4, y: 5 })).json()) as any;

@@ -1,0 +1,13 @@
+{
+  "title": "A webhook trigger with an unknown inputMode does not compile",
+  "flow": "flow.json",
+  "expect": {
+    "status": "not-runnable",
+    "diagnostics": [
+      {
+        "code": "IF1306",
+        "severity": "error"
+      }
+    ]
+  }
+}

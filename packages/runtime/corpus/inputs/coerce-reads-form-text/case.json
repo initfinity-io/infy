@@ -1,0 +1,289 @@
+{
+  "title": "Coerce mode reads numbers, booleans, and single values from text",
+  "contract": {
+    "i": {
+      "type": "integer"
+    },
+    "n": {
+      "type": "number"
+    },
+    "b": {
+      "type": "boolean"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "s": {
+      "type": "string"
+    },
+    "m": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "mode": "coerce",
+  "cases": [
+    {
+      "raw": {
+        "i": "5",
+        "n": "5.5",
+        "b": "on"
+      },
+      "expect": {
+        "inputs": {
+          "i": 5,
+          "n": 5.5,
+          "b": true
+        }
+      }
+    },
+    {
+      "raw": {
+        "b": "false",
+        "n": "-3"
+      },
+      "expect": {
+        "inputs": {
+          "b": false,
+          "n": -3
+        }
+      }
+    },
+    {
+      "raw": {
+        "b": "off"
+      },
+      "expect": {
+        "inputs": {
+          "b": false
+        }
+      }
+    },
+    {
+      "raw": {
+        "b": "true"
+      },
+      "expect": {
+        "inputs": {
+          "b": true
+        }
+      }
+    },
+    {
+      "raw": {
+        "i": "5.5"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2104",
+            "path": "/inputs/i"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "i": "5.0"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2104",
+            "path": "/inputs/i"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "i": " 5"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2104",
+            "path": "/inputs/i"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "i": "99999999999999999999"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2104",
+            "path": "/inputs/i"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "n": "1e3"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2104",
+            "path": "/inputs/n"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "n": "0x10"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2104",
+            "path": "/inputs/n"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "b": "maybe"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2104",
+            "path": "/inputs/b"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "b": "constructor"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2104",
+            "path": "/inputs/b"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "tags": "a"
+      },
+      "expect": {
+        "inputs": {
+          "tags": [
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "raw": {
+        "ids": [
+          "1",
+          "2"
+        ]
+      },
+      "expect": {
+        "inputs": {
+          "ids": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "raw": {
+        "ids": "7"
+      },
+      "expect": {
+        "inputs": {
+          "ids": [
+            7
+          ]
+        }
+      }
+    },
+    {
+      "raw": {
+        "ids": [
+          "1",
+          "x"
+        ]
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2104",
+            "path": "/inputs/ids/1"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "s": "5"
+      },
+      "expect": {
+        "inputs": {
+          "s": "5"
+        }
+      }
+    },
+    {
+      "raw": {
+        "m": "4"
+      },
+      "expect": {
+        "inputs": {
+          "m": 4
+        }
+      }
+    },
+    {
+      "raw": {
+        "i": 5,
+        "b": true
+      },
+      "expect": {
+        "inputs": {
+          "i": 5,
+          "b": true
+        }
+      }
+    },
+    {
+      "raw": {
+        "n": true
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/n"
+          }
+        ]
+      }
+    }
+  ]
+}
