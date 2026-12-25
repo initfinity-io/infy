@@ -88,6 +88,7 @@ describe('uncheckedKeywords', () => {
     expect(
       at({ type: 'object', required: ['a'], properties: { a: { minLength: 1 } }, additionalProperties: false }),
     ).toEqual([]);
+    expect(at({ type: 'string', 'x-multiline': true, items: { 'x-a': 1 } })).toEqual([]);
     expect(at(true)).toEqual([]);
   });
   it('finds rules at any depth, and known rules it cannot use', () => {

@@ -35,8 +35,11 @@ const typeOfValue = (v: unknown): string =>
 const typesOf = (s: Schema): string[] | undefined => (s.type === undefined ? undefined : ([s.type].flat() as string[]));
 const covers = (wide: string, narrow: string): boolean =>
   wide === narrow || (wide === 'number' && narrow === 'integer');
-/** Flow inputs mark requiredness with `required: true` on the schema itself; it is not part of the value's shape. */
-const shape = (s: Schema): Schema => {
+/** An `x-` keyword is a hint for whoever shows the value, such as a form. It never refuses one. */
+const isHint = (k: string): boolean => k.startsWith('x-');
+/** Flow inputs mark requiredness with `required: true` on the schema itself; that and hints are not part of the value's shape. */
+const shape = (all: Schema): Schema => {
+  const s = Object.fromEntries(Object.entries(all).filter(([k]) => !isHint(k)));
   const { required, ...rest } = s;
   return typeof required === 'boolean' ? rest : s;
 };
@@ -70,7 +73,7 @@ const values = (s: Schema): unknown[] | undefined =>
 
 /** Does `value` satisfy the schema? Covers the keywords `isSubschema` understands; anything else is treated as not satisfied. */
 function valid(value: unknown, s: Schema): boolean {
-  if (Object.keys(s).some((k) => !KNOWN.has(k))) return false;
+  if (Object.keys(s).some((k) => !KNOWN.has(k) && !isHint(k))) return false;
   const t = typesOf(s);
   if (t && !t.some((x) => covers(x, typeOfValue(value)))) return false;
   const vs = values(s);

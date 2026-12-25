@@ -180,7 +180,8 @@ export function uncheckedIn(schema: unknown, path: string): { path: string; keyw
   if (!isObject(schema)) return [];
   const out: { path: string; keyword: string }[] = [];
   for (const [keyword, v] of Object.entries(schema)) {
-    if (NOTES.has(keyword)) continue;
+    // `x-` keywords are hints for whoever shows the value, such as a form.
+    if (NOTES.has(keyword) || keyword.startsWith('x-')) continue;
     if (!CHECKED.has(keyword) || !usable(keyword, v)) out.push({ path: path + step(keyword), keyword });
   }
   if (isObject(schema.properties))

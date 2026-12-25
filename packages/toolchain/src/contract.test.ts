@@ -64,6 +64,16 @@ describe('checkAgainst', () => {
       { kind: 'output-widened', name: 'y' },
     ]);
   });
+  it('does not count a hint for a form as a change, at any depth', () => {
+    const of = (x: object, enumOf?: string[]) => ({
+      inputs: {
+        a: { type: 'object', properties: { b: { type: 'string', ...(enumOf ? { enum: enumOf } : {}), ...x } } },
+      },
+    });
+    expect(checkAgainst(of({}), of({ 'x-multiline': true })).breaking).toBe(false);
+    expect(checkAgainst(of({ 'x-multiline': true }), of({ 'x-multiline': false })).breaking).toBe(false);
+    expect(checkAgainst(of({}), of({ 'x-multiline': true }, ['v'])).breaking).toBe(true);
+  });
   it('needs a version to count as bumped', () => {
     expect(checkAgainst(prev, { inputs: prev.inputs }).diagnostics).toHaveLength(1);
   });
