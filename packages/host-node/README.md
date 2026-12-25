@@ -2,7 +2,7 @@
 
 Runs Initfinity flows on Node.js: permissions, sandboxed code nodes, run storage, credentials, model providers and MCP.
 
-Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+Requires Node.js 22.13 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
 
 ```sh
 npm install @initfinity/host-node @initfinity/runtime @initfinity/nodes-std @initfinity/fdl
@@ -37,7 +37,7 @@ console.log(result.status, result.state.outputs['s.out']); // succeeded 5
 
 Nothing is granted unless `permissions` says so.
 
-ESM only; needs Node.js 22 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_host-node.html>. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22.13 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_host-node.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

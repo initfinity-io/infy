@@ -18,6 +18,7 @@ import type { LlmProvider } from './llm.js';
 import type { McpOptions } from './mcp.js';
 import type { QuickJsOptions } from './quickjs.js';
 import type { RemoteOptions } from './remote.js';
+import type { TableDriver } from './table-types.js';
 
 /** How a node type runs: signed first-party code inline, everything else in QuickJS. */
 export type NodeImpl =
@@ -61,6 +62,8 @@ export interface HostCoreOptions {
     list?(path: string): Promise<string[]>;
     remove?(path: string): Promise<void>;
   };
+  /** SQLite files for the table nodes, behind the `table` capability. Each path is checked against `permissions.fs` first. Absent means no tables. */
+  tables?: TableDriver;
   /** Where untrusted code runs, made once per bound host: an isolated worker. Absent runs QuickJS on the calling thread. */
   sandbox?: () => { run(inv: Invocation, code: string, o: QuickJsOptions): Promise<Outcome>; dispose(): void };
 }

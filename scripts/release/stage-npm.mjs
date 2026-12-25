@@ -42,7 +42,7 @@ const pkg = {
   type: 'module',
   bin: { initfinity: './bin/initfinity.js', infy: './bin/initfinity.js' },
   files: ['bin', 'dist/bundle', 'data', 'CHANGELOG.md', ...Object.keys(licenses)],
-  engines: { node: '>=22' },
+  engines: { node: '>=22.13' },
   repository: { type: 'git', url: 'git+https://github.com/initfinity-io/infy.git' },
   homepage: 'https://initfinity.io',
   bugs: { url: 'https://github.com/initfinity-io/infy/issues' },

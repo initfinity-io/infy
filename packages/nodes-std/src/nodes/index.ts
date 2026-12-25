@@ -62,6 +62,7 @@ export { CONDITION_OPS, holds } from './ops.js';
 export { totpGenerate, totpVerify } from './otp.js';
 export { type RemoteCapability, remoteCall } from './remote.js';
 export { parseSwitchRules, type SwitchRule, stop, switchNode, switchPorts } from './route.js';
+export { type TableCapability, tableAppend, tableFind, tableUpsert } from './table.js';
 export { cryptoHash, cryptoUuid, delay, interval, timeElapsed, timeNow, zoneParts } from './util.js';
 export { linkPreview, parseFeed, parsePreview, rss, webUrl } from './web.js';
 export { xmlBuild, xmlParse } from './xml.js';

@@ -49,3 +49,21 @@ export {
   type RemoteStatus,
 } from './remote.js';
 export type { RunStore } from './store.js';
+export {
+  type NewColumns,
+  type SqlCell,
+  type SqlParam,
+  type TableAppendRequest,
+  type TableAppendResult,
+  type TableCapability,
+  type TableCondition,
+  type TableDb,
+  type TableDriver,
+  type TableFindRequest,
+  type TableFindResult,
+  type TableRow,
+  type TableTarget,
+  type TableUpsertRequest,
+  type TableUpsertResult,
+  tableOperations,
+} from './table.js';

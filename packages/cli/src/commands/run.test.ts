@@ -38,6 +38,16 @@ const run = async (argv: string[], files: Record<string, string>, store = memSto
 };
 
 describe('run', () => {
+  it('names --allow-fs when a table node has no grant', async () => {
+    const f = flow([node('t', 'std.table.find', { file: '/work/data/crm.sqlite', table: 'people' })]);
+    const r = await run(['t.json'], { '/work/t.json': f });
+    expect(r.exit).toBe(13);
+    expect(JSON.stringify(r.envelope)).toContain('--allow-fs');
+    // With the grant it gets as far as looking for the file.
+    const ok = await run(['t.json', '--allow-fs', '/work/data'], { '/work/t.json': f });
+    expect(JSON.stringify(ok.envelope)).toContain('There is no file /work/data/crm.sqlite.');
+  });
+
   it('runs a flow, prints its outputs and exits 0', async () => {
     const r = await run(['flows/sum.json', '--run-id', 'r1'], { '/work/flows/sum.json': SUM });
     expect(r.exit).toBe(0);

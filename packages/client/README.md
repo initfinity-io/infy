@@ -2,7 +2,7 @@
 
 A typed client for the Initfinity cloud API (`/api/cli/v1`). The types are generated from the API's OpenAPI document (`openapi.json`, also served at `/api/cli/v1/openapi.json`), so a wrong path, a missing `If-Match` header or a misspelled body field is a compile error.
 
-Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+Requires Node.js 22.13 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
 
 ```sh
 npm install @initfinity/client
@@ -29,11 +29,11 @@ try {
 - Failures throw `ApiError` (`kind`, `status`, `code`, `message`, `requestId`). Pass `lenient: true` to get error answers back instead.
 - `idempotencyKey` sends `Idempotency-Key` and retries a lost connection or a 5xx up to two more times with the same key.
 - Redirects are refused, so a token is only ever sent to the address you chose. The token is never logged.
-- Works anywhere with `fetch` (Node 22+, browsers, Workers); pass your own with the `fetch` option.
+- Works anywhere with `fetch` (Node 22.13+, browsers, Workers); pass your own with the `fetch` option.
 
 `openapi.json` and `src/schema.ts` are generated from the server's API description; do not edit them by hand. Tests fail if either file is stale.
 
-ESM only; needs Node.js 22 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_client.html>. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22.13 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_client.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

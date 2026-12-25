@@ -9,6 +9,7 @@ const FLAGS: { [grant: string]: string } = {
   code: '--allow-code',
   'cap:llm': '--allow-llm',
   'cap:mcp': '--allow-mcp <server>',
+  'cap:table': '--allow-fs <path>',
   secrets: 'an INFY_CRED_<NAME> environment variable per credential',
 };
 

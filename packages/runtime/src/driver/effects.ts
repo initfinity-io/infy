@@ -20,7 +20,14 @@ export interface Recorded {
   value?: Json;
 }
 
-const LABELS: Record<string, string> = { llm: 'llm', mcp: 'mcp', remote: 'remote', fetch: 'http' };
+// Stored rows can hold text that came from the web in an earlier run, so what a read returns is tainted.
+const LABELS: Record<string, string> = {
+  llm: 'llm',
+  mcp: 'mcp',
+  remote: 'remote',
+  fetch: 'http',
+  'cap:table.read': 'table',
+};
 
 /**
  * Taint labels for the effect kinds an attempt performed.

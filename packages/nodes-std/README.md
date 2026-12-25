@@ -1,8 +1,8 @@
 # @initfinity/nodes-std
 
-The standard `std.*` nodes for the Initfinity flow runtime: data and text handling, logic, math, HTTP, time, cryptography, model calls and more. None of them needs a user interface.
+The standard `std.*` nodes for the Initfinity flow runtime: data and text handling, logic, math, HTTP, time, cryptography, model calls, tables in SQLite files, and more. None of them needs a user interface.
 
-Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+Requires Node.js 22.13 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
 
 ```sh
 npm install @initfinity/nodes-std
@@ -16,7 +16,7 @@ console.log(stdNodes.length, 'nodes, for example', stdRegistry().keys().slice(0,
 
 `stdRegistry()` gives the compiler the node types and `stdImpls()` gives a host their implementations; `@initfinity/host-node` has a complete example. To browse the nodes, run `infy nodes list` with the command line installed.
 
-ESM only; needs Node.js 22 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_nodes-std.html>. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22.13 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_nodes-std.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

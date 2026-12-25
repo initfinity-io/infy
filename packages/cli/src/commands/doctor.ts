@@ -43,11 +43,12 @@ export default defineCommand({
     if ((process.versions as Record<string, string | undefined>).bun) {
       add('runtime', 'ok', `built-in Bun ${(process.versions as Record<string, string | undefined>).bun}`);
     } else {
-      const major = Number(process.versions.node.split('.')[0]);
+      const [major = 0, minor = 0] = process.versions.node.split('.').map(Number);
+      const supported = major > 22 || (major === 22 && minor >= 13);
       add(
         'node',
-        major >= 22 ? 'ok' : 'fail',
-        `Node ${process.versions.node}${major >= 22 ? '' : ' (22 or newer is required)'}`,
+        supported ? 'ok' : 'fail',
+        `Node ${process.versions.node}${supported ? '' : ' (22.13 or newer is required)'}`,
       );
     }
 

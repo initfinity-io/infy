@@ -50,7 +50,7 @@ Each package carries its own `LICENSE` and `NOTICE`. Most are under the [Apache 
 
 ## Building locally
 
-You need Node.js 22 or later (`.nvmrc` says 24, which is what we recommend) and pnpm; `corepack enable` installs the pnpm version the repository pins. Or open the repository in a dev container or a Codespace, which does all of this for you.
+You need Node.js 22.13 or later (`.nvmrc` says 24, which is what we recommend) and pnpm; `corepack enable` installs the pnpm version the repository pins. Or open the repository in a dev container or a Codespace, which does all of this for you.
 
 From a clone of this repository, one command installs, builds, and tests:
 

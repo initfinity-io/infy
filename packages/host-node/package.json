@@ -27,7 +27,7 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "type": "module",
   "main": "./dist/index.js",
@@ -74,6 +74,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "sql.js": "1.15.2",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }
