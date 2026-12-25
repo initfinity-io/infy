@@ -23,6 +23,9 @@
     "description": {
       "type": "string"
     },
+    "tool": {
+      "type": "boolean"
+    },
     "nodes": {
       "type": "array",
       "items": {

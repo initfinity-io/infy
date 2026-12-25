@@ -87,6 +87,24 @@ describe('mcpToolOf', () => {
       outputSchema: { properties: { y: { type: 'number' } } },
     });
   });
+  it('makes a name every client accepts, and prefers the description to the name', () => {
+    const of = (over: object) => mcpToolOf({ ...flow, ...over } as Flow).tool!;
+    expect(of({ id: 'Summarize-URL v2' })).toMatchObject({ name: 'summarize_url_v2', title: 'F', description: 'F' });
+    expect(of({ description: ' Sums things. ' }).description).toBe('Sums things.');
+    expect(of({ description: '🙂'.repeat(1200) }).description).toBe('🙂'.repeat(1000));
+    expect(of({ id: `${'a'.repeat(63)}-b` }).name).toBe('a'.repeat(63));
+    expect(of({ id: '要約' }).name).toMatch(/^flow_[0-9a-f]{12}$/);
+    expect(of({ id: '要約' }).name).not.toBe(of({ id: '翻訳' }).name);
+  });
+  it('keeps the required list of an object input, and turns boolean schemas into objects', () => {
+    const o = { type: 'object', properties: { a: {} }, required: ['a'] };
+    const { inputSchema } = mcpToolOf({ ...flow, inputs: { o, any: true, never: false } } as unknown as Flow).tool!;
+    expect(inputSchema).toEqual({
+      type: 'object',
+      properties: { o, any: {}, never: { not: {} } },
+      additionalProperties: false,
+    });
+  });
   it('refuses a flow with no declarations', () => {
     const r = mcpToolOf({ ...flow, inputs: undefined, outputs: undefined });
     expect(r.tool).toBeUndefined();

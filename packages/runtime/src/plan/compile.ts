@@ -41,16 +41,16 @@ export function compile(input: unknown, registryIn: Registry, host: HostInfo, de
   );
   const { analysis, diagnostics: graphDiags } = checkGraph(flow);
   diagnostics.push(...graphDiags);
-  // IF1314: `$output` returns a value only from a subflow callee (depth > 0); at top level the edge goes nowhere.
+  // IF1314: at top level `$output.<name>` gives a declared output its value (`flowOutputs`); any other name goes nowhere.
   if (depth === 0)
     flow.edges.forEach((e, i) => {
-      if (e.to.startsWith('$output.'))
+      if (e.to.startsWith('$output.') && !Object.hasOwn(flow.outputs ?? {}, e.to.slice(8)))
         diagnostics.push({
           code: 'IF1314',
           slug: 'output-edge-top-level',
           severity: 'warning',
           path: `/edges/${i}/to`,
-          message: `Edge ${e.from} to ${e.to} returns nothing at top level. $output only returns values from a subflow; here the answer is the node's own port value.`,
+          message: `Edge ${e.from} to ${e.to} returns nothing, because the flow does not declare that output. Declare it in "outputs", or read the node's own port value.`,
         });
     });
   const slices = slicesOf(flow, resolved);

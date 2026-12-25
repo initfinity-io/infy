@@ -69,9 +69,9 @@ export const IF_HELP: IfHelp[] = [
     first: 'IF1310',
     last: 'IF1314',
     meaning:
-      'invalid retry or cache setting, subflow range not locked, concurrency cap above host cap (warning), overlapping streams, $output edge at top level (warning)',
+      'invalid retry or cache setting, subflow range not locked, concurrency cap above host cap (warning), overlapping streams, top-level $output edge to an undeclared output (warning)',
     cause:
-      'A `retry` or `cache` setting is invalid, a subflow range is not locked, the concurrency cap is above the host cap, two streams overlap, or a top-level flow has an edge to `$output` (a warning).',
+      'A `retry` or `cache` setting is invalid, a subflow range is not locked, the concurrency cap is above the host cap, two streams overlap, or a top-level flow has an edge to an `$output` name it does not declare (a warning).',
     fix: 'Read the message: it names the setting. Retry counts and delays are whole numbers; cache needs a key.',
     example: 'retry: { "max": 3, "delayMs": 500 }',
   },
@@ -129,7 +129,8 @@ export const IF_HELP: IfHelp[] = [
     codes: 'IF1407',
     first: 'IF1407',
     last: 'IF1407',
-    meaning: 'flow-untyped: a flow with no declared inputs or outputs served as an MCP tool (error)',
+    meaning:
+      'flow-untyped: a flow with no declared inputs or outputs served as an MCP tool (error), or marked tool: true (warning)',
     cause:
       'A flow with no declared inputs or outputs was served as an MCP tool. A tool needs a typed shape so a model knows how to call it.',
     fix: 'Declare `inputs` and `outputs` (a JSON Schema per named port) on the flow.',
@@ -154,6 +155,17 @@ export const IF_HELP: IfHelp[] = [
       'An input declares a rule that is not checked before a run, such as `multipleOf`, or gives a checked rule a value that cannot be used, such as a pattern that does not compile. A value that breaks the rule can reach the flow.',
     fix: 'Use a checked rule (`type`, `enum`, `const`, number, text and list limits, `pattern`, `format`, `items`, `properties`, `required`, `additionalProperties`), or test the value in the flow with `std.validate`.',
     example: '"multipleOf": 5   ->   "enum": [5, 10, 15]',
+  },
+  {
+    codes: 'IF1410',
+    first: 'IF1410',
+    last: 'IF1410',
+    meaning:
+      'tool-incomplete: a tool: true flow has no description, or a declared output nothing is wired to (warning)',
+    cause:
+      'The flow has `tool: true`, but an agent would get too little from it: there is no description to say when to use it, or it declares an output that nothing is wired to, so that output never comes back.',
+    fix: 'Write a `description` that says what the flow does and when to use it, and add an edge to `$output.<name>` for each declared output.',
+    example: 's.out -> $output.sum',
   },
   {
     codes: 'IF2001 to IF2004',

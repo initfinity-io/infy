@@ -46,7 +46,10 @@ export interface FlowParseResult {
 const ID = '[A-Za-z0-9_-]+';
 const TYPE = '[A-Za-z0-9_.-]+';
 const NODE_RE = new RegExp(`^(${ID})\\((${TYPE})(?:@(\\d+))?\\)([\\s\\S]*)$`);
-const EDGE_RE = new RegExp(`^(${ID}\\.[A-Za-z0-9_.-]+?)\\s*(?:-(loop|error)->|->)\\s*(${ID}\\.[A-Za-z0-9_.-]+)$`);
+// `$input` and `$output` are not nodes: they are the values a flow takes and the ones it returns.
+const EDGE_RE = new RegExp(
+  `^((?:\\$input|${ID})\\.[A-Za-z0-9_.-]+?)\\s*(?:-(loop|error)->|->)\\s*((?:\\$output|${ID})\\.[A-Za-z0-9_.-]+)$`,
+);
 const FLOW_RE = /^flow\s+"((?:[^"\\]|\\[\s\S])*)"([\s\S]*)$/;
 const BLOCK_RE = /^(retry|limits|layout)\s+`([\s\S]*)`$/;
 const MODULE_RE = /^module\s+(\S+)([\s\S]*)$/;
@@ -160,6 +163,7 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
         if (f.key === 'id' && typeof f.value === 'string') flow.id = f.value;
         else if (f.key === 'version' && typeof f.value === 'string') flow.version = f.value;
         else if (f.key === 'description' && typeof f.value === 'string') flow.description = f.value;
+        else if (f.key === 'tool' && typeof f.value === 'boolean') flow.tool = f.value;
         else reporter.warn('unknown-header-field', `Unknown flow header field "${f.key}"`, at);
       }
       meta.headerComments.push(...pending);
@@ -301,7 +305,8 @@ export function parseFlowFdl(source: string, options: FlowParseOptions = {}): Fl
   for (const [from, to, at] of edgeAt) {
     for (const end of [from, to]) {
       const node = end.slice(0, end.indexOf('.'));
-      if (!nodeIds.has(node)) reporter.warn('edge-missing-node', `Edge refers to unknown node "${node}"`, at);
+      if (!node.startsWith('$') && !nodeIds.has(node))
+        reporter.warn('edge-missing-node', `Edge refers to unknown node "${node}"`, at);
     }
   }
   if (!named) reporter.warn('missing-flow-header', 'No flow "Name" header; using "Untitled Flow"', 0);

@@ -5,10 +5,9 @@ import { z } from 'zod/v4';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
 import { runInputs } from '../input-check.js';
-import { localHostOptions } from '../local-host.js';
-import { withModules } from '../modules-v1.js';
-import { withGrantHint } from '../permission-hint.js';
+import { compileLocal, errorText, runError } from '../local-run.js';
 import { msg } from '../run-messages.js';
+import { grantFlags } from '../tool-flags.js';
 import { jsonArg, loadFlowV1 } from '../v1-flow.js';
 
 /** What the caller should do next (see the exit code table in `docs.ts`): run outcomes are 10 to 13, findings are 3. */
@@ -26,7 +25,10 @@ const diag = z.object({ code: z.string(), severity: z.string(), message: z.strin
 const output = z.object({
   runId: z.string(),
   status: z.enum(['succeeded', 'failed', 'suspended', 'canceled', 'invalid', 'permission-needed']),
+  /** The last value of every `node.port`. */
   outputs: z.record(z.string(), z.unknown()),
+  /** The outputs the flow declares, by name, when edges to `$output.<name>` say where they come from. */
+  result: z.record(z.string(), z.unknown()).optional(),
   error: z.object({ code: z.string(), slug: z.string(), message: z.string(), node: z.string() }).optional(),
   awaiting: z.array(z.string()).optional(),
   diagnostics: z.array(diag),
@@ -65,23 +67,14 @@ export default defineCommand({
     resume: z.boolean().default(false).meta({ description: 'Continue the stored run named by --run-id' }),
     answer: z.string().optional().meta({ description: 'Activation to answer when resuming a suspended run' }),
     answerValue: z.string().optional().meta({ description: 'JSON answer for --answer' }),
-    allowNet: z.array(z.string()).default([]).meta({ description: 'Host the flow may reach (repeatable)' }),
-    allowFs: z.array(z.string()).default([]).meta({ description: 'Path the flow may read and write (repeatable)' }),
-    allowMcp: z.array(z.string()).default([]).meta({
-      description:
-        'MCP server the flow may call, by its name in mcpServers (repeatable; a stdio server runs as a program on this machine)',
-    }),
-    allowLlm: z.boolean().default(false).meta({
-      description:
-        'Let model nodes without their own key call the platform model: the server named by INFY_LLM_BASE_URL and INFY_LLM_MODEL, else your signed-in account (needs the ai:use scope)',
-    }),
+    ...grantFlags,
   }),
   output,
   errors: ['NOT_FOUND', 'USAGE_INVALID_VALUE', 'USAGE_MISSING_ARGUMENT'],
   scopes: [],
   effect: 'write',
   idempotent: false,
-  untrusted: ['outputs', 'error.message', 'trace', 'diagnostics[].message'],
+  untrusted: ['outputs', 'result', 'error.message', 'trace', 'diagnostics[].message'],
   exitCode: (d: Output) => RUN_EXIT[d.status],
   async handler(input, ctx): Promise<Output> {
     if (input.resume && !input.runId)
@@ -102,11 +95,7 @@ export default defineCommand({
       const { mapTriggerInput } = await import('@initfinity/runtime');
       given = { ...mapTriggerInput(trigger, payload as never), ...((given as object | undefined) ?? {}) };
     }
-    const [rt, std, host] = await Promise.all([
-      import('@initfinity/runtime'),
-      import('@initfinity/nodes-std'),
-      import('@initfinity/host-node'),
-    ]);
+    const [rt, host] = await Promise.all([import('@initfinity/runtime'), import('@initfinity/host-node')]);
     // A resumed run keeps the inputs it started with.
     const checked = input.resume ? undefined : runInputs(rt, flow, given, trigger);
     if (checked && !checked.ok)
@@ -116,22 +105,12 @@ export default defineCommand({
         { pointer: trigger && input.input === undefined ? '--payload' : '--input' },
       );
     const inputs = checked && Object.keys(checked.inputs).length > 0 ? checked.inputs : undefined;
-    const nodes = std.stdImpls() as Record<string, unknown>;
-    const modules = withModules(rt, flow as never, std.stdRegistry(), nodes);
-    const nh = host.createNodeHost({
-      nodes: nodes as never,
-      ...localHostOptions(input, ctx as never, host),
-    });
-    const compiled = rt.compile(flow, modules.registry, nh.info);
-    const errors = [
-      ...modules.diagnostics,
-      ...compiled.diagnostics.filter((d) => d.severity === 'error'),
-    ] as typeof compiled.diagnostics;
+    const { host: nh, plan, errors } = await compileLocal(ctx, flow, input);
     const shown = (list: typeof errors) =>
       list.map((d) => ({
         code: d.code,
         severity: d.severity,
-        message: d.code === 'IF1201' ? withGrantHint(d.message, d.found) : d.message,
+        message: errorText(d),
         ...(d.node ? { node: d.node } : {}),
       }));
     const base = {
@@ -139,7 +118,8 @@ export default defineCommand({
       outputs: {},
       trace: [] as unknown[],
     };
-    if (!compiled.plan || errors.length > 0) {
+    if (!plan) {
+      nh.dispose();
       const denied = errors.some((d) => d.code === 'IF1201');
       const codes = [...new Set(errors.map((d) => d.code))].join(', ');
       return {
@@ -157,16 +137,7 @@ export default defineCommand({
     const answer = input.answer
       ? { activation: input.answer, answer: input.answerValue === undefined ? null : JSON.parse(input.answerValue) }
       : undefined;
-    /** The permission a failed node asked for, read from its own failure event (the run-level error does not carry it). */
-    const grantOf = (r: { error?: { node: string }; events: readonly unknown[] }): unknown =>
-      (
-        r.events.find(
-          (e) =>
-            (e as { type?: string }).type === 'NodeFailed' &&
-            String((e as { activation?: string }).activation).startsWith(`${r.error?.node}@`),
-        ) as { error?: { data?: { grant?: unknown } } } | undefined
-      )?.error?.data?.grant;
-    const handle = await host.runFlow(compiled.plan, nh, {
+    const handle = await host.runFlow(plan, nh, {
       runId: base.runId,
       store,
       resume: input.resume,
@@ -176,10 +147,13 @@ export default defineCommand({
     const r = await handle.done;
     nh.dispose();
     const status = r.status as Output['status'];
+    const error = runError(r);
+    const result = rt.flowOutputs(flow, r.state.outputs as never).outputs;
     return {
       ...base,
       status,
       outputs: r.state.outputs as Record<string, unknown>,
+      ...(Object.keys(result).length ? { result } : {}),
       trace: r.trace,
       diagnostics: [
         ...shown(checked?.warnings ?? []),
@@ -190,16 +164,7 @@ export default defineCommand({
           node: d.location,
         })),
       ],
-      ...(r.error
-        ? {
-            error: {
-              code: r.error.code,
-              slug: r.error.slug,
-              message: withGrantHint(r.error.message, grantOf(r)),
-              node: r.error.node,
-            },
-          }
-        : {}),
+      ...(error ? { error } : {}),
       ...(r.awaiting?.length
         ? {
             awaiting: r.awaiting,
@@ -217,6 +182,7 @@ export default defineCommand({
     [
       `${d.status}: ${d.runId}`,
       ...Object.entries(d.outputs).map(([k, v]) => `${k} = ${JSON.stringify(v)}`),
+      ...Object.entries(d.result ?? {}).map(([k, v]) => `result.${k} = ${JSON.stringify(v)}`),
       ...(d.error ? [`error ${d.error.code}: ${d.error.message}`] : []),
       ...(d.status === 'permission-needed' || d.status === 'invalid'
         ? d.diagnostics

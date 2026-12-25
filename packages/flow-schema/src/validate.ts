@@ -123,6 +123,7 @@ export function validateFlow(input: unknown): { flow?: Flow; diagnostics: Diagno
   }
 
   if (input.modules !== undefined) diagnostics.push(...moduleProblems(input.modules));
+  if (input.tool !== undefined) diagnostics.push(...toolProblems(input, edges));
 
   return diagnostics.some((d) => d.severity === 'error') ? { diagnostics } : { flow: unchecked as Flow, diagnostics };
 }
@@ -171,6 +172,37 @@ function moduleProblems(modules: unknown): Diagnostic[] {
         path: '/modules',
       }),
     );
+  return out;
+}
+
+/** What keeps a flow that asks to be a tool from being a useful one. Only a wrong type is an error: the flow itself still runs. */
+function toolProblems(flow: Record<string, unknown>, edges: unknown[]): Diagnostic[] {
+  if (typeof flow.tool !== 'boolean')
+    return [err('IF1003', 'config-schema', 'tool must be true or false', { path: '/tool' })];
+  if (!flow.tool) return [];
+  if (!isObject(flow.inputs) && !isObject(flow.outputs))
+    return [
+      err(
+        'IF1407',
+        'flow-untyped',
+        'The flow has tool: true but declares no inputs or outputs, so it is not offered.',
+        {
+          severity: 'warning',
+          path: '/tool',
+        },
+      ),
+    ];
+  const incomplete = (message: string, path: string): Diagnostic =>
+    err('IF1410', 'tool-incomplete', message, { severity: 'warning', path });
+  const out: Diagnostic[] = [];
+  if (typeof flow.description !== 'string' || flow.description.trim() === '')
+    out.push(
+      incomplete('The flow has tool: true but no description, so an agent cannot tell when to use it.', '/description'),
+    );
+  const returned = new Set(edges.map((e) => (isObject(e) ? e.to : undefined)));
+  for (const name of Object.keys(isObject(flow.outputs) ? flow.outputs : {}))
+    if (!returned.has(`$output.${name}`))
+      out.push(incomplete(`Nothing is wired to $output.${name}, so the tool never returns it.`, `/outputs/${name}`));
   return out;
 }
 

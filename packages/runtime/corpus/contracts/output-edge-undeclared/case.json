@@ -1,0 +1,14 @@
+{
+  "title": "An edge to an output the flow does not declare is a warning, and the run goes on",
+  "flow": "flow.json",
+  "expect": {
+    "status": "succeeded",
+    "diagnostics": [
+      {
+        "code": "IF1314",
+        "severity": "warning",
+        "path": "/edges/0/to"
+      }
+    ]
+  }
+}

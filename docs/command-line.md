@@ -40,6 +40,7 @@ infy run sum.fdl
 - **Check and run:** `infy check`, `infy run`, `infy plan` (the order nodes will run in).
 - **Develop:** `infy dev` re-checks a flow on every save and serves a local page to fire its triggers, including cron triggers, and answer approvals.
 - **Test:** `infy test` records a run and replays it; `infy eval` scores a flow against a file of cases.
+- **Give flows to an AI agent:** `infy mcp serve` offers your flows as MCP tools; see [Flows as tools](#flows-as-tools).
 - **Run in the cloud:** `infy flows push` uploads a flow, and `infy flows enable` or `disable` switches it on or off.
 - **Move flows between formats:** `infy convert` converts a flow between FDL (text), JSON, and FLOB (binary).
 - **Edit visually:** `infy open` opens a flow in the web editor.
@@ -48,6 +49,33 @@ infy run sum.fdl
 ## Permissions
 
 A flow runs with nothing granted. If a node needs the network or files, the run stops with exit code 13 and says what is missing. Grant it on purpose with options such as `--allow-net api.example.com` or `--allow-fs ./data`.
+
+## Flows as tools
+
+An AI agent can call a flow as a tool. Mark the flow with `tool=true`, describe it, declare what it takes and returns, and wire those to `$input` and `$output`:
+
+```text
+#fdl 1
+flow "Add numbers" description="Adds two numbers." tool=true
+input a=`{"type":"number","required":true}`
+input b=`{"type":"number","default":10}`
+output sum=`{"type":"number"}`
+s(std.math) op=add
+
+$input.a -> s.a
+$input.b -> s.b
+s.out -> $output.sum
+```
+
+```text
+infy tools list
+infy tools call add_numbers --input '{"a": 1}'
+infy mcp serve
+```
+
+`infy mcp serve` speaks MCP over stdio, so add it to your agent as a server that runs `infy mcp serve <file or folder>`. Only flows marked as tools are offered, and only with the permissions you give at the start, with the same options as `infy run`. Flows are read once, so restart the server after an edit.
+
+When a flow waits for a person, the agent gets the prompt and a `resume` tool to pass on the answer. The server cannot tell who wrote that answer. If an approval must come from you, set your agent to ask before it uses `resume`.
 
 ## What is open
 

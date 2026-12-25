@@ -1,0 +1,19 @@
+{
+  "title": "A tool with no description, and an output nothing is wired to",
+  "flow": "flow.json",
+  "expect": {
+    "status": "succeeded",
+    "diagnostics": [
+      {
+        "code": "IF1410",
+        "severity": "warning",
+        "path": "/description"
+      },
+      {
+        "code": "IF1410",
+        "severity": "warning",
+        "path": "/outputs/y"
+      }
+    ]
+  }
+}

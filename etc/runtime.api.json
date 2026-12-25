@@ -198,6 +198,11 @@
         "signature": "re-exported from @initfinity/flow-schema"
       },
       {
+        "name": "FlowOutputs",
+        "kind": "interface",
+        "signature": "export interface FlowOutputs { outputs: { [name: string]: Json; }; problems: string[]; }"
+      },
+      {
         "name": "GoldenDiff",
         "kind": "interface",
         "signature": "export interface GoldenDiff { index: number; expected?: string; actual?: string; }"
@@ -486,6 +491,11 @@
         "name": "diffGolden",
         "kind": "function",
         "signature": "export declare function diffGolden(golden: string, events: readonly Logged[]): GoldenDiff | undefined;"
+      },
+      {
+        "name": "flowOutputs",
+        "kind": "function",
+        "signature": "export declare function flowOutputs(flow: Pick<Flow, 'outputs' | 'edges'>, ports: { [port: string]: Json | undefined; }): FlowOutputs;"
       },
       {
         "name": "fold",

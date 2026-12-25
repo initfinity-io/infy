@@ -3,7 +3,7 @@
 
 import { type Flow, validateFlow } from '@initfinity/flow-schema';
 import { describe, expect, it } from 'vitest';
-import { formatFlowFdl, parseFlowFdl, serializeFlow } from './index.js';
+import { formatFlowFdl, parseFlowFdl, serializeFlow, writeFlowFdl } from './index.js';
 
 const flow: Flow = {
   format: 'initfinity.flow/1',
@@ -11,6 +11,7 @@ const flow: Flow = {
   name: 'Demo',
   version: '1.2.0',
   description: 'A "demo"',
+  tool: true,
   inputs: { q: { type: 'string' } },
   outputs: { r: true },
   triggers: [
@@ -139,5 +140,23 @@ describe('FDL 1', () => {
     const back = parseFlowFdl(text);
     expect(back.diagnostics).toEqual([]);
     expect(back.flow?.nodes).toEqual(code.nodes);
+  });
+
+  it('reads and writes edges from $input and to $output, and only on that side', () => {
+    const text =
+      '#fdl 1\nflow "F" tool=true\ninput a=`{"type":"number"}`\noutput y=`{}`\n\ns(std.math) op=abs\n\n$input.a -> s.a\ns.out -> $output.y\n';
+    const r = parseFlowFdl(text, { strict: true });
+    expect(r.diagnostics).toEqual([]);
+    expect(r.flow).toMatchObject({
+      tool: true,
+      edges: [
+        { from: '$input.a', to: 's.a' },
+        { from: 's.out', to: '$output.y' },
+      ],
+    });
+    const w = writeFlowFdl(r.flow as never);
+    expect(w).toEqual({ text, diagnostics: [] });
+    for (const bad of ['$output.y -> s.a', 's.out -> $input.a', '$other.a -> s.a'])
+      expect(parseFlowFdl(`#fdl 1\nflow "F"\ns(std.math)\n${bad}\n`).diagnostics[0]?.code).toBe('unknown-statement');
   });
 });
