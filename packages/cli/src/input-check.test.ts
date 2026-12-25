@@ -1,44 +1,43 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+import * as rt from '@initfinity/runtime';
 import { describe, expect, it } from 'vitest';
-import { checkRunInputs, checkValue } from './input-check.js';
+import { runInputs, triggerInputs } from './input-check.js';
 
-describe('checkValue', () => {
-  it('accepts matching values and reports type, enum and bounds', () => {
-    expect(checkValue({ type: 'string', enum: ['a', 'b'] }, 'a')).toEqual([]);
-    expect(checkValue({ type: 'integer' }, 1.5, 'n')).toEqual(['n: expected integer, got number']);
-    expect(checkValue({ type: ['string', 'null'] }, null)).toEqual([]);
-    expect(checkValue({ type: 'number', minimum: 1, maximum: 3 }, 9)).toEqual(['$: above the maximum 3']);
-    expect(checkValue({ enum: [1, 2] }, 3)).toHaveLength(1);
+const flow = { inputs: { n: { type: 'number', required: true }, lang: { type: 'string', default: 'en' } } } as never;
+const hook = (config: object = {}) =>
+  ({ id: 'h', kind: 'webhook', config, input: { n: '$.n', lang: '$.lang' } }) as never;
+const codes = (r: rt.InputsResult) => (r.ok ? [] : r.diagnostics.map((d) => d.code));
+
+describe('runInputs', () => {
+  it('is strict from the command line, and fills defaults', () => {
+    expect(runInputs(rt, flow, { n: 1 })).toMatchObject({ ok: true, inputs: { n: 1, lang: 'en' } });
+    expect(codes(runInputs(rt, flow, undefined))).toEqual(['IF2101']);
+    expect(codes(runInputs(rt, flow, { n: '1', x: 2 }))).toEqual(['IF2102', 'IF2103']);
+    expect(runInputs(rt, {} as never, undefined)).toMatchObject({ ok: true, inputs: {} });
   });
-  it('walks objects and arrays and ignores keywords it does not know', () => {
-    const s = {
-      type: 'object',
-      required: ['id'],
-      properties: { id: { type: 'string' }, tags: { type: 'array', items: { type: 'string' }, maxItems: 2 } },
-      additionalProperties: false,
-      $comment: 'x',
-      format: 'uri',
-    };
-    expect(checkValue(s, { id: 'a', tags: ['x'] })).toEqual([]);
-    expect(checkValue(s, { tags: ['x', 2, 'z'], extra: 1 }).sort()).toEqual(
-      [
-        '$.extra: not allowed',
-        '$.id: required',
-        '$.tags: more than 2 items',
-        '$.tags[1]: expected string, got integer',
-      ].sort(),
-    );
-    expect(checkValue(false, 1)).toHaveLength(1);
+  it('reads a trigger payload the way the trigger asks', () => {
+    expect(runInputs(rt, flow, { n: '1' }, hook({ inputMode: 'coerce' }))).toMatchObject({
+      ok: true,
+      inputs: { n: 1 },
+    });
+    expect(codes(runInputs(rt, flow, { n: '1' }, hook({ inputMode: 'strict' })))).toEqual(['IF2102']);
+  });
+  it('checks only what was sent when the trigger does not ask', () => {
+    expect(runInputs(rt, flow, {}, hook())).toMatchObject({ ok: true, inputs: {} });
+    expect(codes(runInputs(rt, flow, { n: 'x' }, hook()))).toEqual(['IF2102']);
   });
 });
 
-describe('checkRunInputs', () => {
-  it('names undeclared inputs and bad values', () => {
-    expect(checkRunInputs({ n: { type: 'number' } }, { n: 'x', m: 1 })).toEqual([
-      'n: expected number, got string',
-      'm: the flow does not declare this input',
-    ]);
-    expect(checkRunInputs(undefined, {})).toEqual([]);
+describe('triggerInputs', () => {
+  it('leaves a payload alone without inputMode', () => {
+    expect(triggerInputs(rt, flow, hook(), { n: 'x' } as never)).toEqual({
+      ok: true,
+      inputs: { n: 'x' },
+      warnings: [],
+    });
+  });
+  it('checks it with inputMode', () => {
+    expect(codes(triggerInputs(rt, flow, hook({ inputMode: 'coerce' }), { n: 'x' } as never))).toEqual(['IF2104']);
   });
 });

@@ -7,6 +7,7 @@ import { checkV1, type V1Diagnostic } from '../check-v1.js';
 import { defineCommand } from '../define.js';
 import { armCron } from '../dev/cron.js';
 import { startDevServer } from '../dev/server.js';
+import { triggerInputs } from '../input-check.js';
 import { localHostOptions } from '../local-host.js';
 import { withModules } from '../modules-v1.js';
 import { loadFlowV1, readFlowText } from '../v1-flow.js';
@@ -165,7 +166,8 @@ export default defineCommand({
           now: () => ctx.now?.() ?? Date.now(),
           start: (t, payload) => {
             const id = `dev-${++seq}`;
-            const inputs = rt.mapTriggerInput(t, payload) as Record<string, never>;
+            const checked = triggerInputs(rt, loaded.flow, t, payload as never);
+            const inputs = (checked.ok ? checked.inputs : {}) as Record<string, never>;
             let cancel = () => undefined as void;
             const started = launch(id, t.id, plan, inputs).then((h) => {
               cancel = h.cancel;
@@ -221,8 +223,15 @@ export default defineCommand({
         run: (id) => runs.get(id),
         fire: (id, payload) => {
           if (!current) return { status: 409, body: { error: 'The flow has errors; fix them and save.' } };
-          if (!current.flow.triggers?.some((t) => t.id === id))
-            return { status: 404, body: { error: `No trigger named ${id}` } };
+          const trigger = current.flow.triggers?.find((t) => t.id === id);
+          if (!trigger) return { status: 404, body: { error: `No trigger named ${id}` } };
+          // Refused before the dispatcher sees it, as the hosted service does, so no run starts.
+          const checked = triggerInputs(rt, current.flow, trigger, (payload ?? {}) as never);
+          if (!checked.ok)
+            return {
+              status: 422,
+              body: { error: 'The payload does not fit the inputs of the flow.', diagnostics: checked.diagnostics },
+            };
           return { status: 200, body: current.dispatcher.fire(id, (payload ?? {}) as never) };
         },
         answer: async (runId, activation, value) => {

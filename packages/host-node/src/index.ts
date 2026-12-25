@@ -63,4 +63,24 @@ export {
 export { comfyui, genericRest, type RestAdapterOptions } from './remote-adapters.js';
 export type { SandboxOptions } from './sandbox.js';
 export { type FileRunStore, fileRunStore, type RunStore } from './store.js';
+export {
+  type MissingRows,
+  type NewColumns,
+  type SqlCell,
+  type SqlParam,
+  type TableAppendRequest,
+  type TableAppendResult,
+  type TableCapability,
+  type TableCondition,
+  type TableDb,
+  type TableDriver,
+  type TableFindRequest,
+  type TableFindResult,
+  type TableRow,
+  type TableTarget,
+  type TableUpsertRequest,
+  type TableUpsertResult,
+  tableOperations,
+} from './table.js';
+export { nodeTables } from './table-node.js';
 export { nodeTransport } from './transport.js';

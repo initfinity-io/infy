@@ -68,7 +68,7 @@ flowchart TD
 
 | Runtime | Status |
 | --- | --- |
-| Node.js 22 and 24 | Supported. CI runs the tests on both, on Linux and Windows. Later versions are expected to work and are added to CI when they become current. |
+| Node.js 22 and 24 | Supported, from 22.13. CI runs the tests on both, on Linux and Windows. Later versions are expected to work and are added to CI when they become current. |
 | Standalone binaries | Supported on Linux (x64, arm64), macOS (x64, arm64), and Windows (x64). They are built with Bun, pinned in the release workflow, and need no Node.js. Each release smoke-tests the Linux and Windows binaries; the macOS binaries are built but not run in CI. |
 | Bun and Deno, running the libraries | Not tested, so not supported. |
 | Browsers | Not supported. The engine and the CLI use Node.js modules. |

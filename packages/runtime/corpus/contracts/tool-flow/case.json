@@ -1,0 +1,8 @@
+{
+  "title": "A flow that is a complete tool gives no warning",
+  "flow": "flow.json",
+  "expect": {
+    "status": "succeeded",
+    "diagnostics": []
+  }
+}

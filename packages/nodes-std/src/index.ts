@@ -87,6 +87,9 @@ import {
   subflow,
   switchNode,
   switchPorts,
+  tableAppend,
+  tableFind,
+  tableUpsert,
   template,
   textTransform,
   timeElapsed,
@@ -219,6 +222,9 @@ export const stdNodes: NodeDefinition[] = [
   fileConvert,
   fileExtract,
   graphql,
+  tableUpsert,
+  tableAppend,
+  tableFind,
 ] as NodeDefinition[];
 
 const typeId = (d: NodeDefinition): string => `std.${d.type}`;
@@ -254,6 +260,7 @@ export function stdRegistry(): Registry {
       ...(sandboxed ? { ports: codePorts as never } : {}),
       ...(isSubflow ? { subflow: true, ports: subflowPorts as never } : {}),
       ...(isMap ? { subflow: true, map: true } : {}),
+      ...(d === (tableFind as NodeDefinition) ? { effects: ['table'] } : {}),
       ...(d === (switchNode as NodeDefinition) ? { ports: switchPorts as never } : {}),
       ...(d === (llm as NodeDefinition)
         ? { check: llmCheck as never, needsFor: llmNeeds as never, effects: ['http', 'llm'] }

@@ -26,6 +26,7 @@ import { McpError, type McpResult, schemaHash } from './mcp.js';
 import { type QuickJsOptions, runQuickJs } from './quickjs.js';
 import { pollJob, RemoteError, type RemoteRequest } from './remote.js';
 import type { RunStore } from './store.js';
+import { type TableCapability, tableOperations } from './table.js';
 
 export type { HostCoreOptions, NodeHost, NodeImpl } from './core-types.js';
 
@@ -107,6 +108,37 @@ export function createHost(o: HostCoreOptions): NodeHost {
             async () => JSON.parse(JSON.stringify(await provider.complete({ ...req, signal: inv.signal }))) as Json,
           )
           .then((r: unknown) => r as LlmResult);
+      },
+    };
+  }
+
+  const tables = o.tables ? tableOperations(o.tables) : undefined;
+
+  /**
+   * The `table` capability: file access is checked first, then each call is one recorded effect, so a replay never
+   * opens the file. Reads and writes record different kinds, because only what a read returns is tainted.
+   */
+  function tableFor(inv: Invocation): TableCapability {
+    const ops = (file: string, write: boolean): TableCapability => {
+      if (!tables) throw new CapError('permission-denied', 'This host has no tables.');
+      access.fs(file, 'read');
+      if (write) access.fs(file, 'write');
+      return tables;
+    };
+    const record = <T>(kind: string, run: () => Promise<T>): Promise<T> =>
+      inv.effects.call(kind, run as () => Promise<never>) as Promise<T>;
+    return {
+      append: async (req) => {
+        const t = ops(req.file, true);
+        return record('cap:table.write', () => t.append(req));
+      },
+      upsert: async (req) => {
+        const t = ops(req.file, true);
+        return record('cap:table.write', () => t.upsert(req));
+      },
+      find: async (req) => {
+        const t = ops(req.file, false);
+        return record('cap:table.read', () => t.find(req));
       },
     };
   }
@@ -275,7 +307,9 @@ export function createHost(o: HostCoreOptions): NodeHost {
             ? remoteFor(inv, runId)
             : name === 'llm'
               ? llmFor(inv)
-              : o.caps?.[name];
+              : name === 'table'
+                ? tableFor(inv)
+                : o.caps?.[name];
       }) as Ctx['cap'],
       ...(needs.has('net') ? { fetch: fetchFor(inv) } : {}),
       ...(needs.has('secrets:raw')

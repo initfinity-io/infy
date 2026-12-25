@@ -17,7 +17,7 @@ export interface PlanV1 {
 }
 
 /** A host that grants everything, so compile reports what the flow needs instead of what one host denies. */
-const OPEN_HOST = {
+export const OPEN_HOST = {
   permissions: {
     net: {},
     fs: { read: [], write: [] },
@@ -25,7 +25,7 @@ const OPEN_HOST = {
     exec: true,
     code: true,
     secrets: true,
-    caps: ['llm', 'mcp', 'remote'],
+    caps: ['llm', 'mcp', 'remote', 'table'],
   },
   executors: ['inline', 'quickjs'],
 };

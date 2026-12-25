@@ -3,6 +3,7 @@
 import { readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { createHost, type HostCoreOptions, type NodeHost } from './core.js';
 import { Sandbox, type SandboxOptions } from './sandbox.js';
+import { nodeTables } from './table-node.js';
 import { nodeTransport } from './transport.js';
 
 export { type NodeHost, type NodeImpl, type RunFlowOptions, runFlow } from './core.js';
@@ -18,11 +19,12 @@ export interface NodeHostOptions extends Omit<HostCoreOptions, 'transport' | 'sa
   sandbox?: SandboxOptions;
 }
 
-/** The host for Node: system fetch with the SSRF policy, real files for `ctx.fs`, and QuickJS in a worker thread. */
+/** The host for Node: system fetch with the SSRF policy, real files for `ctx.fs`, SQLite files for tables, and QuickJS in a worker thread. */
 export function createNodeHost({ isolation, sandbox, transport, ...o }: NodeHostOptions): NodeHost {
   return createHost({
     ...o,
     transport: transport ?? nodeTransport,
+    tables: o.tables ?? nodeTables(),
     fs: {
       readText: (p) => readFile(p, 'utf8'),
       writeText: (p, d) => writeFile(p, d),

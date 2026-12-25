@@ -19,6 +19,7 @@ export const FLOW_FDL_PROMPT_SYNTAX = `## FDL 1 Syntax
   - Do not write \`$title\`, \`$layout\` or positions; the editor places nodes
 - Edge: \`from_node.port -> to_node.port\` (ports are always explicit; an input port takes one edge)
   - Loop edge: \`a.out -loop-> b.in\`. Error edge: \`a.error -error-> b.in\`
+- Flow inputs and outputs, only when the flow takes or returns values: declare each on its own line with a JSON Schema, \`input city=\\\`{"type":"string"}\\\`\` or \`output report=\\\`{"type":"string"}\\\`\`, then wire \`$input.city -> b.in\` and \`a.out -> $output.report\`
 - Comment: a line starting with \`#\``;
 
 /** A worked FDL 1 example: an id, a title, and the FDL text. */

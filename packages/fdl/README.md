@@ -2,7 +2,7 @@
 
 Reader, writer and formatter for FDL 1 (text) and FLOB 1 (binary), the two compact forms of an `initfinity.flow/1` flow. It has no engine dependency.
 
-Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+Requires Node.js 22.13 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
 
 ```sh
 npm install @initfinity/fdl
@@ -28,7 +28,7 @@ const text = writeFlowFdl(flow).text;                          // back to FDL
 const same = await decodeFlowFlob(await encodeFlowFlob(flow)); // through the binary form
 ```
 
-ESM only; needs Node.js 22 or later. The FDL 1 and FLOB 1 formats are stable. API reference: <https://docs.initfinity.io/modules/_initfinity_fdl.html>. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22.13 or later. The FDL 1 and FLOB 1 formats are stable. API reference: <https://docs.initfinity.io/modules/_initfinity_fdl.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

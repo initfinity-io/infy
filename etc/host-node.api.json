@@ -25,7 +25,7 @@
       {
         "name": "HostCoreOptions",
         "kind": "interface",
-        "signature": "export interface HostCoreOptions { nodes: { [type: string]: NodeImpl; }; permissions: Permissions; credentials?: CredentialStore; blobs?: BlobStore; transport: EgressTransport; cache?: CacheStore; allowPrivate?: boolean; caps?: { [name: string]: unknown; }; mcp?: McpOptions; remote?: RemoteOptions; llm?: LlmProvider; clock?: Clock; fs?: { readText(path: string): Promise<string>; writeText(path: string, data: string): Promise<void>; list?(path: string): Promise<string[]>; remove?(path: string): Promise<void>; }; sandbox?: () => { run(inv: Invocation, code: string, o: QuickJsOptions): Promise<Outcome>; dispose(): void; }; }"
+        "signature": "export interface HostCoreOptions { nodes: { [type: string]: NodeImpl; }; permissions: Permissions; credentials?: CredentialStore; blobs?: BlobStore; transport: EgressTransport; cache?: CacheStore; allowPrivate?: boolean; caps?: { [name: string]: unknown; }; mcp?: McpOptions; remote?: RemoteOptions; llm?: LlmProvider; clock?: Clock; fs?: { readText(path: string): Promise<string>; writeText(path: string, data: string): Promise<void>; list?(path: string): Promise<string[]>; remove?(path: string): Promise<void>; }; tables?: TableDriver; sandbox?: () => { run(inv: Invocation, code: string, o: QuickJsOptions): Promise<Outcome>; dispose(): void; }; }"
       },
       {
         "name": "LlmMessage",
@@ -91,6 +91,16 @@
         "name": "McpTool",
         "kind": "interface",
         "signature": "export interface McpTool { name: string; description?: string; inputSchema?: Json; outputSchema?: Json; }"
+      },
+      {
+        "name": "MissingRows",
+        "kind": "type",
+        "signature": "export type MissingRows = 'keep' | 'mark' | 'delete';"
+      },
+      {
+        "name": "NewColumns",
+        "kind": "type",
+        "signature": "export type NewColumns = 'add' | 'ignore' | 'fail';"
       },
       {
         "name": "NodeHost",
@@ -173,6 +183,76 @@
         "signature": "export interface SpanOptions { runId: string; llm?: (r: TraceRecord) => { model?: string; inputTokens?: number; outputTokens?: number; } | undefined; mcpTool?: (r: TraceRecord) => string | undefined; resumedFrom?: { traceId: string; spanId: string; }; }"
       },
       {
+        "name": "SqlCell",
+        "kind": "type",
+        "signature": "export type SqlCell = string | number | bigint | null | Uint8Array;"
+      },
+      {
+        "name": "SqlParam",
+        "kind": "type",
+        "signature": "export type SqlParam = string | number;"
+      },
+      {
+        "name": "TableAppendRequest",
+        "kind": "interface",
+        "signature": "export interface TableAppendRequest extends TableTarget { rows: Json; create: boolean; newColumns: NewColumns; }"
+      },
+      {
+        "name": "TableAppendResult",
+        "kind": "interface",
+        "signature": "export interface TableAppendResult { count: number; ids: Json[]; }"
+      },
+      {
+        "name": "TableCapability",
+        "kind": "interface",
+        "signature": "export interface TableCapability { append(req: TableAppendRequest): Promise<TableAppendResult>; upsert(req: TableUpsertRequest): Promise<TableUpsertResult>; find(req: TableFindRequest): Promise<TableFindResult>; }"
+      },
+      {
+        "name": "TableCondition",
+        "kind": "interface",
+        "signature": "export interface TableCondition { path: string; op: string; than?: Json; }"
+      },
+      {
+        "name": "TableDb",
+        "kind": "interface",
+        "signature": "export interface TableDb { all(sql: string, params?: SqlParam[]): SqlCell[][]; }"
+      },
+      {
+        "name": "TableDriver",
+        "kind": "interface",
+        "signature": "export interface TableDriver { transaction<T>(file: string, o: { mode: 'read' | 'write'; create: boolean; }, fn: (db: TableDb) => T): Promise<T>; }"
+      },
+      {
+        "name": "TableFindRequest",
+        "kind": "interface",
+        "signature": "export interface TableFindRequest extends TableTarget { match?: Json; conditions: TableCondition[]; combine: 'all' | 'any'; columns: string[]; sort: { column: string; dir: 'asc' | 'desc'; }[]; limit: number; offset: number; }"
+      },
+      {
+        "name": "TableFindResult",
+        "kind": "interface",
+        "signature": "export interface TableFindResult { rows: TableRow[]; more: boolean; }"
+      },
+      {
+        "name": "TableRow",
+        "kind": "type",
+        "signature": "export type TableRow = { [column: string]: Json; };"
+      },
+      {
+        "name": "TableTarget",
+        "kind": "interface",
+        "signature": "export interface TableTarget { file: string; table: string; }"
+      },
+      {
+        "name": "TableUpsertRequest",
+        "kind": "interface",
+        "signature": "export interface TableUpsertRequest extends TableAppendRequest { key: string[]; missing: MissingRows; removedColumn: string; now: string; }"
+      },
+      {
+        "name": "TableUpsertResult",
+        "kind": "interface",
+        "signature": "export interface TableUpsertResult { inserted: TableRow[]; updated: TableRow[]; removed: TableRow[]; unchanged: number; total: number; }"
+      },
+      {
         "name": "anthropicMessages",
         "kind": "function",
         "signature": "export declare function anthropicMessages(o?: AnthropicOptions): LlmProvider;"
@@ -233,6 +313,11 @@
         "signature": "export declare function memoryCache(now?: () => number): CacheStore & { entries: Map<string, CacheEntry & { expires?: number; }>; };"
       },
       {
+        "name": "nodeTables",
+        "kind": "function",
+        "signature": "export declare function nodeTables({ busyMs }?: { busyMs?: number; }): TableDriver;"
+      },
+      {
         "name": "nodeTransport",
         "kind": "const",
         "signature": "nodeTransport: EgressTransport"
@@ -278,6 +363,11 @@
         "signature": "systemClock: Clock"
       },
       {
+        "name": "tableOperations",
+        "kind": "function",
+        "signature": "export declare function tableOperations(driver: TableDriver): TableCapability;"
+      },
+      {
         "name": "toSpans",
         "kind": "function",
         "signature": "export declare function toSpans(records: readonly TraceRecord[], o: SpanOptions): Span[];"
@@ -297,7 +387,7 @@
       {
         "name": "HostCoreOptions",
         "kind": "interface",
-        "signature": "export interface HostCoreOptions { nodes: { [type: string]: NodeImpl; }; permissions: Permissions; credentials?: CredentialStore; blobs?: BlobStore; transport: EgressTransport; cache?: CacheStore; allowPrivate?: boolean; caps?: { [name: string]: unknown; }; mcp?: McpOptions; remote?: RemoteOptions; llm?: LlmProvider; clock?: Clock; fs?: { readText(path: string): Promise<string>; writeText(path: string, data: string): Promise<void>; list?(path: string): Promise<string[]>; remove?(path: string): Promise<void>; }; sandbox?: () => { run(inv: Invocation, code: string, o: QuickJsOptions): Promise<Outcome>; dispose(): void; }; }"
+        "signature": "export interface HostCoreOptions { nodes: { [type: string]: NodeImpl; }; permissions: Permissions; credentials?: CredentialStore; blobs?: BlobStore; transport: EgressTransport; cache?: CacheStore; allowPrivate?: boolean; caps?: { [name: string]: unknown; }; mcp?: McpOptions; remote?: RemoteOptions; llm?: LlmProvider; clock?: Clock; fs?: { readText(path: string): Promise<string>; writeText(path: string, data: string): Promise<void>; list?(path: string): Promise<string[]>; remove?(path: string): Promise<void>; }; tables?: TableDriver; sandbox?: () => { run(inv: Invocation, code: string, o: QuickJsOptions): Promise<Outcome>; dispose(): void; }; }"
       },
       {
         "name": "LlmMessage",
@@ -360,6 +450,16 @@
         "signature": "export interface McpTool { name: string; description?: string; inputSchema?: Json; outputSchema?: Json; }"
       },
       {
+        "name": "MissingRows",
+        "kind": "type",
+        "signature": "export type MissingRows = 'keep' | 'mark' | 'delete';"
+      },
+      {
+        "name": "NewColumns",
+        "kind": "type",
+        "signature": "export type NewColumns = 'add' | 'ignore' | 'fail';"
+      },
+      {
         "name": "NodeHost",
         "kind": "interface",
         "signature": "export interface NodeHost { host: Host; info: HostInfo; forPlan(plan: Plan, runId?: string, revealed?: string[]): Host & { dispose(): void; }; dispose(): void; }"
@@ -415,6 +515,76 @@
         "signature": "export interface RunStore { append(runId: string, ev: Logged): Promise<void>; load(runId: string): Promise<Logged[]>; list(): Promise<string[]>; }"
       },
       {
+        "name": "SqlCell",
+        "kind": "type",
+        "signature": "export type SqlCell = string | number | bigint | null | Uint8Array;"
+      },
+      {
+        "name": "SqlParam",
+        "kind": "type",
+        "signature": "export type SqlParam = string | number;"
+      },
+      {
+        "name": "TableAppendRequest",
+        "kind": "interface",
+        "signature": "export interface TableAppendRequest extends TableTarget { rows: Json; create: boolean; newColumns: NewColumns; }"
+      },
+      {
+        "name": "TableAppendResult",
+        "kind": "interface",
+        "signature": "export interface TableAppendResult { count: number; ids: Json[]; }"
+      },
+      {
+        "name": "TableCapability",
+        "kind": "interface",
+        "signature": "export interface TableCapability { append(req: TableAppendRequest): Promise<TableAppendResult>; upsert(req: TableUpsertRequest): Promise<TableUpsertResult>; find(req: TableFindRequest): Promise<TableFindResult>; }"
+      },
+      {
+        "name": "TableCondition",
+        "kind": "interface",
+        "signature": "export interface TableCondition { path: string; op: string; than?: Json; }"
+      },
+      {
+        "name": "TableDb",
+        "kind": "interface",
+        "signature": "export interface TableDb { all(sql: string, params?: SqlParam[]): SqlCell[][]; }"
+      },
+      {
+        "name": "TableDriver",
+        "kind": "interface",
+        "signature": "export interface TableDriver { transaction<T>(file: string, o: { mode: 'read' | 'write'; create: boolean; }, fn: (db: TableDb) => T): Promise<T>; }"
+      },
+      {
+        "name": "TableFindRequest",
+        "kind": "interface",
+        "signature": "export interface TableFindRequest extends TableTarget { match?: Json; conditions: TableCondition[]; combine: 'all' | 'any'; columns: string[]; sort: { column: string; dir: 'asc' | 'desc'; }[]; limit: number; offset: number; }"
+      },
+      {
+        "name": "TableFindResult",
+        "kind": "interface",
+        "signature": "export interface TableFindResult { rows: TableRow[]; more: boolean; }"
+      },
+      {
+        "name": "TableRow",
+        "kind": "type",
+        "signature": "export type TableRow = { [column: string]: Json; };"
+      },
+      {
+        "name": "TableTarget",
+        "kind": "interface",
+        "signature": "export interface TableTarget { file: string; table: string; }"
+      },
+      {
+        "name": "TableUpsertRequest",
+        "kind": "interface",
+        "signature": "export interface TableUpsertRequest extends TableAppendRequest { key: string[]; missing: MissingRows; removedColumn: string; now: string; }"
+      },
+      {
+        "name": "TableUpsertResult",
+        "kind": "interface",
+        "signature": "export interface TableUpsertResult { inserted: TableRow[]; updated: TableRow[]; removed: TableRow[]; unchanged: number; total: number; }"
+      },
+      {
         "name": "createHost",
         "kind": "function",
         "signature": "export declare function createHost(o: HostCoreOptions): NodeHost;"
@@ -463,6 +633,11 @@
         "name": "systemClock",
         "kind": "const",
         "signature": "systemClock: Clock"
+      },
+      {
+        "name": "tableOperations",
+        "kind": "function",
+        "signature": "export declare function tableOperations(driver: TableDriver): TableCapability;"
       }
     ]
   }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Magos Holdings, LLC
 import { type Diagnostic, type Flow, type FlowNode, parsePortRef, validateFlow } from '@initfinity/flow-schema';
+import { uncheckedKeywords } from '../inputs/index.js';
 import { defined, lookup } from '../invariant.js';
 import { cachePolicy, checkCache } from './cache.js';
 import { hashJson } from './canonical.js';
@@ -40,16 +41,16 @@ export function compile(input: unknown, registryIn: Registry, host: HostInfo, de
   );
   const { analysis, diagnostics: graphDiags } = checkGraph(flow);
   diagnostics.push(...graphDiags);
-  // IF1314: `$output` returns a value only from a subflow callee (depth > 0); at top level the edge goes nowhere.
+  // IF1314: at top level `$output.<name>` gives a declared output its value (`flowOutputs`); any other name goes nowhere.
   if (depth === 0)
     flow.edges.forEach((e, i) => {
-      if (e.to.startsWith('$output.'))
+      if (e.to.startsWith('$output.') && !Object.hasOwn(flow.outputs ?? {}, e.to.slice(8)))
         diagnostics.push({
           code: 'IF1314',
           slug: 'output-edge-top-level',
           severity: 'warning',
           path: `/edges/${i}/to`,
-          message: `Edge ${e.from} to ${e.to} returns nothing at top level. $output only returns values from a subflow; here the answer is the node's own port value.`,
+          message: `Edge ${e.from} to ${e.to} returns nothing, because the flow does not declare that output. Declare it in "outputs", or read the node's own port value.`,
         });
     });
   const slices = slicesOf(flow, resolved);
@@ -81,6 +82,8 @@ export function compile(input: unknown, registryIn: Registry, host: HostInfo, de
       message: 'A stdio MCP server needs "exec", which this host does not grant.',
       found: 'exec',
     });
+  // Only a top-level run takes inputs from outside; a callee gets them from its caller.
+  if (depth === 0) diagnostics.push(...uncheckedKeywords(flow.inputs));
   const { children, diagnostics: childDiags } = compileChildren(flow, resolved, registry, host, depth, compile);
   diagnostics.push(...childDiags);
   const declaration = unionDeclaration(own, children.values());

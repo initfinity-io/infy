@@ -101,6 +101,7 @@ export interface LocalGrants {
  *  - A model node with its own key needs no flag, only `--allow-net <its host>` and its credential.
  *  - A model node without one needs `--allow-llm`. It uses the `INFY_LLM_*` server when one is set, else the signed-in account.
  *  - An MCP node needs `--allow-mcp <server>` for each server it calls (a stdio server runs as a program on this machine).
+ *  - A table node needs `--allow-fs <path>` for its SQLite file, as any file does.
  *  - A host on this machine in `--allow-net` may resolve to a private address; any other private range needs INFY_LLM_ALLOW_PRIVATE=1.
  */
 export function localHostOptions(
@@ -126,7 +127,11 @@ export function localHostOptions(
       exec: mcpServers.length > 0,
       code: true,
       secrets: hasCred,
-      caps: [...(provider ? ['llm'] : []), ...(mcpServers.length ? ['mcp'] : [])],
+      caps: [
+        ...(provider ? ['llm'] : []),
+        ...(mcpServers.length ? ['mcp'] : []),
+        ...(input.allowFs.length ? ['table'] : []),
+      ],
       ...(mcpServers.length ? { mcp: mcpServers } : {}),
     },
     ...(mcpServers.length

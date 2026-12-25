@@ -119,6 +119,8 @@ export interface Flow {
   /** Semver of the flow's own contract. */
   version?: string;
   description?: string;
+  /** The flow may be listed and called as a tool, by an AI agent for example. It is never offered as one without this. */
+  tool?: boolean;
   nodes: FlowNode[];
   edges: FlowEdge[];
   inputs?: { [name: string]: JsonSchema };

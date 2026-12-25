@@ -2,7 +2,7 @@
 
 The Initfinity flow runtime: compiles an `initfinity.flow/1` flow into a plan, runs it with a pure scheduler and a driver that performs the side effects, and records traces.
 
-Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+Requires Node.js 22.13 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
 
 ```sh
 npm install @initfinity/runtime @initfinity/nodes-std @initfinity/host-node
@@ -30,7 +30,7 @@ console.log(plan ? 'compiled' : 'failed', diagnostics);
 
 `compile(flow, registry, host)` returns a `plan` and `diagnostics`. Running a plan needs a host; on Node use `@initfinity/host-node`, whose README shows how to run it. To only run flows, install the command line instead: `npm install -g initfinity`.
 
-ESM only; needs Node.js 22 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_runtime.html>. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22.13 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_runtime.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

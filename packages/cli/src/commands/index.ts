@@ -50,6 +50,7 @@ import gitTextconv from './git-textconv.js';
 import init from './init.js';
 import lsp from './lsp.js';
 import mcp from './mcp.js';
+import mcpServe from './mcp-serve.js';
 import merge from './merge.js';
 import newFlow from './new.js';
 import { nodesDescribe, nodesList, nodesSearch } from './nodes.js';
@@ -63,6 +64,7 @@ import runsPrune from './runs-prune.js';
 import schema from './schema.js';
 import selfUpdate from './self-update.js';
 import testCmd from './test.js';
+import { toolsCall, toolsList, toolsSchema } from './tools.js';
 import triggerFire from './trigger-fire.js';
 import upgrade from './upgrade.js';
 import version from './version.js';
@@ -122,6 +124,7 @@ export function createRegistry(): Registry {
     logout,
     lsp,
     mcp,
+    mcpServe,
     merge,
     newFlow,
     nodesDescribe,
@@ -144,6 +147,9 @@ export function createRegistry(): Registry {
     evalCmd,
     packLint,
     triggerFire,
+    toolsList,
+    toolsSchema,
+    toolsCall,
     runsPrune,
     bundle,
     build,

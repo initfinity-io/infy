@@ -2,7 +2,7 @@
 
 Command line for Initfinity (`initfinity`, alias `infy`). Check, run, test and ship flows on your own machine, with no account and no telemetry. It makes a network request only when you ask for one: signing in, a hosted command, a node reaching an address you allowed, `infy doctor` checking for a newer version (skip with `--offline`), or a project that sets `"catalog": "latest"`.
 
-The standalone binaries need no Node.js. The npm package requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun or Deno.
+The standalone binaries need no Node.js. The npm package requires Node.js 22.13 or later, and is tested on Node 22 and 24. It is not tested on Bun or Deno.
 
 ```text
 npm install -g initfinity

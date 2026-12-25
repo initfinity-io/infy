@@ -1,0 +1,14 @@
+{
+  "title": "A flow that asks to be a tool but declares nothing still runs",
+  "flow": "flow.json",
+  "expect": {
+    "status": "succeeded",
+    "diagnostics": [
+      {
+        "code": "IF1407",
+        "severity": "warning",
+        "path": "/tool"
+      }
+    ]
+  }
+}

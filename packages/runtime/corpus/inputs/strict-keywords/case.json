@@ -1,0 +1,635 @@
+{
+  "title": "Each checked keyword accepts a value that keeps the rule and refuses one that breaks it",
+  "contract": {
+    "a": {
+      "enum": [
+        "x",
+        1
+      ]
+    },
+    "b": {
+      "const": {
+        "k": [
+          1
+        ],
+        "j": 2
+      }
+    },
+    "c": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "d": {
+      "type": "number",
+      "exclusiveMinimum": 1,
+      "exclusiveMaximum": 3
+    },
+    "e": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 3
+    },
+    "f": {
+      "type": "string",
+      "pattern": "^a"
+    },
+    "g": {
+      "type": "string",
+      "format": "uri"
+    },
+    "h": {
+      "type": "string",
+      "format": "email"
+    },
+    "i": {
+      "type": "string",
+      "format": "date"
+    },
+    "j": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "k": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1,
+      "maxItems": 2
+    },
+    "l": {
+      "type": "object",
+      "properties": {
+        "q/r": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "q/r"
+      ],
+      "additionalProperties": false
+    },
+    "m": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "n": false,
+    "o": true
+  },
+  "mode": "strict",
+  "cases": [
+    {
+      "raw": {
+        "a": "x"
+      },
+      "expect": {
+        "inputs": {
+          "a": "x"
+        }
+      }
+    },
+    {
+      "raw": {
+        "a": 1
+      },
+      "expect": {
+        "inputs": {
+          "a": 1
+        }
+      }
+    },
+    {
+      "raw": {
+        "a": "y"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/a"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "b": {
+          "j": 2,
+          "k": [
+            1
+          ]
+        }
+      },
+      "expect": {
+        "inputs": {
+          "b": {
+            "j": 2,
+            "k": [
+              1
+            ]
+          }
+        }
+      }
+    },
+    {
+      "raw": {
+        "b": {
+          "j": 2
+        }
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/b"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "c": 1
+      },
+      "expect": {
+        "inputs": {
+          "c": 1
+        }
+      }
+    },
+    {
+      "raw": {
+        "c": 3
+      },
+      "expect": {
+        "inputs": {
+          "c": 3
+        }
+      }
+    },
+    {
+      "raw": {
+        "c": 0
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/c"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "c": 4
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/c"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "d": 2
+      },
+      "expect": {
+        "inputs": {
+          "d": 2
+        }
+      }
+    },
+    {
+      "raw": {
+        "d": 1
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/d"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "d": 3
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/d"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "e": "🙂🙂🙂"
+      },
+      "expect": {
+        "inputs": {
+          "e": "🙂🙂🙂"
+        }
+      }
+    },
+    {
+      "raw": {
+        "e": "a"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/e"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "e": "abcd"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/e"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "f": "ab"
+      },
+      "expect": {
+        "inputs": {
+          "f": "ab"
+        }
+      }
+    },
+    {
+      "raw": {
+        "f": "b"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/f"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "g": "https://example.com/a?b=c"
+      },
+      "expect": {
+        "inputs": {
+          "g": "https://example.com/a?b=c"
+        }
+      }
+    },
+    {
+      "raw": {
+        "g": "example.com"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/g"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "g": "https://exa mple.com"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/g"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "h": "ada@example.com"
+      },
+      "expect": {
+        "inputs": {
+          "h": "ada@example.com"
+        }
+      }
+    },
+    {
+      "raw": {
+        "h": "ada@example"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/h"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "h": "ada@.com"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/h"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "i": "2028-02-29"
+      },
+      "expect": {
+        "inputs": {
+          "i": "2028-02-29"
+        }
+      }
+    },
+    {
+      "raw": {
+        "i": "2027-02-29"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/i"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "i": "2027-13-01"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/i"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "j": "2026-12-25T10:00:00Z"
+      },
+      "expect": {
+        "inputs": {
+          "j": "2026-12-25T10:00:00Z"
+        }
+      }
+    },
+    {
+      "raw": {
+        "j": "2026-12-25T10:00:00.5-06:00"
+      },
+      "expect": {
+        "inputs": {
+          "j": "2026-12-25T10:00:00.5-06:00"
+        }
+      }
+    },
+    {
+      "raw": {
+        "j": "2026-12-25T10:00"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/j"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "j": "2026-12-25"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/j"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "j": "2026-12-25T25:00:00Z"
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/j"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "k": [
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "inputs": {
+          "k": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "raw": {
+        "k": []
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/k"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "k": [
+          1,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/k"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "k": [
+          1,
+          "x"
+        ]
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/k/1"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "l": {
+          "q/r": "v"
+        }
+      },
+      "expect": {
+        "inputs": {
+          "l": {
+            "q/r": "v"
+          }
+        }
+      }
+    },
+    {
+      "raw": {
+        "l": {}
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/l/q~1r"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "l": {
+          "q/r": 1
+        }
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/l/q~1r"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "l": {
+          "q/r": "v",
+          "z": 1
+        }
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/l/z"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "m": null
+      },
+      "expect": {
+        "inputs": {
+          "m": null
+        }
+      }
+    },
+    {
+      "raw": {
+        "m": 1
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/m"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "n": 1
+      },
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "IF2102",
+            "path": "/inputs/n"
+          }
+        ]
+      }
+    },
+    {
+      "raw": {
+        "o": {
+          "any": [
+            null
+          ]
+        }
+      },
+      "expect": {
+        "inputs": {
+          "o": {
+            "any": [
+              null
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

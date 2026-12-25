@@ -69,9 +69,9 @@ export const IF_HELP: IfHelp[] = [
     first: 'IF1310',
     last: 'IF1314',
     meaning:
-      'invalid retry or cache setting, subflow range not locked, concurrency cap above host cap (warning), overlapping streams, $output edge at top level (warning)',
+      'invalid retry or cache setting, subflow range not locked, concurrency cap above host cap (warning), overlapping streams, top-level $output edge to an undeclared output (warning)',
     cause:
-      'A `retry` or `cache` setting is invalid, a subflow range is not locked, the concurrency cap is above the host cap, two streams overlap, or a top-level flow has an edge to `$output` (a warning).',
+      'A `retry` or `cache` setting is invalid, a subflow range is not locked, the concurrency cap is above the host cap, two streams overlap, or a top-level flow has an edge to an `$output` name it does not declare (a warning).',
     fix: 'Read the message: it names the setting. Retry counts and delays are whole numbers; cache needs a key.',
     example: 'retry: { "max": 3, "delayMs": 500 }',
   },
@@ -129,7 +129,8 @@ export const IF_HELP: IfHelp[] = [
     codes: 'IF1407',
     first: 'IF1407',
     last: 'IF1407',
-    meaning: 'flow-untyped: a flow with no declared inputs or outputs served as an MCP tool (error)',
+    meaning:
+      'flow-untyped: a flow with no declared inputs or outputs served as an MCP tool (error), or marked tool: true (warning)',
     cause:
       'A flow with no declared inputs or outputs was served as an MCP tool. A tool needs a typed shape so a model knows how to call it.',
     fix: 'Declare `inputs` and `outputs` (a JSON Schema per named port) on the flow.',
@@ -143,6 +144,28 @@ export const IF_HELP: IfHelp[] = [
     cause: 'The flow pins a pack version that its publisher has deprecated.',
     fix: 'Run `infy upgrade <flow>` to see what the newer version changes, then confirm the move.',
     example: 'infy upgrade flows/flow.json',
+  },
+  {
+    codes: 'IF1409',
+    first: 'IF1409',
+    last: 'IF1409',
+    meaning:
+      'contract-keyword-unchecked: the flow contract uses a schema keyword validateInputs does not check (warning)',
+    cause:
+      'An input declares a rule that is not checked before a run, such as `multipleOf`, or gives a checked rule a value that cannot be used, such as a pattern that does not compile. A value that breaks the rule can reach the flow.',
+    fix: 'Use a checked rule (`type`, `enum`, `const`, number, text and list limits, `pattern`, `format`, `items`, `properties`, `required`, `additionalProperties`), or test the value in the flow with `std.validate`.',
+    example: '"multipleOf": 5   ->   "enum": [5, 10, 15]',
+  },
+  {
+    codes: 'IF1410',
+    first: 'IF1410',
+    last: 'IF1410',
+    meaning:
+      'tool-incomplete: a tool: true flow has no description, or a declared output nothing is wired to (warning)',
+    cause:
+      'The flow has `tool: true`, but an agent would get too little from it: there is no description to say when to use it, or it declares an output that nothing is wired to, so that output never comes back.',
+    fix: 'Write a `description` that says what the flow does and when to use it, and add an edge to `$output.<name>` for each declared output.',
+    example: 's.out -> $output.sum',
   },
   {
     codes: 'IF2001 to IF2004',
@@ -163,6 +186,17 @@ export const IF_HELP: IfHelp[] = [
       'A network call failed before a response arrived, or the server answered 429, 5xx or 529. These are retried by default.',
     fix: 'Check the host and your connection. Add a `retry` setting on the node if the service is flaky.',
     example: 'retry: { "max": 3, "delayMs": 500 }',
+  },
+  {
+    codes: 'IF2101 to IF2104',
+    first: 'IF2101',
+    last: 'IF2104',
+    meaning:
+      'input-missing, input-type, input-unknown (strict only), input-coercion-failed (coerce only); pre-run refusals, no run id',
+    cause:
+      'The values given for a run do not fit the inputs the flow declares: one is missing (IF2101), breaks its schema (IF2102), has a name the flow does not declare (IF2103), or is text that cannot be read as the declared type (IF2104). No run was started.',
+    fix: 'Compare the values with `inputs` in the flow file. Numbers and booleans are not written in quotes. The message names the input and the rule, never the value.',
+    example: 'infy run flow.json --input \'{"count": 5}\'',
   },
   {
     codes: 'IF2301, IF2302',

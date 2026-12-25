@@ -198,6 +198,11 @@
         "signature": "re-exported from @initfinity/flow-schema"
       },
       {
+        "name": "FlowOutputs",
+        "kind": "interface",
+        "signature": "export interface FlowOutputs { outputs: { [name: string]: Json; }; problems: string[]; }"
+      },
+      {
         "name": "GoldenDiff",
         "kind": "interface",
         "signature": "export interface GoldenDiff { index: number; expected?: string; actual?: string; }"
@@ -211,6 +216,16 @@
         "name": "HostInfo",
         "kind": "interface",
         "signature": "export interface HostInfo { permissions: Permissions; executors: string[]; mcpTransports?: ('http' | 'stdio')[]; lock?: { [name: string]: string; }; }"
+      },
+      {
+        "name": "InputMode",
+        "kind": "type",
+        "signature": "export type InputMode = 'strict' | 'coerce';"
+      },
+      {
+        "name": "InputsResult",
+        "kind": "type",
+        "signature": "export type InputsResult = { ok: true; inputs: { [name: string]: Json; }; warnings: Diagnostic[]; } | { ok: false; diagnostics: Diagnostic[]; };"
       },
       {
         "name": "Invocation",
@@ -478,6 +493,11 @@
         "signature": "export declare function diffGolden(golden: string, events: readonly Logged[]): GoldenDiff | undefined;"
       },
       {
+        "name": "flowOutputs",
+        "kind": "function",
+        "signature": "export declare function flowOutputs(flow: Pick<Flow, 'outputs' | 'edges'>, ports: { [port: string]: Json | undefined; }): FlowOutputs;"
+      },
+      {
         "name": "fold",
         "kind": "function",
         "signature": "export declare function fold(plan: Plan, log: readonly RunEvent[], limits?: Partial<Limits>): RunState;"
@@ -583,9 +603,19 @@
         "signature": "export declare function subflowPorts(config: { [key: string]: JsonValue; }): { inputs: Record<string, PortType>; outputs: Record<string, PortType>; };"
       },
       {
+        "name": "uncheckedKeywords",
+        "kind": "function",
+        "signature": "export declare function uncheckedKeywords(contract: { [name: string]: unknown; } | undefined): Diagnostic[];"
+      },
+      {
         "name": "updateRecording",
         "kind": "function",
         "signature": "export declare function updateRecording(current: Recording, fresh: Recording, confirm: () => boolean | Promise<boolean>): Promise<{ recording: Recording; updated: boolean; prompted: boolean; }>;"
+      },
+      {
+        "name": "validateInputs",
+        "kind": "function",
+        "signature": "export declare function validateInputs(contract: { [name: string]: unknown; } | undefined, raw: unknown, { mode }: { mode: InputMode; }): InputsResult;"
       }
     ]
   }

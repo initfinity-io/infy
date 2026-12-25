@@ -60,6 +60,14 @@ export {
   updateRecording,
 } from './flowtest/index.js';
 export {
+  type FlowOutputs,
+  flowOutputs,
+  type InputMode,
+  type InputsResult,
+  uncheckedKeywords,
+  validateInputs,
+} from './inputs/index.js';
+export {
   type CachePolicy,
   type Child,
   type CompileResult,

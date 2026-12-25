@@ -64,6 +64,16 @@ describe('checkAgainst', () => {
       { kind: 'output-widened', name: 'y' },
     ]);
   });
+  it('does not count a hint for a form as a change, at any depth', () => {
+    const of = (x: object, enumOf?: string[]) => ({
+      inputs: {
+        a: { type: 'object', properties: { b: { type: 'string', ...(enumOf ? { enum: enumOf } : {}), ...x } } },
+      },
+    });
+    expect(checkAgainst(of({}), of({ 'x-multiline': true })).breaking).toBe(false);
+    expect(checkAgainst(of({ 'x-multiline': true }), of({ 'x-multiline': false })).breaking).toBe(false);
+    expect(checkAgainst(of({}), of({ 'x-multiline': true }, ['v'])).breaking).toBe(true);
+  });
   it('needs a version to count as bumped', () => {
     expect(checkAgainst(prev, { inputs: prev.inputs }).diagnostics).toHaveLength(1);
   });
@@ -85,6 +95,24 @@ describe('mcpToolOf', () => {
       name: 'f',
       inputSchema: { type: 'object', properties: { x: { type: 'number' }, o: { type: 'string' } }, required: ['x'] },
       outputSchema: { properties: { y: { type: 'number' } } },
+    });
+  });
+  it('makes a name every client accepts, and prefers the description to the name', () => {
+    const of = (over: object) => mcpToolOf({ ...flow, ...over } as Flow).tool!;
+    expect(of({ id: 'Summarize-URL v2' })).toMatchObject({ name: 'summarize_url_v2', title: 'F', description: 'F' });
+    expect(of({ description: ' Sums things. ' }).description).toBe('Sums things.');
+    expect(of({ description: '🙂'.repeat(1200) }).description).toBe('🙂'.repeat(1000));
+    expect(of({ id: `${'a'.repeat(63)}-b` }).name).toBe('a'.repeat(63));
+    expect(of({ id: '要約' }).name).toMatch(/^flow_[0-9a-f]{12}$/);
+    expect(of({ id: '要約' }).name).not.toBe(of({ id: '翻訳' }).name);
+  });
+  it('keeps the required list of an object input, and turns boolean schemas into objects', () => {
+    const o = { type: 'object', properties: { a: {} }, required: ['a'] };
+    const { inputSchema } = mcpToolOf({ ...flow, inputs: { o, any: true, never: false } } as unknown as Flow).tool!;
+    expect(inputSchema).toEqual({
+      type: 'object',
+      properties: { o, any: {}, never: { not: {} } },
+      additionalProperties: false,
     });
   });
   it('refuses a flow with no declarations', () => {

@@ -38,6 +38,16 @@ const run = async (argv: string[], files: Record<string, string>, store = memSto
 };
 
 describe('run', () => {
+  it('names --allow-fs when a table node has no grant', async () => {
+    const f = flow([node('t', 'std.table.find', { file: '/work/data/crm.sqlite', table: 'people' })]);
+    const r = await run(['t.json'], { '/work/t.json': f });
+    expect(r.exit).toBe(13);
+    expect(JSON.stringify(r.envelope)).toContain('--allow-fs');
+    // With the grant it gets as far as looking for the file.
+    const ok = await run(['t.json', '--allow-fs', '/work/data'], { '/work/t.json': f });
+    expect(JSON.stringify(ok.envelope)).toContain('There is no file /work/data/crm.sqlite.');
+  });
+
   it('runs a flow, prints its outputs and exits 0', async () => {
     const r = await run(['flows/sum.json', '--run-id', 'r1'], { '/work/flows/sum.json': SUM });
     expect(r.exit).toBe(0);
@@ -122,8 +132,31 @@ describe('run inputs and triggers', () => {
   it('rejects inputs that do not fit the declared schemas, and names the problem', async () => {
     const bad = await run(['f.json', '--input', '{"a":"x","c":1}'], files);
     expect(bad.exit).toBe(2);
-    expect(bad.error.message).toContain('a: expected number, got string');
-    expect(bad.error.message).toContain('c: the flow does not declare this input');
+    expect(bad.error.message).toContain('Input a must be number, not string. (IF2102)');
+    expect(bad.error.message).toContain('does not declare an input named c. (IF2103)');
+  });
+  it('fills defaults, refuses a missing input, and does not check a resumed run', async () => {
+    const f = JSON.stringify({
+      ...JSON.parse(ASK),
+      inputs: { who: { type: 'string', required: true }, lang: { type: 'string', default: 'en' } },
+      nodes: [...JSON.parse(ASK).nodes, node('m', 'std.merge')],
+      edges: [{ from: '$input.lang', to: 'm.items' }],
+    });
+    const none = await run(['f.json'], { '/work/f.json': f });
+    expect(none.exit).toBe(2);
+    expect(none.error.message).toContain('Input who is required. (IF2101)');
+    expect(none.store.logs.size).toBe(0);
+    const secret = await run(['f.json', '--input', '{"who":["s3cret"]}'], { '/work/f.json': f });
+    expect(secret.error.message).toContain('IF2102');
+    expect(JSON.stringify(secret.envelope)).not.toContain('s3cret');
+    const first = await run(['f.json', '--input', '{"who":"ada"}', '--run-id', 'r9'], { '/work/f.json': f });
+    expect(first.data).toMatchObject({ status: 'suspended', outputs: { 'm.out': ['en'] } });
+    const again = await run(
+      ['f.json', '--resume', '--run-id', 'r9', '--answer', first.data.awaiting[0], '--answer-value', '"approve"'],
+      { '/work/f.json': f },
+      first.store,
+    );
+    expect(again.data.status).toBe('succeeded');
   });
   it('trigger fire is run --on', async () => {
     const ctx = { ...testContext(files), runStore: memStore() } as ReturnType<typeof testContext>;

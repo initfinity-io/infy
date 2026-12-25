@@ -2,7 +2,7 @@
 
 What a node author imports: `defineNode`, the `port` and `field` builders, `NodeError` and the `ctx` types.
 
-Requires Node.js 22 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
+Requires Node.js 22.13 or later, and is tested on Node 22 and 24. It is not tested on Bun, Deno, or in browsers.
 
 ```sh
 npm install @initfinity/node-api
@@ -23,7 +23,7 @@ export default defineNode({
 
 A node reaches the network, files or credentials only through `ctx`, and only when it declares them in `needs`. The pack format and registry protocol are in `PACKS.md`, which ships with this package.
 
-ESM only; needs Node.js 22 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_node-api.html>. Source and issues: <https://github.com/initfinity-io/infy>.
+ESM only; needs Node.js 22.13 or later. The API is unstable until 1.0. API reference: <https://docs.initfinity.io/modules/_initfinity_node-api.html>. Source and issues: <https://github.com/initfinity-io/infy>.
 
 ## License
 

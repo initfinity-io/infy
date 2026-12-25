@@ -75,6 +75,7 @@ export function writeFlowFdl(flow: Flow, o: FlowWriteOptions = {}): FlowWriteRes
   if (flow.id !== derivedFlowId(flow.name)) header += ` id=${str(flow.id)}`;
   if (flow.version) header += ` version=${str(flow.version)}`;
   if (flow.description) header += ` description="${escapeQuoted(flow.description)}"`;
+  if (flow.tool !== undefined) header += ` tool=${flow.tool}`;
   out.push(header);
 
   const decls: string[] = [];
@@ -117,8 +118,8 @@ export function writeFlowFdl(flow: Flow, o: FlowWriteOptions = {}): FlowWriteRes
     : flow.edges;
   for (const e of edges) {
     const ok = [e.from, e.to].every(
-      (r) =>
-        ID_OK.test(r.slice(0, Math.max(0, r.indexOf('.')))) &&
+      (r, i) =>
+        (ID_OK.test(r.slice(0, Math.max(0, r.indexOf('.')))) || r.startsWith(i === 0 ? '$input.' : '$output.')) &&
         PORT_OK.test(r.slice(r.indexOf('.') + 1)) &&
         r.includes('.'),
     );

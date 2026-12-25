@@ -85,6 +85,18 @@ function build(plan: Plan): Topology {
   }
   const edges: TopoEdge[] = plan.edges.map((e) => {
     const from = lookup(nodes, e.from.node);
+    // A top-level edge to `$output` names a value for the host to return. It keeps its place, since edges go by index, but
+    // nothing waits on it.
+    if (e.to.node === '$output')
+      return {
+        index: e.index,
+        from: e.from.node,
+        fromPort: e.from.port,
+        to: e.to.node,
+        toPort: e.to.port,
+        kind: e.kind,
+        common: 0,
+      };
     const to = lookup(nodes, e.to.node);
     let common = 0;
     while (common < from.chain.length && common < to.chain.length && from.chain[common] === to.chain[common]) common++;

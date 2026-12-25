@@ -208,7 +208,8 @@ for (const area of readdirSync(CORPUS)) {
   if (!statSync(join(CORPUS, area)).isDirectory()) continue;
   for (const name of readdirSync(join(CORPUS, area))) {
     const dir = join(CORPUS, area, name);
-    if (!statSync(dir).isDirectory()) continue;
+    // The `inputs` area checks values against a contract and has no flow to run.
+    if (!statSync(dir).isDirectory() || area === 'inputs') continue;
     const c = JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8')) as Case;
     const flow = JSON.parse(readFileSync(join(dir, 'flow.json'), 'utf8')) as Flow;
     const why = !['succeeded', 'failed', 'suspended', 'canceled', 'not-runnable'].includes(c.expect.status)
