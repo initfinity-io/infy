@@ -18,7 +18,7 @@ function shortBody(): string {
   return `## Initfinity flows
 
 - Find a command: \`initfinity cli search "<task>"\` (offline). Do not chain \`--help\` calls.
-- Write a flow: \`initfinity nodes search <word>\`, \`initfinity nodes describe <typeKey>\`, write FDL, then \`initfinity check <file> --json\` until it exits 0, then \`initfinity plan <file>\`.
+- Write a flow: \`initfinity nodes search <word> --text\`, \`initfinity nodes describe <typeKey> --text\`, write FDL, then \`initfinity check <file> --json\` until it exits 0, then \`initfinity plan <file>\`.
 - Always include ports in edges, quote number-like strings (\`text="42"\`), and never invent node type keys.
 - ${UNTRUSTED}
 - Ask before any command that writes to the cloud.
@@ -78,7 +78,7 @@ description: Write, check, format, convert and plan Initfinity flows (FDL, .fdl,
 \`initfinity cli search "<task>"\` returns the matching commands. \`initfinity schema <command>\` prints exact options. Do not chain nested \`--help\` calls.
 
 ## 2. Authoring loop
-1. \`initfinity nodes search <word>\` then \`initfinity nodes describe <typeKey>\` (ports, fields, a ready line).
+1. \`initfinity nodes search <word> --text\` then \`initfinity nodes describe <typeKey> --text\` (ports, fields, a ready line). \`--text\` is much shorter than JSON. Do not read the whole \`nodes list\`.
 2. Write the FDL file.
 3. \`initfinity check <file> --json\` and fix every diagnostic; \`initfinity explain <code>\` explains one.
 4. \`initfinity format <file>\` then \`initfinity plan <file>\`.

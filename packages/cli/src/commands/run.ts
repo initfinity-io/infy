@@ -22,7 +22,7 @@ export const RUN_EXIT = {
 export type RunOutcome = keyof typeof RUN_EXIT;
 
 const diag = z.object({ code: z.string(), severity: z.string(), message: z.string(), node: z.string().optional() });
-const output = z.object({
+export const runOutput = z.object({
   runId: z.string(),
   status: z.enum(['succeeded', 'failed', 'suspended', 'canceled', 'invalid', 'permission-needed']),
   /** The last value of every `node.port`. */
@@ -36,7 +36,7 @@ const output = z.object({
   trace: z.array(z.unknown()),
   next: z.string().optional(),
 });
-type Output = z.infer<typeof output>;
+type Output = z.infer<typeof runOutput>;
 
 export interface RunStoreLike {
   load(id: string): Promise<unknown[]>;
@@ -69,7 +69,7 @@ export default defineCommand({
     answerValue: z.string().optional().meta({ description: 'JSON answer for --answer' }),
     ...grantFlags,
   }),
-  output,
+  output: runOutput,
   errors: ['NOT_FOUND', 'USAGE_INVALID_VALUE', 'USAGE_MISSING_ARGUMENT'],
   scopes: [],
   effect: 'write',

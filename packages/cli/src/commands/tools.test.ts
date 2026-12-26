@@ -90,10 +90,30 @@ describe('tools', () => {
   });
   it('calls one with strict input and named results', async () => {
     const ok = await cli(['tools', 'call', 'add_numbers', '--input', '{"a":1}']);
-    expect(ok.data).toMatchObject({ status: 'succeeded', result: { sum: 11 }, outputs: { 's.out': 11 } });
+    expect(ok.data).toEqual({ runId: expect.any(String), status: 'succeeded', result: { sum: 11 }, diagnostics: [] });
     expect((await cli(['tools', 'call', 'add_numbers', '--input', '{"a":"1"}'])).exit).toBe(2);
     expect((await cli(['tools', 'call', 'add_numbers'])).error.message).toContain('IF2101');
     expect((await cli(['tools', 'call', 'fetch_it'])).exit).toBe(13);
+  });
+  it('prints every port and the trace when asked, and whenever the run did not succeed', async () => {
+    const full = await cli(['tools', 'call', 'add_numbers', '--input', '{"a":1}', '--trace']);
+    expect(full.data).toMatchObject({ result: { sum: 11 }, outputs: { 's.out': 11 }, trace: [{ nodeId: 's' }] });
+    const waiting = await cli(['tools', 'call', 'ask_twice']);
+    expect(waiting).toMatchObject({ exit: 11, data: { status: 'suspended', awaiting: [expect.any(String)] } });
+    expect(waiting.data).toHaveProperty('trace');
+  });
+  it('gives an empty result for a flow that declares no outputs, and prints text without the trace', async () => {
+    const quiet = ADD.replace(/^output.*\n/m, '').replace(/^s\.out.*\n/m, '');
+    const { data } = await cli(['tools', 'call', 'add_numbers', '--input', '{"a":1}'], {
+      '/work/flows/add.fdl': quiet,
+    });
+    expect(data).toMatchObject({ status: 'succeeded', result: {} });
+    const { command } = reg.resolve(['tools', 'call', 'add_numbers']);
+    const text = command.render?.(
+      { runId: 'r', status: 'succeeded', result: { sum: 11 }, diagnostics: [] },
+      testContext(),
+    );
+    expect(text).toBe('succeeded: r\nresult.sum = 11');
   });
 });
 
