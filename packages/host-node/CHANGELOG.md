@@ -1,5 +1,11 @@
 # @initfinity/host-node
 
+## 0.6.1
+
+### Patch Changes
+
+- @initfinity/runtime@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes
