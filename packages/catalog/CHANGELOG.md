@@ -1,5 +1,11 @@
 # @initfinity/catalog
 
+## 0.4.0
+
+### Minor Changes
+
+- 585b57a: The node catalog lists the table nodes added in 0.6.0: `std.table.upsert`, `std.table.append`, and `std.table.find`, with their fields, ports, and descriptions in English and German. `std.http` describes its paging fields.
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,18 @@
 # @initfinity/cli
 
+## 0.6.1
+
+### Patch Changes
+
+- 585b57a: The node catalog built into `infy` lists the table nodes and the paging fields of `std.http`, so `infy nodes list` shows them.
+- Updated dependencies [585b57a]
+  - @initfinity/catalog@0.4.0
+  - @initfinity/client@0.6.1
+  - @initfinity/host-node@0.6.1
+  - @initfinity/nodes-std@0.6.1
+  - @initfinity/runtime@0.6.1
+  - @initfinity/toolchain@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes
