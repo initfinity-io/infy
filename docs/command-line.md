@@ -73,6 +73,8 @@ infy tools call add_numbers --input '{"a": 1}'
 infy mcp serve
 ```
 
+`infy tools call` prints the outputs the flow declares. Add `--trace` to also see the value of every port and the trace.
+
 `infy mcp serve` speaks MCP over stdio, so add it to your agent as a server that runs `infy mcp serve <file or folder>`. Only flows marked as tools are offered, and only with the permissions you give at the start, with the same options as `infy run`. Flows are read once, so restart the server after an edit.
 
 When a flow waits for a person, the agent gets the prompt and a `resume` tool to pass on the answer. The server cannot tell who wrote that answer. If an approval must come from you, set your agent to ask before it uses `resume`.
