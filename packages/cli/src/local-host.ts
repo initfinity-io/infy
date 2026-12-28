@@ -7,8 +7,8 @@ import { CliError } from './errors.js';
 import { defined } from './invariant.js';
 import { msg } from './run-messages.js';
 
-type HostPkg = typeof import('@initfinity/host-node');
-type Provider = import('@initfinity/host-node').LlmProvider;
+export type HostPkg = typeof import('@initfinity/host-node');
+export type Provider = import('@initfinity/host-node').LlmProvider;
 type Env = Readonly<Record<string, string | undefined>>;
 
 /** True for a host that is this machine: a model server there sits on a private address on purpose. */
@@ -16,7 +16,7 @@ export const isLoopback = (host: string): boolean => {
   const h = host.toLowerCase().replace(/^\[|\]$/g, '');
   return h === 'localhost' || h.endsWith('.localhost') || h === '::1' || /^127\.\d+\.\d+\.\d+$/.test(h);
 };
-const hostOf = (url: string): string | undefined => {
+export const hostOf = (url: string): string | undefined => {
   try {
     return new URL(url).hostname;
   } catch {
@@ -55,6 +55,24 @@ export function llmFromEnv(
   return { provider, model };
 }
 
+/** Model calls on an account, through the CLI route of the platform proxy. `extraBody` adds fields only that route reads. */
+export function accountProvider(
+  ctx: { llmFetch?: unknown },
+  hn: HostPkg,
+  apiUrl: string,
+  token: string,
+  extraBody?: { [name: string]: unknown },
+): Provider {
+  const host = hostOf(apiUrl);
+  return hn.openAiCompatible({
+    baseUrl: `${apiUrl}/api/cli/v1/llm`,
+    apiKey: token,
+    allowPrivate: host !== undefined && isLoopback(host),
+    ...(extraBody ? { extraBody } : {}),
+    ...(ctx.llmFetch ? { fetch: ctx.llmFetch as typeof fetch } : {}),
+  });
+}
+
 /** The logged-in account's own AI allowance, through the CLI route of the platform proxy (needs a token with `ai:use`). Signed in only when first used. */
 function accountLlm(ctx: CommandContext & { llmFetch?: unknown }, hn: HostPkg): Provider {
   let inner: Provider | undefined;
@@ -74,13 +92,7 @@ function accountLlm(ctx: CommandContext & { llmFetch?: unknown }, hn: HostPkg): 
       throw new CliError('AUTH_REQUIRED', msg('llm.needsScope'), {
         hint: 'Run `infy login` again and approve the ai:use scope.',
       });
-    const host = hostOf(apiUrl);
-    return hn.openAiCompatible({
-      baseUrl: `${apiUrl}/api/cli/v1/llm`,
-      apiKey: cred.token,
-      allowPrivate: host !== undefined && isLoopback(host),
-      ...(ctx.llmFetch ? { fetch: ctx.llmFetch as typeof fetch } : {}),
-    });
+    return accountProvider(ctx, hn, apiUrl, cred.token);
   };
   return { complete: async (r) => (inner ??= await build()).complete(r) };
 }

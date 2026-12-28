@@ -11,14 +11,16 @@ export interface FieldChange {
 export interface FlowDiff {
   identical: boolean;
   nodes: {
-    added: Array<{ id: string; typeKey: string }>;
+    /** `fields` holds the settings a new node comes with. */
+    added: Array<{ id: string; typeKey: string; fields?: FieldChange[] }>;
     removed: Array<{ id: string; typeKey: string }>;
     changed: Array<{ id: string; typeKey: string; fields: FieldChange[] }>;
     /** Nodes whose only change is position. Not part of `identical` unless `layout` is set. */
     moved: string[];
   };
   edges: { added: string[]; removed: string[] };
-  flow: { renamed?: { before: string; after: string } };
+  /** `fields` holds what is not a node or an edge: inputs, outputs, triggers, modules, MCP servers, description, limits. */
+  flow: { renamed?: { before: string; after: string }; fields?: FieldChange[] };
 }
 
 export function stable(v: unknown): string {
@@ -41,13 +43,45 @@ function nodeFields(n: Flow['nodes'][number]): Record<string, unknown> {
   return { ...rest, ...Object.fromEntries(Object.entries(config ?? {}).map(([k, v]) => [`config.${k}`, v])) };
 }
 
+/** The flow's own sections, one key per entry (`inputs.city`, `triggers.nightly`). Its id and layout are not what it does. */
+function flowFields(f: Flow): Record<string, unknown> {
+  const { format: _f, id: _i, name: _n, nodes: _no, edges: _e, layout: _l, triggers, ...rest } = f;
+  const out: Record<string, unknown> = {};
+  for (const t of triggers ?? []) {
+    const { id, ...body } = t;
+    out[`triggers.${id}`] = body;
+  }
+  for (const [k, v] of Object.entries(rest))
+    if (v && typeof v === 'object') for (const [name, entry] of Object.entries(v)) out[`${k}.${name}`] = entry;
+    else out[k] = v;
+  return out;
+}
+
+/** One change per key whose value differs. */
+function changes(x: Record<string, unknown>, y: Record<string, unknown>): FieldChange[] {
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])]
+    .sort()
+    .filter((key) => stable(x[key]) !== stable(y[key]))
+    .map((key) => ({
+      key,
+      ...(x[key] !== undefined ? { before: x[key] } : {}),
+      ...(y[key] !== undefined ? { after: y[key] } : {}),
+    }));
+}
+
 const pos = (f: Flow, id: string) => f.layout?.nodes?.[id] as { x?: number; y?: number } | undefined;
 
 /** Compares two flow/1 flows by node id and edge. Triggers, inputs and the other top-level sections count as changes to the flow's own fields. */
 export function diffFlows(a: Flow, b: Flow, options: { layout?: boolean } = {}): FlowDiff {
   const an = new Map(a.nodes.map((n) => [n.id, n]));
   const bn = new Map(b.nodes.map((n) => [n.id, n]));
-  const added = b.nodes.filter((n) => !an.has(n.id)).map((n) => ({ id: n.id, typeKey: n.type }));
+  const added = b.nodes
+    .filter((n) => !an.has(n.id))
+    .map((n) => {
+      const { type: _t, version: _v, ...set } = nodeFields(n);
+      const fields = changes({}, set);
+      return { id: n.id, typeKey: n.type, ...(fields.length ? { fields } : {}) };
+    });
   const removed = a.nodes.filter((n) => !bn.has(n.id)).map((n) => ({ id: n.id, typeKey: n.type }));
   const changed: FlowDiff['nodes']['changed'] = [];
   const moved: string[] = [];
@@ -55,17 +89,7 @@ export function diffFlows(a: Flow, b: Flow, options: { layout?: boolean } = {}):
   for (const [id, before] of an) {
     const after = bn.get(id);
     if (!after) continue;
-    const x = nodeFields(before);
-    const y = nodeFields(after);
-    const fields: FieldChange[] = [];
-    for (const key of [...new Set([...Object.keys(x), ...Object.keys(y)])].sort()) {
-      if (stable(x[key]) !== stable(y[key]))
-        fields.push({
-          key,
-          ...(x[key] !== undefined ? { before: x[key] } : {}),
-          ...(y[key] !== undefined ? { after: y[key] } : {}),
-        });
-    }
+    const fields = changes(nodeFields(before), nodeFields(after));
     if (fields.length) changed.push({ id, typeKey: after.type, fields });
     const p = pos(a, id);
     const q = pos(b, id);
@@ -76,6 +100,7 @@ export function diffFlows(a: Flow, b: Flow, options: { layout?: boolean } = {}):
   const be = new Set(b.edges.map(edgeKey));
   const edgesAdded = [...be].filter((k) => !ae.has(k)).sort();
   const edgesRemoved = [...ae].filter((k) => !be.has(k)).sort();
+  const fields = changes(flowFields(a), flowFields(b));
   const renamed = a.name !== b.name ? { before: a.name, after: b.name } : undefined;
 
   const identical =
@@ -85,12 +110,13 @@ export function diffFlows(a: Flow, b: Flow, options: { layout?: boolean } = {}):
     !edgesAdded.length &&
     !edgesRemoved.length &&
     !renamed &&
+    !fields.length &&
     (!options.layout || !moved.length);
   return {
     identical,
     nodes: { added, removed, changed, moved },
     edges: { added: edgesAdded, removed: edgesRemoved },
-    flow: renamed ? { renamed } : {},
+    flow: { ...(renamed ? { renamed } : {}), ...(fields.length ? { fields } : {}) },
   };
 }
 
@@ -102,12 +128,16 @@ export function renderDiff(d: FlowDiff, style: 'text' | 'markdown'): string {
   const bullet = (s: string) => (md ? `- ${s}` : `  ${s}`);
   const head = (s: string) => (md ? `### ${s}` : s);
   const out: string[] = [];
-  if (d.flow.renamed)
-    out.push(head('Flow'), bullet(`renamed ${show(d.flow.renamed.before)} -> ${show(d.flow.renamed.after)}`));
+  if (d.flow.renamed || d.flow.fields?.length) out.push(head('Flow'));
+  if (d.flow.renamed) out.push(bullet(`renamed ${show(d.flow.renamed.before)} -> ${show(d.flow.renamed.after)}`));
+  for (const f of d.flow.fields ?? []) out.push(bullet(`${f.key}: ${show(f.before)} -> ${show(f.after)}`));
   const n = d.nodes;
   if (n.added.length || n.removed.length || n.changed.length) {
     out.push(head('Nodes'));
-    for (const x of n.added) out.push(bullet(`+ ${x.id} (${x.typeKey})`));
+    for (const x of n.added) {
+      out.push(bullet(`+ ${x.id} (${x.typeKey})`));
+      for (const f of x.fields ?? []) out.push(`${md ? '  - ' : '    '}${f.key}: ${show(f.after)}`);
+    }
     for (const x of n.removed) out.push(bullet(`- ${x.id} (${x.typeKey})`));
     for (const x of n.changed) {
       out.push(bullet(`~ ${x.id} (${x.typeKey})`));

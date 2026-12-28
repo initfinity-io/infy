@@ -13,6 +13,8 @@ export interface OpenAiCompatibleOptions extends Pick<McpClientOptions, 'allowPr
   apiKey?: string | (() => string | undefined);
   /** Extra headers on every request. */
   headers?: { [name: string]: string };
+  /** Extra fields on every request body, for a server that reads more than the standard ones. A standard field always wins. */
+  extraBody?: { [name: string]: unknown };
   /** Test seam: replaces the guarded fetch. */
   fetch?: typeof fetch;
 }
@@ -70,6 +72,7 @@ export function openAiCompatible(o: OpenAiCompatibleOptions): LlmProvider {
             ...o.headers,
           },
           body: JSON.stringify({
+            ...o.extraBody,
             ...(req.model ? { model: req.model } : {}),
             messages: req.messages.map(openAiMessage),
             ...(req.tools?.length

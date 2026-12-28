@@ -14,7 +14,7 @@ export default defineCommand({
   path: ['diff'],
   summary: 'Show the semantic difference between two flows',
   description:
-    'Compares nodes, fields and edges by id, so reordering lines or moving nodes is not a change (use --layout to count moves). Works across FDL, JSON and FLOB.',
+    'Compares nodes, fields and edges by id, and the inputs, outputs, triggers and other settings of the flow, so reordering lines or moving nodes is not a change (use --layout to count moves). Works across FDL, JSON and FLOB.',
   keywords: ['compare', 'difference', 'different', 'changed', 'added', 'removed', 'branch', 'versions'],
   examples: [
     {
@@ -34,20 +34,25 @@ export default defineCommand({
   output: z.object({
     identical: z.boolean(),
     nodes: z.object({
-      added: z.array(nodeRef),
+      added: z.array(nodeRef.extend({ fields: z.array(fieldChange).optional() })),
       removed: z.array(nodeRef),
       changed: z.array(nodeRef.extend({ fields: z.array(fieldChange) })),
       moved: z.array(z.string()),
     }),
     edges: z.object({ added: z.array(z.string()), removed: z.array(z.string()) }),
-    flow: z.object({ renamed: z.object({ before: z.string(), after: z.string() }).optional() }),
+    flow: z.object({
+      renamed: z.object({ before: z.string(), after: z.string() }).optional(),
+      fields: z.array(fieldChange).optional(),
+    }),
     text: z.string().optional(),
   }),
   errors: ['NOT_FOUND', 'USAGE_INVALID_VALUE', 'FDL_PARSE'],
   scopes: [],
   untrusted: [
+    'nodes.added[].fields',
     'nodes.changed[].fields[].before',
     'nodes.changed[].fields[].after',
+    'flow.fields',
     'flow.renamed.before',
     'flow.renamed.after',
   ],

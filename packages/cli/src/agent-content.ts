@@ -63,7 +63,7 @@ export function skillReferences(
 }
 
 export function skillMd(commands: readonly AnyCommand[]): string {
-  const offline = commands.filter((c) => c.scopes.length === 0);
+  const offline = commands.filter((c) => c.scopes.length === 0 && c.path[0] !== 'gen');
   const ex = defined(FLOW_FDL_EXAMPLES[0], 'the first FDL example');
   return `---
 name: initfinity
