@@ -19,6 +19,8 @@ export interface AiSource {
   via: string;
   /** The reply limit to send. Only where the API requires one; elsewhere the server's own limit applies. */
   maxTokens?: number;
+  /** The server is this machine, where a model may run on the CPU and take minutes. */
+  local?: boolean;
 }
 
 interface StandardKey {
@@ -134,6 +136,7 @@ function fromInfyEnv(
     provider: server.provider,
     model,
     via: host ? `INFY_LLM_BASE_URL (${host})` : 'INFY_LLM_KEY',
+    ...(host && isLoopback(host) ? { local: true } : {}),
     ...(anthropic ? { maxTokens: ANTHROPIC_MAX_TOKENS } : {}),
   };
 }

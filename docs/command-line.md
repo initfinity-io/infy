@@ -62,6 +62,8 @@ It uses the first of these that is set up, and says which:
 2. Your signed-in Initfinity account, if you approved the `ai:use` scope (`infy login --scope ai:use`). This counts toward your plan's AI allowance.
 3. A provider key: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OPENROUTER_API_KEY`. If more than one is set, `gen` stops and asks. Set `INFY_LLM_PROVIDER` to `anthropic`, `openai`, `gemini`, or `openrouter` to choose; that also puts the key ahead of your account.
 
+A local server needs a context length of at least 12,000 tokens. Ollama's default can be smaller, and it then drops part of the request without an error; start it with `OLLAMA_CONTEXT_LENGTH=12000` or more. `gen` warns when it sees this. Small local models often need the repairs, or fail.
+
 `--model` picks another model. These settings are read from the environment only, never from a file in the project.
 
 ## Permissions

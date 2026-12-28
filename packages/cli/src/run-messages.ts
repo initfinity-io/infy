@@ -44,7 +44,10 @@ const EN = {
   'gen.noHost':
     'Node "{node}" reaches the network at an address that is not fixed in the flow. Add $needs=`{"net":["<host>"]}` to it before you run the flow.',
   'gen.canceled': 'Canceled while waiting for the model.',
-  'gen.timeout': 'The model did not answer within {seconds} seconds.',
+  'gen.timeout': 'The model did not answer within {minutes} minutes.',
+  'gen.timeoutHint': 'Try again, or choose a faster model with --model.',
+  'gen.promptCut':
+    'The model server read only {tokens} tokens, less than the whole request, so the flow may be wrong. Raise its context length to at least 12,000 tokens (for Ollama, OLLAMA_CONTEXT_LENGTH).',
   'gen.cutOff': 'The reply was cut off before the flow was complete.',
   'gen.cutOffHint': 'Ask for a smaller flow, or choose a model that can write longer replies.',
   'gen.cutOffAccount': "Ask for a smaller flow, or use your own provider key; your plan limits a reply's length.",

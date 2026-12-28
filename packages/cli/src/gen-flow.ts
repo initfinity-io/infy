@@ -14,6 +14,9 @@ import { msg } from './run-messages.js';
 export const MAX_REPAIRS = 2;
 /** The longest one model call may take. */
 const CALL_TIMEOUT_MS = 180_000;
+const LOCAL_TIMEOUT_MS = 600_000;
+/** Real tokenizers give about 3.5 characters a token for this prompt; a count this far below that means part of it was dropped. */
+const CHARS_PER_TOKEN_CUT = 6;
 
 type Message = { role: 'system' | 'user' | 'assistant'; content: string };
 
@@ -99,8 +102,10 @@ export async function generateFlow(o: {
   let messages = base;
   let model: string | undefined;
   let usage: Generated['usage'];
+  let warnedCut = false;
+  const limit = o.ai.local ? LOCAL_TIMEOUT_MS : CALL_TIMEOUT_MS;
   for (let repairs = 0; ; repairs++) {
-    const timeout = AbortSignal.timeout(CALL_TIMEOUT_MS);
+    const timeout = AbortSignal.timeout(limit);
     let reply: Awaited<ReturnType<AiSource['provider']['complete']>>;
     try {
       reply = await o.ai.provider.complete({
@@ -111,7 +116,10 @@ export async function generateFlow(o: {
       });
     } catch (e) {
       if (o.signal?.aborted) throw new CliError('AI_REPLY', msg('gen.canceled'), { hint: msg('gen.nothingWritten') });
-      if (timeout.aborted) throw new CliError('NETWORK', msg('gen.timeout', { seconds: CALL_TIMEOUT_MS / 1000 }));
+      if (timeout.aborted)
+        throw new CliError('NETWORK', msg('gen.timeout', { minutes: limit / 60_000 }), {
+          hint: msg('gen.timeoutHint'),
+        });
       throw callError(e, o.ai.via);
     }
     model = reply.model ?? model;
@@ -120,6 +128,12 @@ export async function generateFlow(o: {
         inputTokens: (usage?.inputTokens ?? 0) + reply.usage.inputTokens,
         outputTokens: (usage?.outputTokens ?? 0) + reply.usage.outputTokens,
       };
+    // Some local servers drop the start of a prompt that does not fit, without an error, and the model then guesses the format.
+    const chars = messages.reduce((n, m) => n + m.content.length, 0);
+    if (!warnedCut && reply.usage?.inputTokens && reply.usage.inputTokens < chars / CHARS_PER_TOKEN_CUT) {
+      warnedCut = true;
+      o.log(`warning: ${msg('gen.promptCut', { tokens: reply.usage.inputTokens })}`);
+    }
     const cut = reply.finishReason === 'length' || reply.finishReason === 'max_tokens';
     const fdl = extractFdl(reply.text);
     // A cut-off reply can still parse, as a flow with its end missing, so only a closed block counts.

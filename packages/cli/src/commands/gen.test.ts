@@ -29,6 +29,8 @@ interface Reply {
   finish?: string;
   status?: number;
   body?: string;
+  /** Prompt tokens the server says it read. */
+  read?: number;
 }
 async function gen(argv: string[], replies: Array<string | Reply>, more: Record<string, unknown> = {}) {
   const sent: Array<{ messages: Array<{ role: string; content: string }>; model: string }> = [];
@@ -45,7 +47,7 @@ async function gen(argv: string[], replies: Array<string | Reply>, more: Record<
         JSON.stringify({
           model: 'answering-model',
           choices: [{ message: { content: r.text }, finish_reason: r.finish ?? 'stop' }],
-          usage: { prompt_tokens: 100, completion_tokens: 10 },
+          usage: { prompt_tokens: r.read ?? 5000, completion_tokens: 10 },
         }),
       );
     },
@@ -69,7 +71,7 @@ describe('gen', () => {
       written: true,
       repairs: 0,
       ai: { via: 'OPENAI_API_KEY', model: 'answering-model' },
-      usage: { inputTokens: 100, outputTokens: 10 },
+      usage: { inputTokens: 5000, outputTokens: 10 },
       nodes: [{ id: 'a' }, { id: 'b' }, { id: 'm', type: 'std.math' }],
       hosts: [],
     });
@@ -92,7 +94,7 @@ describe('gen', () => {
 
   it('sends the errors back, keeping only the latest attempt', async () => {
     const r = await gen(ARGS, [tag(BAD), tag(BAD.replace('Multiply', 'Second')), tag(GOOD)]);
-    expect(r.data).toMatchObject({ written: true, repairs: 2, usage: { inputTokens: 300, outputTokens: 30 } });
+    expect(r.data).toMatchObject({ written: true, repairs: 2, usage: { inputTokens: 15000, outputTokens: 30 } });
     expect(r.sent.map((s) => s.messages.length)).toEqual([2, 4, 4]);
     expect(r.sent[1]!.messages[3]!.content).toMatch(/node m.*std\.multiply.*IF1001/);
     expect(r.sent[2]!.messages[2]!.content).toContain('Second');
@@ -168,6 +170,15 @@ describe('gen', () => {
     const r = await gen(ARGS, [{ status }]);
     expect([r.error.code, r.exit, r.sent.length]).toEqual([code, exit, 1]);
     expect(r.error.message).toContain('OPENAI_API_KEY');
+  });
+
+  it('warns once when the server read only part of the request', async () => {
+    const cut = await gen(ARGS, [
+      { text: tag(BAD), read: 2050 },
+      { text: tag(GOOD), read: 2050 },
+    ]);
+    expect(cut.ctx.logs.filter((l: string) => /read only 2050 tokens/.test(l))).toHaveLength(1);
+    expect((await gen(ARGS, [tag(GOOD)])).ctx.logs.join()).not.toMatch(/read only/);
   });
 
   it('stops when interrupted', async () => {

@@ -211,6 +211,13 @@ describe('chooseAi: model and half a setup', () => {
     expect(describeAi(s)).toBe('Using m via INFY_LLM_KEY');
   });
 
+  it('knows a server on this machine, which gets more time', async () => {
+    const at = async (INFY_LLM_BASE_URL: string) =>
+      (await setup({ env: { ...SERVER, INFY_LLM_BASE_URL } }).choose()).local;
+    expect(await at('http://localhost:11434/v1')).toBe(true);
+    expect(await at(SERVER.INFY_LLM_BASE_URL)).toBeUndefined();
+  });
+
   it('never puts a key in what it prints', async () => {
     for (const env of [SERVER, ANTHROPIC, OPENAI, { INITFINITY_TOKEN: 'sk-token' }])
       expect(describeAi(await setup({ env }).choose())).not.toMatch(/sk-/);
