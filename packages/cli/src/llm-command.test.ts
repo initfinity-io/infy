@@ -8,7 +8,7 @@ import * as hn from '@initfinity/host-node';
 import { describe, expect, it } from 'vitest';
 import { chooseAi, describeAi } from './ai-source.js';
 import { createRegistry } from './commands/index.js';
-import { commandProvider, promptText, splitCommand } from './llm-command.js';
+import { commandProvider, promptText, splitCommand, windowsBatch } from './llm-command.js';
 import { testContext } from './testing.js';
 
 const dir = mkdtempSync(path.join(os.tmpdir(), 'infy-command-test-'));
@@ -94,6 +94,18 @@ describe('INFY_LLM_COMMAND', () => {
     },
     20_000,
   );
+
+  it('finds the Windows batch file a name stands for, unless an .exe comes first on the PATH', () => {
+    const files = new Set(['C:\\npm\\ask.cmd', 'C:\\bin\\tool.exe', 'C:\\npm\\tool.cmd', 'D:\\x\\run.bat']);
+    const has = (f: string) => files.has(f);
+    const env = { Path: 'C:\\bin; "C:\\npm" ;' };
+    expect(windowsBatch('ask', env, has)).toBe('C:\\npm\\ask.cmd');
+    expect(windowsBatch('tool', env, has)).toBeUndefined();
+    expect(windowsBatch('D:\\x\\run', env, has)).toBe('D:\\x\\run.bat');
+    expect(windowsBatch('helper.cmd', env, has)).toBe('helper.cmd');
+    expect(windowsBatch('ask.exe', env, has)).toBeUndefined();
+    expect(windowsBatch('missing', env, has)).toBeUndefined();
+  });
 
   it('splits quotes like a shell and expands nothing', () => {
     expect(splitCommand(`a --x "b c" 'd "e"' "" f\\ g $HOME | h`, false)).toEqual([

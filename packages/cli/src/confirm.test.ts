@@ -31,5 +31,9 @@ describe('confirm', () => {
     const tty = { isTTY: true };
     expect(canAsk(tty, tty, {})).toBe(true);
     expect([canAsk({}, tty, {}), canAsk(tty, {}, {}), canAsk(tty, tty, { CI: '1' })]).toEqual([false, false, false]);
+    expect(['true', 'yes', 'woodpecker'].map((CI) => canAsk(tty, tty, { CI }))).toEqual([false, false, false]);
+    expect(['', '0', 'false', 'FALSE'].map((CI) => canAsk(tty, tty, { CI }))).toEqual([true, true, true, true]);
+    expect(canAsk(tty, tty, { INITFINITY_NON_INTERACTIVE: '1' })).toBe(false);
+    expect(canAsk(tty, tty, { INITFINITY_NON_INTERACTIVE: '0' })).toBe(true);
   });
 });

@@ -86,7 +86,7 @@ A local server needs a context length of at least 12,000 tokens. Ollama's defaul
 export INFY_LLM_COMMAND='/home/me/bin/ask-my-model --quiet'
 ```
 
-- The program starts without a shell, in an empty temporary folder. Quotes work; variables, pipes, and aliases do not. Give a full path or a name on your `PATH`. On Windows, name an `.exe`, not a `.cmd` file.
+- The program starts without a shell, in an empty temporary folder. Quotes work; variables, pipes, and aliases do not. Give a full path or a name on your `PATH`. On Windows, name an `.exe`, not a `.cmd` file; for a tool installed with npm, give `node` and the full path of its script.
 - It gets your environment, except variables that start with `INFY_` or `INITFINITY_`. It has 10 minutes to answer.
 - Name the model in the command. `--model` and the other `INFY_LLM_*` settings do not combine with it.
 - If the program is an agent that can run commands or edit files, turn those abilities off with its own options. It has your permissions, and with `--edit` it reads the text of the flow, which could hold instructions someone else wrote.

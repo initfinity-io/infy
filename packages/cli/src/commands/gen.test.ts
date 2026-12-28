@@ -116,6 +116,17 @@ describe('gen', () => {
     expect(await r.read('m.fdl')).toBeUndefined();
   });
 
+  it('--keep-invalid does not overwrite an earlier kept file, unless --force', async () => {
+    const files = { '/work/m.invalid.fdl': 'earlier' };
+    const r = await gen([...ARGS, '--keep-invalid'], [tag(BAD), tag(BAD), tag(BAD)], { files });
+    expect(r.data.kept).toBe('m.invalid-2.fdl');
+    expect(await r.read('m.invalid.fdl')).toBe('earlier');
+    expect(await r.read('m.invalid-2.fdl')).toContain('std.multiply');
+    const forced = await gen([...ARGS, '--keep-invalid', '--force'], [tag(BAD), tag(BAD), tag(BAD)], { files });
+    expect(forced.data.kept).toBe('m.invalid.fdl');
+    expect(await forced.read('m.invalid.fdl')).toContain('std.multiply');
+  });
+
   it('does not ask the model when the file exists, the name is wrong, or the request is empty', async () => {
     const files = { '/work/m.fdl': GOOD };
     const clash = await gen(ARGS, [], { files });

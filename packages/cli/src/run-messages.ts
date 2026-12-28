@@ -44,6 +44,10 @@ const EN = {
   'ai.command.noStart': '{name}, named in INFY_LLM_COMMAND, could not be started ({reason}).',
   'ai.command.startHint':
     'Check the name, or use a full path. It starts without a shell, so aliases, pipes, and Windows .cmd files do not work.',
+  'ai.command.batch':
+    '{name}, named in INFY_LLM_COMMAND, is a Windows batch file ({file}), which starts only through a shell, and the command is started without one.',
+  'ai.command.batchHint':
+    'Name the program the batch file runs instead. For a tool installed with npm, that is usually `node` followed by the full path of its script, which the batch file shows.',
   'ai.command.failed': '{name} ended with {code}.',
   'ai.command.failedHint': 'Try the command from INFY_LLM_COMMAND by itself, with a short text on its standard input.',
   'ai.command.silent': '{name} ended without printing a reply.',

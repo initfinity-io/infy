@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -48,6 +49,34 @@ export function splitCommand(text: string, windows = process.platform === 'win32
   return out;
 }
 
+/**
+ * On Windows, the batch file a program name stands for when there is no .exe or .com for it. Tools installed with npm are
+ * such files, and Windows starts them only through a shell, which this never uses.
+ */
+export function windowsBatch(
+  program: string,
+  env: Env,
+  exists: (file: string) => boolean = existsSync,
+): string | undefined {
+  const p = path.win32;
+  const ext = p.extname(program).toLowerCase();
+  if (ext === '.cmd' || ext === '.bat') return program;
+  if (ext) return undefined;
+  const dirs = p.isAbsolute(program)
+    ? ['']
+    : (env.Path ?? env.PATH ?? '')
+        .split(';')
+        .map((d) => d.trim().replace(/^"(.*)"$/, '$1'))
+        .filter(Boolean);
+  for (const dir of dirs) {
+    const at = (x: string) => (dir ? p.join(dir, program + x) : program + x);
+    if (['.exe', '.com'].some((x) => exists(at(x)))) return undefined;
+    const batch = ['.cmd', '.bat'].map(at).find((f) => exists(f));
+    if (batch) return batch;
+  }
+  return undefined;
+}
+
 /** The conversation as one text, because a command takes a single input. */
 export function promptText(messages: Messages): string {
   const system = messages.filter((m) => m.role === 'system').map((m) => m.content);
@@ -78,6 +107,11 @@ export function commandProvider(command: string, env: Env): { provider: Provider
   if (/[\\/]/.test(program) && !path.isAbsolute(program))
     throw new CliError('USAGE_INVALID_VALUE', msg('ai.command.relative', { program }));
   const name = path.basename(program);
+  const batch = process.platform === 'win32' ? windowsBatch(program, env) : undefined;
+  if (batch)
+    throw new CliError('USAGE_INVALID_VALUE', msg('ai.command.batch', { name, file: batch }), {
+      hint: msg('ai.command.batchHint'),
+    });
 
   const complete: Provider['complete'] = async ({ messages, signal }) => {
     const cwd = await mkdtemp(path.join(tmpdir(), 'infy-ai-'));

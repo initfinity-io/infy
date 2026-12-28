@@ -131,6 +131,15 @@ async function readForEdit(ctx: CommandContext, file: string, registry: Registry
   return { text, flow: checked.flow, meta: parseFlowFdl(text).meta };
 }
 
+/** Where --keep-invalid saves: `<name>.invalid.fdl`, or the first free `<name>.invalid-2.fdl` and on, unless --force. */
+async function keptName(ctx: CommandContext, file: string, force: boolean): Promise<string> {
+  const base = file.replace(/\.fdl$/i, '');
+  for (let n = 1; ; n++) {
+    const name = `${base}.invalid${n === 1 ? '' : `-${n}`}.fdl`;
+    if (force || !(await ctx.fs.exists(path.resolve(ctx.cwd, name)))) return name;
+  }
+}
+
 async function readRequest(ctx: CommandContext, prompt: string): Promise<string> {
   if (prompt !== '-') return prompt.trim();
   if (!ctx.stdio) throw new CliError('USAGE_INVALID_VALUE', msg('gen.noStdin'), { pointer: '--prompt' });
@@ -281,7 +290,7 @@ export default defineCommand({
     };
     const missed = verification?.result === 'mismatched';
     if (!made.flow || missed) {
-      const kept = input.keepInvalid ? input.file.replace(/\.fdl$/i, '.invalid.fdl') : undefined;
+      const kept = input.keepInvalid ? await keptName(ctx, input.file, input.force) : undefined;
       if (kept) await ctx.fs.writeFile(path.resolve(ctx.cwd, kept), made.fdl);
       return {
         ...report,
