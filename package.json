@@ -28,9 +28,9 @@
     "docs:api": "typedoc"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.5",
-    "@biomejs/biome": "^2.6.10",
-    "@changesets/cli": "^3.1.0",
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@biomejs/biome": "^2.6.11",
+    "@changesets/cli": "^3.2.0",
     "@vitest/coverage-v8": "^5.1.2",
     "publint": "^0.3.25",
     "typedoc": "^0.28.20",
