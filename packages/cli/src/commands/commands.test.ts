@@ -215,7 +215,7 @@ describe('diff', () => {
         };
       }
     ).data;
-    expect(d.nodes.added).toEqual([{ id: 'c', typeKey: 'std.const' }]);
+    expect(d.nodes.added).toEqual([{ id: 'c', typeKey: 'std.const', fields: [{ key: 'config.value', after: 1 }] }]);
     expect(d.nodes.changed.map((c) => c.id).sort()).toEqual(['b', 'cmp']);
     expect(d.edges).toEqual({ added: ['c.out -> cmp.b'], removed: ['b.out -> cmp.b'] });
     expect(d.text).toContain('### Nodes');

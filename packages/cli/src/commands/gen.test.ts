@@ -68,7 +68,7 @@ describe('gen', () => {
     expect(text).toContain('m(std.math) op=mul');
     expect(text).toContain('# the two numbers');
     expect(r.data).toMatchObject({
-      written: true,
+      status: 'written',
       repairs: 0,
       ai: { via: 'OPENAI_API_KEY', model: 'answering-model' },
       usage: { inputTokens: 5000, outputTokens: 10 },
@@ -89,12 +89,12 @@ describe('gen', () => {
   it('warns when an address arrives on an edge, so no host can be declared', async () => {
     const wired = `#fdl 1\nflow "Feed"\nu(std.const) value="https://x.test/a"\nl(std.link-preview)\n\nu.out -> l.url\n`;
     const r = await gen(ARGS, [tag(wired)]);
-    expect(r.data).toMatchObject({ written: true, diagnostics: [{ code: 'host-not-declared', nodeId: 'l' }] });
+    expect(r.data).toMatchObject({ status: 'written', diagnostics: [{ code: 'host-not-declared', nodeId: 'l' }] });
   });
 
   it('sends the errors back, keeping only the latest attempt', async () => {
     const r = await gen(ARGS, [tag(BAD), tag(BAD.replace('Multiply', 'Second')), tag(GOOD)]);
-    expect(r.data).toMatchObject({ written: true, repairs: 2, usage: { inputTokens: 15000, outputTokens: 30 } });
+    expect(r.data).toMatchObject({ status: 'written', repairs: 2, usage: { inputTokens: 15000, outputTokens: 30 } });
     expect(r.sent.map((s) => s.messages.length)).toEqual([2, 4, 4]);
     expect(r.sent[1]!.messages[3]!.content).toMatch(/node m.*std\.multiply.*IF1001/);
     expect(r.sent[2]!.messages[2]!.content).toContain('Second');
@@ -104,7 +104,7 @@ describe('gen', () => {
     const r = await gen(ARGS, [tag(BAD), tag(BAD), tag(BAD)]);
     expect(r.exit).toBe(3);
     expect(r.sent).toHaveLength(3);
-    expect(r.data.written).toBe(false);
+    expect(r.data.status).toBe('invalid');
     expect(r.data.diagnostics.map((d: any) => d.code)).toContain('IF1001');
     expect(await r.read('m.fdl')).toBeUndefined();
   });
@@ -158,7 +158,7 @@ describe('gen', () => {
   it('refuses a reply without a flow, and treats one without nodes as an error to repair', async () => {
     expect((await gen(ARGS, ['Sorry, I cannot.'])).error.code).toBe('AI_REPLY');
     const r = await gen(ARGS, [tag('#fdl 1\nflow "Empty"\n'), tag(GOOD)]);
-    expect(r.data).toMatchObject({ written: true, repairs: 1 });
+    expect(r.data).toMatchObject({ status: 'written', repairs: 1 });
   });
 
   it.each([
@@ -199,7 +199,7 @@ describe('gen', () => {
     const out = cmd.render!(
       {
         path: 'm.fdl',
-        written: false,
+        status: 'invalid',
         ai: { via: 'x' },
         repairs: 2,
         nodes: [],
@@ -208,7 +208,7 @@ describe('gen', () => {
         credentials: [],
         diagnostics: [{ severity: 'error', code: 'c', message: 'bad \u001b]52;c;eA==\u0007', line: 1, column: 1 }],
       },
-      {} as never,
+      testContext({}),
     );
     expect(out).not.toMatch(/[\u001b\u0007]/);
   });

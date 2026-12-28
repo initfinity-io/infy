@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import type { Catalog } from '@initfinity/catalog';
 import { topHelp } from './commands/manifest.js';
+import { canAsk } from './confirm.js';
 import type { CommandContext } from './define.js';
 import { CliError } from './errors.js';
 import { nodeFs } from './fs.js';
@@ -88,6 +89,8 @@ export async function main(argv: readonly string[], io: MainIo = defaultIo(), in
   let catalogPromise: Promise<Catalog> | undefined;
   const abort = new AbortController();
   const stop = () => abort.abort();
+  // `--json` means a program reads the answer, so nobody is asked.
+  const interactive = !flags.json && canAsk(process.stdin, process.stderr, io.env);
   const ctx: CommandContext = {
     log: (m) => {
       if (!flags.quiet) io.stderr(m.endsWith('\n') ? m : m + '\n');
@@ -108,7 +111,11 @@ export async function main(argv: readonly string[], io: MainIo = defaultIo(), in
           apiUrl: () => resolveApiUrl(ctx),
         });
       })()),
-    confirm: async () => false,
+    interactive,
+    confirm: async (question) =>
+      interactive
+        ? (await import('./confirm.js')).askYesNo(process.stdin, process.stderr, question, abort.signal)
+        : false,
     machine: flags.json || (!io.isTTY && !flags.text),
     signal: abort.signal,
     readSecret: async (prompt) =>

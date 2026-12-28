@@ -3,10 +3,14 @@
 
 import path from 'node:path';
 import { parseFlowFdl, writeFlowFdl } from '@initfinity/fdl';
+import type { Registry } from '@initfinity/runtime';
 import { z } from 'zod/v4';
 import { chooseAi, describeAi } from '../ai-source.js';
+import { checkV1 } from '../check-v1.js';
 import { type CommandContext, defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
+import { diffFlows, renderDiff } from '../flowdiff.js';
+import { editRequest, flowForModel, keepIdentity, likelySecrets, lostComments, newAccess } from '../gen-edit.js';
 import { declareHosts, generateFlow } from '../gen-flow.js';
 import { genSystemPrompt } from '../gen-prompt.js';
 import { planFlowV1 } from '../plan-v1.js';
@@ -14,14 +18,25 @@ import { msg } from '../run-messages.js';
 
 const output = z.object({
   path: z.string(),
-  /** False when the flow still had errors, so nothing was saved at `path`. */
-  written: z.boolean(),
+  /** Only `written` saved something at `path`. `invalid`: errors were left. For an edit, `unchanged`, or `declined` by the user. */
+  status: z.enum(['written', 'invalid', 'unchanged', 'declined']),
   /** Where an invalid flow was kept, with --keep-invalid. */
   kept: z.string().optional(),
   ai: z.object({ via: z.string(), model: z.string().optional() }),
   repairs: z.number(),
   usage: z.object({ inputTokens: z.number(), outputTokens: z.number() }).optional(),
   nodes: z.array(z.object({ id: z.string(), type: z.string() })),
+  /** What --edit changed. */
+  edit: z
+    .object({
+      diff: z.string(),
+      /** Permissions, hosts, credentials and MCP servers the flow did not have before. */
+      newAccess: z.array(z.string()),
+      lostComments: z.array(z.string()),
+      /** True when the user was shown the edit and said yes; false with --yes. */
+      approved: z.boolean(),
+    })
+    .optional(),
   /** What the flow may do when it runs. */
   needs: z.array(z.string()),
   hosts: z.array(z.string()),
@@ -41,6 +56,38 @@ const output = z.object({
 /** Model text on a terminal: control characters go, so a reply cannot move the cursor or write escape sequences. */
 const plain = (s: string): string => s.replace(/\p{Cc}/gu, ' ');
 
+type Edit = NonNullable<z.infer<typeof output>['edit']>;
+
+/** An edit as a person should see it before saying yes. */
+const showEdit = (e: Edit): string =>
+  [
+    ...e.diff.split('\n').map(plain),
+    ...(e.newAccess.length ? ['New access', ...e.newAccess.map((x) => `  ! ${plain(x)}`)] : []),
+    ...(e.lostComments.length ? ['Comments removed', ...e.lostComments.map((x) => `  - ${plain(x)}`)] : []),
+  ].join('\n');
+
+/** Reads and vets the file an edit starts from. Everything here happens before the AI is asked. */
+async function readForEdit(ctx: CommandContext, file: string, registry: Registry, allowSecrets: boolean) {
+  const abs = path.resolve(ctx.cwd, file);
+  if (!(await ctx.fs.exists(abs)))
+    throw new CliError('NOT_FOUND', msg('gen.edit.missing', { file }), { pointer: file });
+  const text = await ctx.fs.readText(abs);
+  const checked = await checkV1(text, '.fdl', false);
+  const errors = checked.diagnostics.filter((d) => d.severity === 'error');
+  if (!checked.flow || errors.length)
+    throw new CliError('USAGE_INVALID_VALUE', msg('gen.edit.invalid', { file, count: errors.length }), {
+      pointer: file,
+      hint: msg('gen.edit.invalidHint', { file }),
+    });
+  const secrets = allowSecrets ? [] : likelySecrets(checked.flow, text, registry);
+  if (secrets.length)
+    throw new CliError('USAGE_INVALID_VALUE', msg('gen.edit.secrets', { places: secrets.join(', ') }), {
+      pointer: file,
+      hint: msg('gen.edit.secretsHint'),
+    });
+  return { text, flow: checked.flow, meta: parseFlowFdl(text).meta };
+}
+
 async function readRequest(ctx: CommandContext, prompt: string): Promise<string> {
   if (prompt !== '-') return prompt.trim();
   if (!ctx.stdio) throw new CliError('USAGE_INVALID_VALUE', msg('gen.noStdin'), { pointer: '--prompt' });
@@ -51,23 +98,49 @@ async function readRequest(ctx: CommandContext, prompt: string): Promise<string>
 
 export default defineCommand({
   path: ['gen'],
-  summary: 'Write a flow from a description, using your own AI',
+  summary: 'Write or change a flow from a description, using your own AI',
   description:
-    'Asks a model for a flow, checks it as `check` does, sends any errors back up to twice, and saves the file only when it is valid. The request and the list of standard nodes go to the AI; no other file does. It uses INFY_LLM_BASE_URL and INFY_LLM_MODEL (with INFY_LLM_KEY) when set, else your signed-in account when it has the ai:use scope, else the one provider key that is set: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY. With several keys, INFY_LLM_PROVIDER names the one to use. A valid flow can still do the wrong thing, so read it before you run it. Exits 3 when the flow still has errors.',
-  keywords: ['generate', 'ai', 'llm', 'prompt', 'describe', 'model', 'write', 'english', 'natural', 'language'],
+    'Asks a model for a flow, checks it as `check` does, sends any errors back up to twice, and saves the file only when it is valid. With --edit it changes an existing flow instead, and shows the difference for approval before saving. The request, the list of standard nodes and, with --edit, that one file go to the AI; no other file does. It uses INFY_LLM_BASE_URL and INFY_LLM_MODEL (with INFY_LLM_KEY) when set, else your signed-in account when it has the ai:use scope, else the one provider key that is set: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY. With several keys, INFY_LLM_PROVIDER names the one to use. A valid flow can still do the wrong thing, so read it before you run it. Exits 3 when the flow still has errors.',
+  keywords: [
+    'generate',
+    'ai',
+    'llm',
+    'prompt',
+    'describe',
+    'model',
+    'write',
+    'edit',
+    'change',
+    'english',
+    'natural',
+    'language',
+  ],
   examples: [
     {
       cmd: 'initfinity gen flows/multiply.fdl --prompt "multiply two numbers"',
       why: 'Describe a flow and save it as FDL',
     },
+    {
+      cmd: 'initfinity gen flows/hello.fdl --edit --yes --prompt "compare 10 with 20 instead"',
+      why: 'Change an existing flow; without --yes it asks first',
+    },
   ],
   input: z.object({
-    file: z.string().meta({ positional: true, description: 'File to write (.fdl)' }),
+    file: z.string().meta({ positional: true, description: 'File to write, or to change with --edit (.fdl)' }),
     prompt: z.string().meta({ alias: 'p', description: 'What the flow should do, or - to read it from stdin' }),
     model: z
       .string()
       .optional()
       .meta({ alias: 'm', description: 'Model to ask for (default: the one your AI setup names)' }),
+    edit: z
+      .boolean()
+      .default(false)
+      .meta({ alias: 'e', description: 'Change the existing file instead of writing a new one' }),
+    yes: z.boolean().default(false).meta({ alias: 'y', description: 'Save an --edit without asking' }),
+    allowSecrets: z
+      .boolean()
+      .default(false)
+      .meta({ description: 'Let --edit send a file that seems to hold a secret to the AI' }),
     force: z.boolean().default(false).meta({ description: 'Overwrite an existing file' }),
     keepInvalid: z
       .boolean()
@@ -75,12 +148,21 @@ export default defineCommand({
       .meta({ description: 'When the flow still has errors, keep it beside the file as <name>.invalid.fdl' }),
   }),
   output,
-  errors: ['USAGE_INVALID_VALUE', 'CONFLICT', 'AUTH_REQUIRED', 'RATE_LIMITED', 'NETWORK', 'AI_REPLY'],
+  errors: [
+    'USAGE_INVALID_VALUE',
+    'CONFLICT',
+    'NOT_FOUND',
+    'CONFIRMATION_REQUIRED',
+    'AUTH_REQUIRED',
+    'RATE_LIMITED',
+    'NETWORK',
+    'AI_REPLY',
+  ],
   scopes: [],
-  untrusted: ['nodes', 'hosts', 'credentials', 'diagnostics[].message'],
+  untrusted: ['nodes', 'edit', 'hosts', 'credentials', 'diagnostics[].message'],
   effect: 'write',
   idempotent: false,
-  exitCode: (d) => (d.written ? 0 : 3),
+  exitCode: (d) => (d.status === 'invalid' ? 3 : 0),
   async handler(input, ctx) {
     const abs = path.resolve(ctx.cwd, input.file);
     if (path.extname(abs).toLowerCase() !== '.fdl')
@@ -88,8 +170,12 @@ export default defineCommand({
         pointer: input.file,
         hint: msg('gen.notFdlHint'),
       });
+    if (input.edit && input.force)
+      throw new CliError('USAGE_INVALID_VALUE', msg('gen.edit.force'), { pointer: '--force' });
+    if (input.edit && !input.yes && (!ctx.interactive || input.prompt === '-'))
+      throw new CliError('CONFIRMATION_REQUIRED', msg('gen.edit.needsYes'), { hint: msg('gen.edit.needsYesHint') });
     const refuseExisting = async () => {
-      if (!input.force && (await ctx.fs.exists(abs)))
+      if (!input.edit && !input.force && (await ctx.fs.exists(abs)))
         throw new CliError('CONFLICT', `${input.file} already exists`, {
           pointer: input.file,
           hint: 'Pick another name or pass --force to overwrite.',
@@ -102,12 +188,13 @@ export default defineCommand({
 
     const [hn, std] = await Promise.all([import('@initfinity/host-node'), import('@initfinity/nodes-std')]);
     const registry = std.stdRegistry();
+    const before = input.edit ? await readForEdit(ctx, input.file, registry, input.allowSecrets) : undefined;
     const ai = await chooseAi(ctx, hn, input.model ? { model: input.model } : {});
     ctx.log(describeAi(ai));
     const made = await generateFlow({
       ai,
       system: genSystemPrompt(registry),
-      request,
+      request: before ? editRequest(flowForModel(before.flow, before.meta), request) : request,
       log: ctx.log,
       ...(ctx.signal ? { signal: ctx.signal } : {}),
     });
@@ -130,10 +217,23 @@ export default defineCommand({
     if (!made.flow) {
       const kept = input.keepInvalid ? input.file.replace(/\.fdl$/i, '.invalid.fdl') : undefined;
       if (kept) await ctx.fs.writeFile(path.resolve(ctx.cwd, kept), made.fdl);
-      return { ...report, written: false, ...(kept ? { kept } : {}), nodes: [], needs: [], hosts: [], credentials: [] };
+      return {
+        ...report,
+        status: 'invalid' as const,
+        ...(kept ? { kept } : {}),
+        nodes: [],
+        needs: [],
+        hosts: [],
+        credentials: [],
+      };
     }
     // The model is not asked to declare hosts: a node that reaches the network fails without one, and it is known from the address.
-    const { flow, unknown } = declareHosts(made.flow, registry, std.FIXED_HOSTS);
+    const { flow, unknown } = declareHosts(
+      before ? keepIdentity(before.flow, made.flow) : made.flow,
+      registry,
+      std.FIXED_HOSTS,
+      before?.flow,
+    );
     for (const n of unknown)
       report.diagnostics.push({
         severity: 'warning',
@@ -145,27 +245,60 @@ export default defineCommand({
       });
     const text = writeFlowFdl(flow, { canonical: true, meta: parseFlowFdl(made.fdl).meta }).text;
     const plan = await planFlowV1(flow, registry);
-    // Again, because the model can take minutes and the file may have appeared since.
-    await refuseExisting();
-    await ctx.fs.writeFile(abs, text);
-    return {
+    const result = {
       ...report,
-      written: true,
       nodes: flow.nodes.map((n) => ({ id: n.id, type: n.type })),
       needs: plan.declaration?.needs ?? [],
       hosts: plan.declaration?.hosts ?? [],
       credentials: plan.credentials,
     };
+    if (!before) {
+      // Again, because the model can take minutes and the file may have appeared since.
+      await refuseExisting();
+      await ctx.fs.writeFile(abs, text);
+      return { ...result, status: 'written' as const };
+    }
+
+    const diff = diffFlows(before.flow, flow);
+    const edit: Edit = {
+      diff: renderDiff(diff, 'text'),
+      newAccess: newAccess(await planFlowV1(before.flow, registry), plan),
+      lostComments: lostComments(before.text, text),
+      approved: false,
+    };
+    // A changed comment alone is still a change, so the texts decide, both in canonical form.
+    const same = text === writeFlowFdl(before.flow, { canonical: true, meta: before.meta }).text;
+    if (same) return { ...result, edit, status: 'unchanged' as const };
+    // The question carries the difference, so --quiet cannot hide what is being approved.
+    if (!input.yes && !(await ctx.confirm(`${showEdit(edit)}\n\n${msg('gen.edit.ask', { file: input.file })}`)))
+      return { ...result, edit, status: 'declined' as const };
+    if (!(await ctx.fs.exists(abs)) || (await ctx.fs.readText(abs)) !== before.text)
+      throw new CliError('CONFLICT', msg('gen.edit.changed', { file: input.file }), {
+        pointer: input.file,
+        hint: msg('gen.edit.changedHint'),
+      });
+    await ctx.fs.writeFile(abs, text);
+    return { ...result, edit: { ...edit, approved: !input.yes }, status: 'written' as const };
   },
   render: (d) => {
     const problems = d.diagnostics.map((x) => `  ${x.line}:${x.column} ${x.severity} ${plain(x.message)} (${x.code})`);
-    if (!d.written)
+    if (d.status === 'invalid')
       return [
         msg('gen.stillBroken', { rounds: d.repairs }),
         ...problems,
         d.kept ? msg('gen.kept', { file: d.kept }) : msg('gen.nothingWritten'),
       ].join('\n');
     const list = (label: string, items: string[]) => (items.length ? [`${label}: ${plain(items.join(', '))}`] : []);
+    if (d.status === 'unchanged') return msg('gen.edit.none', { file: d.path });
+    if (d.status === 'declined') return msg('gen.edit.declined', { file: d.path });
+    if (d.edit)
+      return [
+        `Changed ${d.path}`,
+        // Someone who was asked has just read it.
+        ...(d.edit.approved ? [] : [showEdit(d.edit)]),
+        ...problems,
+        msg('gen.next', { file: d.path }),
+      ].join('\n');
     return [
       `Wrote ${d.path} (${d.nodes.length} ${d.nodes.length === 1 ? 'node' : 'nodes'})`,
       ...d.nodes.map((n) => `  ${plain(n.id)}  ${plain(n.type)}`),

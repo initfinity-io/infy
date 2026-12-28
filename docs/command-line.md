@@ -52,9 +52,12 @@ infy run sum.fdl
 ```text
 infy gen multiply.fdl --prompt "multiply two numbers"
 infy gen report.fdl --prompt - < request.md
+infy gen multiply.fdl --edit --prompt "add a third number"
 ```
 
 `gen` asks a model for the flow, checks it the way `infy check` does, and sends any errors back up to twice. It saves the file only when the flow is valid. Valid does not mean correct, so read the flow before you run it.
+
+`--edit` changes a flow you already have. It shows what would change, points out any new host, permission, credential, or MCP server, and saves only when you say yes. Without a terminal to ask in, it stops unless you pass `--yes`. The flow keeps its id and the positions of its nodes. The file is sent to the AI, so `gen` first looks for anything that seems to be a password or key and stops if it finds one; `--allow-secrets` sends it anyway. That check can miss a secret, so keep them in stored credentials.
 
 It uses the first of these that is set up, and says which:
 
@@ -109,7 +112,7 @@ The command line sends nothing anywhere on its own: no usage statistics, no cras
 
 - signing in, and commands that work with your hosted account;
 - `infy deploy`, `infy catalog update` and `infy self-update`;
-- `infy gen`, which sends your request and the list of standard nodes to the AI it names, and no other file;
+- `infy gen`, which sends your request and the list of standard nodes to the AI it names, plus the flow itself with `--edit`, and no other file;
 - a node that calls an address or server you allowed, and model calls you set up (`--allow-llm`, or `infy eval` with a model judge);
 - `infy doctor`, which checks for a newer version unless you pass `--offline`;
 - a project that sets `"catalog": "latest"` in `initfinity.json`, which refreshes the node catalog at most once a day.

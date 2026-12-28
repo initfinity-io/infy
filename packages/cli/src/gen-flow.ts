@@ -42,6 +42,9 @@ export function extractFdl(reply: string): string | undefined {
   return fdl?.trim() ? `${fdl.trim()}\n` : undefined;
 }
 
+const typedHost = (n: Flow['nodes'][number]): string | undefined =>
+  typeof n.config?.url === 'string' ? hostOf(n.config.url) : undefined;
+
 /**
  * Writes the host of each node that uses the network into its `needs`, from the address typed into it. Such a node cannot run
  * until the flow declares the host, and declaring it puts the host in the plan, where the user sees it before running anything.
@@ -51,14 +54,22 @@ export function declareHosts(
   flow: Flow,
   registry: Registry,
   fixed: Readonly<Record<string, readonly string[]>>,
+  before?: Flow,
 ): { flow: Flow; unknown: string[] } {
   const unknown: string[] = [];
   const nodes = flow.nodes.map((n) => {
-    if (n.needs?.net?.length || !registry.resolve(n.type)?.manifest.needs?.includes('net')) return n;
-    const config = (n.config ?? {}) as Record<string, unknown>;
+    if (!registry.resolve(n.type)?.manifest.needs?.includes('net')) return n;
     // A model node with its own key declares its endpoint itself; without one it uses the platform model.
     if (n.type === 'std.llm') return n;
-    const host = typeof config.url === 'string' ? hostOf(config.url) : undefined;
+    const host = typedHost(n);
+    const declared = n.needs?.net;
+    if (declared?.length) {
+      // An edit that changed the address leaves the old host declared: the node would fail, and could still reach the old one.
+      const was = before?.nodes.find((b) => b.id === n.id);
+      const old = was && typedHost(was);
+      if (!host || !old || host === old || !declared.includes(old)) return n;
+      return { ...n, needs: { ...n.needs, net: [...new Set(declared.map((h) => (h === old ? host : h)))] } };
+    }
     const net = fixed[n.type] ?? (host ? [host] : undefined);
     if (!net) {
       unknown.push(n.id);
