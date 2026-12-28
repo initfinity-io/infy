@@ -37,6 +37,13 @@ describe('openAiCompatible', () => {
     expect(seen[1]!.body.model).toBe('m1');
   });
 
+  it('adds extraBody fields, and never lets them replace a standard one', async () => {
+    const baseUrl = await serve(200, { choices: [{ message: { content: 'ok' } }] });
+    const p = openAiCompatible({ baseUrl, allowPrivate: true, extraBody: { kind: 'generate', model: 'other' } });
+    await p.complete({ model: 'm1', messages: [{ role: 'user', content: 'hi' }] });
+    expect(seen[0]!.body).toMatchObject({ kind: 'generate', model: 'm1' });
+  });
+
   it('asks for a JSON object only when json is set', async () => {
     const baseUrl = await serve(200, { choices: [{ message: { content: '{}' } }] });
     const p = openAiCompatible({ baseUrl, allowPrivate: true });

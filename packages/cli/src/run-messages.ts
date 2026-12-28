@@ -25,6 +25,16 @@ const EN = {
     'Your saved sign-in does not include the ai:use scope, which model calls on your account need. Run `infy login --scope ai:use` to add it.',
   'llm.partial':
     '{set} is set but {missing} is not. A model server needs both (INFY_LLM_PROVIDER=anthropic needs only INFY_LLM_MODEL and INFY_LLM_KEY).',
+  'ai.none':
+    'No AI is set up. Set one provider key ({keys}), sign in with `infy login --scope ai:use`, or set INFY_LLM_BASE_URL and INFY_LLM_MODEL for your own server.',
+  'ai.several':
+    'Several provider keys are set: {keys}. Choose one with INFY_LLM_PROVIDER={first} (or {rest}), or leave only one set.',
+  'ai.badProvider': 'INFY_LLM_PROVIDER is "{value}". Use one of: {ids}.',
+  'ai.noKey': 'INFY_LLM_PROVIDER={id} needs {variable} or INFY_LLM_KEY.',
+  'ai.partial':
+    '{missing} is not set. Your own model server needs INFY_LLM_BASE_URL and INFY_LLM_MODEL (INFY_LLM_PROVIDER=anthropic needs only a model and a key).',
+  'ai.badBase': '{variable} is not an http or https address.',
+  'ai.expired': 'Your saved sign-in has expired, so your Initfinity account is not used.',
   'llm.noCredential': 'The credential "{name}" is not set. Set the environment variable {variable} to its value.',
   'bundle.written': 'Wrote {file} ({hash}).',
   'build.drift':
