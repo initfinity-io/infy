@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Magos Holdings, LLC
+
+import type { Flow } from '@initfinity/flow-schema';
+import type { Registry } from '@initfinity/runtime';
+import type { AiSource } from './ai-source.js';
+import { checkV1, type V1Diagnostic } from './check-v1.js';
+import { CliError } from './errors.js';
+import { genRepairPrompt } from './gen-prompt.js';
+import { hostOf } from './local-host.js';
+import { msg } from './run-messages.js';
+
+/** Repair rounds after the first reply. */
+export const MAX_REPAIRS = 2;
+/** The longest one model call may take. */
+const CALL_TIMEOUT_MS = 180_000;
+
+type Message = { role: 'system' | 'user' | 'assistant'; content: string };
+
+export interface Generated {
+  /** The last reply's flow text, valid or not. */
+  fdl: string;
+  /** Set only when there are no errors. */
+  flow?: Flow;
+  diagnostics: V1Diagnostic[];
+  repairs: number;
+  /** The model that answered, when the service says. */
+  model?: string;
+  /** Summed over the calls; absent when the service reports none. */
+  usage?: { inputTokens: number; outputTokens: number };
+}
+
+/** The flow text in a reply: the last complete `<fdl>` block, else a fenced block, else a reply that is only FDL. */
+export function extractFdl(reply: string): string | undefined {
+  const tagged = [...reply.matchAll(/<fdl>((?:(?!<fdl>)[\s\S])*?)<\/fdl>/g)].at(-1)?.[1];
+  const text = (tagged ?? reply).trim();
+  const fenced = /^```[a-z]*[ \t]*\n((?:#fdl|flow\s+")[\s\S]*?)\n```/m.exec(text)?.[1];
+  const fdl = fenced ?? (tagged !== undefined || /^(?:#fdl\s|flow\s+")/.test(text) ? text : undefined);
+  return fdl?.trim() ? `${fdl.trim()}\n` : undefined;
+}
+
+/**
+ * Writes the host of each node that uses the network into its `needs`, from the address typed into it. Such a node cannot run
+ * until the flow declares the host, and declaring it puts the host in the plan, where the user sees it before running anything.
+ * `unknown` lists the nodes whose address arrives on an edge or from a secret, so only the user can say.
+ */
+export function declareHosts(
+  flow: Flow,
+  registry: Registry,
+  fixed: Readonly<Record<string, readonly string[]>>,
+): { flow: Flow; unknown: string[] } {
+  const unknown: string[] = [];
+  const nodes = flow.nodes.map((n) => {
+    if (n.needs?.net?.length || !registry.resolve(n.type)?.manifest.needs?.includes('net')) return n;
+    const config = (n.config ?? {}) as Record<string, unknown>;
+    // A model node with its own key declares its endpoint itself; without one it uses the platform model.
+    if (n.type === 'std.llm') return n;
+    const host = typeof config.url === 'string' ? hostOf(config.url) : undefined;
+    const net = fixed[n.type] ?? (host ? [host] : undefined);
+    if (!net) {
+      unknown.push(n.id);
+      return n;
+    }
+    return { ...n, needs: { ...n.needs, net: [...net] } };
+  });
+  return { flow: { ...flow, nodes }, unknown };
+}
+
+/** A provider failure as the error the CLI reports. The provider's message never holds the key. */
+function callError(e: unknown, via: string): CliError {
+  if (e instanceof CliError) return e;
+  const message = `${e instanceof Error ? e.message : String(e)} (${via})`;
+  const status = Number(/answered (\d{3})/.exec(message)?.[1]);
+  if (status === 401 || status === 403)
+    return new CliError('AUTH_REQUIRED', message, { hint: msg('gen.refused'), cause: e });
+  if (status === 429) return new CliError('RATE_LIMITED', message, { hint: msg('gen.limited'), cause: e });
+  if (status >= 400 && status < 500)
+    return new CliError('USAGE_INVALID_VALUE', message, { hint: msg('gen.rejected'), cause: e });
+  if ((e as { code?: unknown })?.code === 'net-error') return new CliError('NETWORK', message, { cause: e });
+  return new CliError('AI_REPLY', message, { cause: e });
+}
+
+/**
+ * Asks for a flow, checks it as `infy check` does, and sends what is wrong back for repair until it is valid or the rounds are
+ * used up. Each round carries the request, the latest attempt, and its problems, so its cost does not grow. The model gets no
+ * tools: its reply is only ever read as FDL.
+ */
+export async function generateFlow(o: {
+  ai: AiSource;
+  system: string;
+  request: string;
+  log: (message: string) => void;
+  signal?: AbortSignal;
+}): Promise<Generated> {
+  const base: Message[] = [
+    { role: 'system', content: o.system },
+    { role: 'user', content: o.request },
+  ];
+  let messages = base;
+  let model: string | undefined;
+  let usage: Generated['usage'];
+  for (let repairs = 0; ; repairs++) {
+    const timeout = AbortSignal.timeout(CALL_TIMEOUT_MS);
+    let reply: Awaited<ReturnType<AiSource['provider']['complete']>>;
+    try {
+      reply = await o.ai.provider.complete({
+        model: o.ai.model,
+        messages,
+        ...(o.ai.maxTokens ? { maxTokens: o.ai.maxTokens } : {}),
+        signal: o.signal ? AbortSignal.any([o.signal, timeout]) : timeout,
+      });
+    } catch (e) {
+      if (o.signal?.aborted) throw new CliError('AI_REPLY', msg('gen.canceled'), { hint: msg('gen.nothingWritten') });
+      if (timeout.aborted) throw new CliError('NETWORK', msg('gen.timeout', { seconds: CALL_TIMEOUT_MS / 1000 }));
+      throw callError(e, o.ai.via);
+    }
+    model = reply.model ?? model;
+    if (reply.usage)
+      usage = {
+        inputTokens: (usage?.inputTokens ?? 0) + reply.usage.inputTokens,
+        outputTokens: (usage?.outputTokens ?? 0) + reply.usage.outputTokens,
+      };
+    const cut = reply.finishReason === 'length' || reply.finishReason === 'max_tokens';
+    const fdl = extractFdl(reply.text);
+    // A cut-off reply can still parse, as a flow with its end missing, so only a closed block counts.
+    if (cut && !reply.text.includes('</fdl>'))
+      throw new CliError('AI_REPLY', msg('gen.cutOff'), {
+        hint: msg(o.ai.kind === 'account' ? 'gen.cutOffAccount' : 'gen.cutOffHint'),
+      });
+    if (!fdl) throw new CliError('AI_REPLY', msg('gen.noFlow'));
+
+    const checked = await checkV1(fdl, '.fdl', true);
+    const diagnostics = [...checked.diagnostics];
+    if (checked.flow && checked.flow.nodes.length === 0)
+      diagnostics.push({ severity: 'error', code: 'empty-flow', message: msg('gen.empty'), line: 1, column: 1 });
+    const errors = diagnostics.filter((d) => d.severity === 'error');
+    const done = {
+      fdl,
+      diagnostics,
+      repairs,
+      ...(model ? { model } : {}),
+      ...(usage ? { usage } : {}),
+    };
+    if (!errors.length && checked.flow) return { ...done, flow: checked.flow };
+    if (repairs >= MAX_REPAIRS) return done;
+    o.log(msg('gen.repairing', { count: errors.length, round: repairs + 1, max: MAX_REPAIRS }));
+    messages = [
+      ...base,
+      { role: 'assistant', content: reply.text },
+      { role: 'user', content: genRepairPrompt(errors) },
+    ];
+  }
+}

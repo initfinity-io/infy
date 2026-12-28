@@ -49,6 +49,7 @@ const LOADERS: Record<string, () => Promise<AnyCommand>> = {
   'flows webhook-token revoke': async () => (await import('./flows/webhook.js')).flowsWebhookTokenRevoke,
   'flows unlink': async () => (await import('./flows/link.js')).flowsUnlink,
   format: async () => (await import('./format.js')).default,
+  gen: async () => (await import('./gen.js')).default,
   'git setup': async () => (await import('./git.js')).default,
   'git merge-driver': async () => (await import('./git-merge.js')).default,
   'git textconv': async () => (await import('./git-textconv.js')).default,

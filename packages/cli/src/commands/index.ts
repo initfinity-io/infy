@@ -44,6 +44,7 @@ import {
   usage,
 } from './flows.js';
 import format from './format.js';
+import gen from './gen.js';
 import git from './git.js';
 import gitMergeDriver from './git-merge.js';
 import gitTextconv from './git-textconv.js';
@@ -116,6 +117,7 @@ export function createRegistry(): Registry {
     flowsWebhookTokenRevoke,
     flowsWebhookTokenStatus,
     format,
+    gen,
     git,
     gitMergeDriver,
     gitTextconv,

@@ -98,6 +98,11 @@ export const ERROR_TABLE = {
     summary: 'Rate limit or quota reached',
     hint: 'Wait and retry, or check `initfinity usage`.',
   },
+  AI_REPLY: {
+    exit: 1,
+    summary: 'The model gave no usable answer',
+    hint: 'Try again, reword the request, or choose another model with --model.',
+  },
   NETWORK: { exit: 8, summary: 'The network request failed', hint: 'Check your connection and try again.' },
   INTEGRITY_FAILED: {
     exit: 1,

@@ -37,6 +37,7 @@ infy run sum.fdl
 
 ## What it can do
 
+- **Write with AI:** `infy gen` writes a flow from a description, using the AI you already have; see [Writing a flow with AI](#writing-a-flow-with-ai).
 - **Check and run:** `infy check`, `infy run`, `infy plan` (the order nodes will run in).
 - **Develop:** `infy dev` re-checks a flow on every save and serves a local page to fire its triggers, including cron triggers, and answer approvals.
 - **Test:** `infy test` records a run and replays it; `infy eval` scores a flow against a file of cases.
@@ -45,6 +46,23 @@ infy run sum.fdl
 - **Move flows between formats:** `infy convert` converts a flow between FDL (text), JSON, and FLOB (binary).
 - **Edit visually:** `infy open` opens a flow in the web editor.
 - **Ship:** `infy bundle` packs a flow with its permission declaration, and `infy deploy` sends it to a hosted endpoint. The owner approves what the flow may do before its triggers start.
+
+## Writing a flow with AI
+
+```text
+infy gen multiply.fdl --prompt "multiply two numbers"
+infy gen report.fdl --prompt - < request.md
+```
+
+`gen` asks a model for the flow, checks it the way `infy check` does, and sends any errors back up to twice. It saves the file only when the flow is valid. Valid does not mean correct, so read the flow before you run it.
+
+It uses the first of these that is set up, and says which:
+
+1. Your own model server: `INFY_LLM_BASE_URL` and `INFY_LLM_MODEL`, with `INFY_LLM_KEY` if it needs a key. This includes a local one such as Ollama. For Anthropic, `INFY_LLM_PROVIDER=anthropic` with a model and a key is enough.
+2. Your signed-in Initfinity account, if you approved the `ai:use` scope (`infy login --scope ai:use`). This counts toward your plan's AI allowance.
+3. A provider key: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OPENROUTER_API_KEY`. If more than one is set, `gen` stops and asks. Set `INFY_LLM_PROVIDER` to `anthropic`, `openai`, `gemini`, or `openrouter` to choose; that also puts the key ahead of your account.
+
+`--model` picks another model. These settings are read from the environment only, never from a file in the project.
 
 ## Permissions
 
@@ -89,6 +107,7 @@ The command line sends nothing anywhere on its own: no usage statistics, no cras
 
 - signing in, and commands that work with your hosted account;
 - `infy deploy`, `infy catalog update` and `infy self-update`;
+- `infy gen`, which sends your request and the list of standard nodes to the AI it names, and no other file;
 - a node that calls an address or server you allowed, and model calls you set up (`--allow-llm`, or `infy eval` with a model judge);
 - `infy doctor`, which checks for a newer version unless you pass `--offline`;
 - a project that sets `"catalog": "latest"` in `initfinity.json`, which refreshes the node catalog at most once a day.

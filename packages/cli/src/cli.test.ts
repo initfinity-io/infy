@@ -292,6 +292,8 @@ describe('adapters', () => {
         env: { INITFINITY_TOKEN: FAKE_TOKEN },
         credentials: memoryCredentials(),
         sleep: async () => undefined,
+        llmFetch: async () =>
+          new Response(JSON.stringify({ choices: [{ message: { content: `<fdl>\n${HELLO_FDL}</fdl>` } }] })),
         readSecret: async () => 'example-secret-value',
         fetch: (async (input: URL | RequestInfo, init?: RequestInit) => {
           const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);

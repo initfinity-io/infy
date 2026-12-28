@@ -33,6 +33,8 @@ const HIDDEN = new Set([
   'watch',
   'lsp',
   'dev',
+  // An agent is already a model and writes flows itself; this would spend the user's key on a second one.
+  'gen',
   'self-update',
   'catalog update',
   'login',
