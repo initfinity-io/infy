@@ -59,6 +59,14 @@ infy gen multiply.fdl --edit --prompt "add a third number"
 
 `--edit` changes a flow you already have. It shows what would change, points out any new host, permission, credential, or MCP server, and saves only when you say yes. Without a terminal to ask in, it stops unless you pass `--yes`. The flow keeps its id and the positions of its nodes. The file is sent to the AI, so `gen` first looks for anything that seems to be a password or key and stops if it finds one; `--allow-secrets` sends it anyway. That check can miss a secret, so keep them in stored credentials.
 
+`--verify` runs the flow on an example before saving it. If the result is wrong, the model gets one more try, and if it is still wrong nothing is saved and the exit code is 3. Give your own example when you can:
+
+```text
+infy gen product.fdl --prompt "multiply a and b" --input '{"a":6,"b":7}' --expect '{"product":42}'
+```
+
+Without `--expect` the model writes the example. That catches slips, but the example can share the flow's mistake, so `gen` always says whose example it was and shows the values. The trial run has no network, files, credentials, or models, and at most 10 seconds. A flow that needs more is saved as `not verified`, with the reason. The example and the values the flow gave go to the AI.
+
 It uses the first of these that is set up, and says which:
 
 1. Your own model server: `INFY_LLM_BASE_URL` and `INFY_LLM_MODEL`, with `INFY_LLM_KEY` if it needs a key. This includes a local one such as Ollama. For Anthropic, `INFY_LLM_PROVIDER=anthropic` with a model and a key is enough.
@@ -112,7 +120,7 @@ The command line sends nothing anywhere on its own: no usage statistics, no cras
 
 - signing in, and commands that work with your hosted account;
 - `infy deploy`, `infy catalog update` and `infy self-update`;
-- `infy gen`, which sends your request and the list of standard nodes to the AI it names, plus the flow itself with `--edit`, and no other file;
+- `infy gen`, which sends your request and the list of standard nodes to the AI it names, plus the flow itself with `--edit` and the example and its results with `--verify`, and no other file;
 - a node that calls an address or server you allowed, and model calls you set up (`--allow-llm`, or `infy eval` with a model judge);
 - `infy doctor`, which checks for a newer version unless you pass `--offline`;
 - a project that sets `"catalog": "latest"` in `initfinity.json`, which refreshes the node catalog at most once a day.

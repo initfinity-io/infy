@@ -13,19 +13,40 @@ import { diffFlows, renderDiff } from '../flowdiff.js';
 import { editRequest, flowForModel, keepIdentity, likelySecrets, lostComments, newAccess } from '../gen-edit.js';
 import { declareHosts, generateFlow } from '../gen-flow.js';
 import { genSystemPrompt } from '../gen-prompt.js';
+import { describeVerification, type Example, isValues, verifyFlow, verifyRequest } from '../gen-verify.js';
 import { planFlowV1 } from '../plan-v1.js';
 import { msg } from '../run-messages.js';
+import { jsonArg } from '../v1-flow.js';
 
 const output = z.object({
   path: z.string(),
-  /** Only `written` saved something at `path`. `invalid`: errors were left. For an edit, `unchanged`, or `declined` by the user. */
-  status: z.enum(['written', 'invalid', 'unchanged', 'declined']),
+  /** Only `written` saved something at `path`. `invalid`: errors were left. `mismatched`: --verify gave another result than expected. For an edit, `unchanged`, or `declined` by the user. */
+  status: z.enum(['written', 'invalid', 'mismatched', 'unchanged', 'declined']),
   /** Where an invalid flow was kept, with --keep-invalid. */
   kept: z.string().optional(),
   ai: z.object({ via: z.string(), model: z.string().optional() }),
   repairs: z.number(),
   usage: z.object({ inputTokens: z.number(), outputTokens: z.number() }).optional(),
   nodes: z.array(z.object({ id: z.string(), type: z.string() })),
+  /** What --verify found. */
+  verification: z
+    .object({
+      result: z.enum(['matched', 'mismatched', 'not-verified']),
+      /** `from` says whose example it is. The model's own can share the flow's mistake. */
+      example: z
+        .object({
+          from: z.enum(['user', 'model']),
+          input: z.record(z.string(), z.unknown()),
+          expect: z.record(z.string(), z.unknown()),
+        })
+        .optional(),
+      outputs: z.record(z.string(), z.unknown()),
+      reason: z
+        .enum(['no-example', 'nothing-to-compare', 'permission', 'waits', 'time-limit', 'example-changed'])
+        .optional(),
+      details: z.array(z.string()),
+    })
+    .optional(),
   /** What --edit changed. */
   edit: z
     .object({
@@ -66,6 +87,28 @@ const showEdit = (e: Edit): string =>
     ...(e.lostComments.length ? ['Comments removed', ...e.lostComments.map((x) => `  - ${plain(x)}`)] : []),
   ].join('\n');
 
+const showVerification = (v: z.infer<typeof output>['verification']): string[] =>
+  v ? describeVerification(v).map(plain) : [];
+
+/** The user's own example, from --input and --expect. */
+async function readExample(ctx: CommandContext, given?: string, expect?: string): Promise<Example | undefined> {
+  if (expect === undefined) {
+    if (given === undefined) return undefined;
+    throw new CliError('USAGE_INVALID_VALUE', msg('gen.verify.noExpect'), { pointer: '--input' });
+  }
+  const read = async (text: string, flag: string) => {
+    const v: unknown = await jsonArg(ctx, text, flag);
+    if (!isValues(v) || (flag === '--expect' && !Object.keys(v).length))
+      throw new CliError('USAGE_INVALID_VALUE', msg('gen.verify.notObject', { flag }), { pointer: flag });
+    return v;
+  };
+  return {
+    from: 'user',
+    input: given === undefined ? {} : await read(given, '--input'),
+    expect: await read(expect, '--expect'),
+  };
+}
+
 /** Reads and vets the file an edit starts from. Everything here happens before the AI is asked. */
 async function readForEdit(ctx: CommandContext, file: string, registry: Registry, allowSecrets: boolean) {
   const abs = path.resolve(ctx.cwd, file);
@@ -100,7 +143,7 @@ export default defineCommand({
   path: ['gen'],
   summary: 'Write or change a flow from a description, using your own AI',
   description:
-    'Asks a model for a flow, checks it as `check` does, sends any errors back up to twice, and saves the file only when it is valid. With --edit it changes an existing flow instead, and shows the difference for approval before saving. The request, the list of standard nodes and, with --edit, that one file go to the AI; no other file does. It uses INFY_LLM_BASE_URL and INFY_LLM_MODEL (with INFY_LLM_KEY) when set, else your signed-in account when it has the ai:use scope, else the one provider key that is set: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY. With several keys, INFY_LLM_PROVIDER names the one to use. A valid flow can still do the wrong thing, so read it before you run it. Exits 3 when the flow still has errors.',
+    'Asks a model for a flow, checks it as `check` does, sends any errors back up to twice, and saves the file only when it is valid. With --edit it changes an existing flow instead, and shows the difference for approval before saving. With --verify it also runs the flow on an example, with no network, files, credentials or models and for at most 10 seconds, and asks for one more fix when the result is wrong. The example is yours (--input and --expect) or, without --expect, one the model writes. The request, the list of standard nodes, your example, what the flow gave for it and, with --edit, that one file go to the AI; no other file does. It uses INFY_LLM_BASE_URL and INFY_LLM_MODEL (with INFY_LLM_KEY) when set, else your signed-in account when it has the ai:use scope, else the one provider key that is set: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY. With several keys, INFY_LLM_PROVIDER names the one to use. A valid flow can still do the wrong thing, so read it before you run it. Exits 3 when the flow still has errors or --verify still gives the wrong result.',
   keywords: [
     'generate',
     'ai',
@@ -124,6 +167,10 @@ export default defineCommand({
       cmd: 'initfinity gen flows/hello.fdl --edit --yes --prompt "compare 10 with 20 instead"',
       why: 'Change an existing flow; without --yes it asks first',
     },
+    {
+      cmd: `initfinity gen flows/product.fdl --prompt "multiply a and b" --input '{"a":6,"b":7}' --expect '{"product":42}'`,
+      why: 'Save the flow only if it gives the result you expect',
+    },
   ],
   input: z.object({
     file: z.string().meta({ positional: true, description: 'File to write, or to change with --edit (.fdl)' }),
@@ -141,11 +188,18 @@ export default defineCommand({
       .boolean()
       .default(false)
       .meta({ description: 'Let --edit send a file that seems to hold a secret to the AI' }),
-    force: z.boolean().default(false).meta({ description: 'Overwrite an existing file' }),
-    keepInvalid: z
+    verify: z
       .boolean()
       .default(false)
-      .meta({ description: 'When the flow still has errors, keep it beside the file as <name>.invalid.fdl' }),
+      .meta({ description: 'Run the flow on an example before saving it, with no permissions' }),
+    input: z.string().optional().meta({ description: 'Example inputs for --expect: a JSON object, or @file' }),
+    expect: z.string().optional().meta({
+      description: 'Outputs the flow should give for --input: a JSON object, or @file (turns on --verify)',
+    }),
+    force: z.boolean().default(false).meta({ description: 'Overwrite an existing file' }),
+    keepInvalid: z.boolean().default(false).meta({
+      description: 'When the flow still has errors or the wrong result, keep it beside the file as <name>.invalid.fdl',
+    }),
   }),
   output,
   errors: [
@@ -159,10 +213,10 @@ export default defineCommand({
     'AI_REPLY',
   ],
   scopes: [],
-  untrusted: ['nodes', 'edit', 'hosts', 'credentials', 'diagnostics[].message'],
+  untrusted: ['nodes', 'edit', 'verification', 'hosts', 'credentials', 'diagnostics[].message'],
   effect: 'write',
   idempotent: false,
-  exitCode: (d) => (d.status === 'invalid' ? 3 : 0),
+  exitCode: (d) => (d.status === 'invalid' || d.status === 'mismatched' ? 3 : 0),
   async handler(input, ctx) {
     const abs = path.resolve(ctx.cwd, input.file);
     if (path.extname(abs).toLowerCase() !== '.fdl')
@@ -183,6 +237,7 @@ export default defineCommand({
     };
     // Before the model is asked, so a clash costs nothing.
     await refuseExisting();
+    const mine = await readExample(ctx, input.input, input.expect);
     const request = await readRequest(ctx, input.prompt);
     if (!request) throw new CliError('USAGE_INVALID_VALUE', msg('gen.noPrompt'), { pointer: '--prompt' });
 
@@ -191,19 +246,29 @@ export default defineCommand({
     const before = input.edit ? await readForEdit(ctx, input.file, registry, input.allowSecrets) : undefined;
     const ai = await chooseAi(ctx, hn, input.model ? { model: input.model } : {});
     ctx.log(describeAi(ai));
+    const verify = input.verify || mine !== undefined;
     const made = await generateFlow({
       ai,
       system: genSystemPrompt(registry),
-      request: before ? editRequest(flowForModel(before.flow, before.meta), request) : request,
+      request: `${before ? editRequest(flowForModel(before.flow, before.meta), request) : request}${verify ? verifyRequest(mine) : ''}`,
+      ...(verify
+        ? { verify: { ...(mine ? { user: mine } : {}), run: (flow, example) => verifyFlow(ctx, flow, example) } }
+        : {}),
       log: ctx.log,
       ...(ctx.signal ? { signal: ctx.signal } : {}),
     });
 
     const model = made.model ?? (ai.model || undefined);
+    let verification: z.infer<typeof output>['verification'];
+    if (made.verification) {
+      const { ports: _ports, ...shown } = made.verification;
+      verification = shown;
+    }
     const report = {
       path: input.file,
       ai: { via: ai.via, ...(model ? { model } : {}) },
       repairs: made.repairs,
+      ...(verification ? { verification } : {}),
       ...(made.usage ? { usage: made.usage } : {}),
       diagnostics: made.diagnostics.map(({ severity, code, message, line, column, nodeId }) => ({
         severity,
@@ -214,12 +279,13 @@ export default defineCommand({
         ...(nodeId ? { nodeId } : {}),
       })),
     };
-    if (!made.flow) {
+    const missed = verification?.result === 'mismatched';
+    if (!made.flow || missed) {
       const kept = input.keepInvalid ? input.file.replace(/\.fdl$/i, '.invalid.fdl') : undefined;
       if (kept) await ctx.fs.writeFile(path.resolve(ctx.cwd, kept), made.fdl);
       return {
         ...report,
-        status: 'invalid' as const,
+        status: missed ? ('mismatched' as const) : ('invalid' as const),
         ...(kept ? { kept } : {}),
         nodes: [],
         needs: [],
@@ -270,7 +336,12 @@ export default defineCommand({
     const same = text === writeFlowFdl(before.flow, { canonical: true, meta: before.meta }).text;
     if (same) return { ...result, edit, status: 'unchanged' as const };
     // The question carries the difference, so --quiet cannot hide what is being approved.
-    if (!input.yes && !(await ctx.confirm(`${showEdit(edit)}\n\n${msg('gen.edit.ask', { file: input.file })}`)))
+    if (
+      !input.yes &&
+      !(await ctx.confirm(
+        `${[showEdit(edit), ...showVerification(verification)].join('\n')}\n\n${msg('gen.edit.ask', { file: input.file })}`,
+      ))
+    )
       return { ...result, edit, status: 'declined' as const };
     if (!(await ctx.fs.exists(abs)) || (await ctx.fs.readText(abs)) !== before.text)
       throw new CliError('CONFLICT', msg('gen.edit.changed', { file: input.file }), {
@@ -288,6 +359,11 @@ export default defineCommand({
         ...problems,
         d.kept ? msg('gen.kept', { file: d.kept }) : msg('gen.nothingWritten'),
       ].join('\n');
+    if (d.status === 'mismatched')
+      return [
+        ...showVerification(d.verification),
+        d.kept ? msg('gen.kept', { file: d.kept }) : msg('gen.nothingWritten'),
+      ].join('\n');
     const list = (label: string, items: string[]) => (items.length ? [`${label}: ${plain(items.join(', '))}`] : []);
     if (d.status === 'unchanged') return msg('gen.edit.none', { file: d.path });
     if (d.status === 'declined') return msg('gen.edit.declined', { file: d.path });
@@ -295,7 +371,7 @@ export default defineCommand({
       return [
         `Changed ${d.path}`,
         // Someone who was asked has just read it.
-        ...(d.edit.approved ? [] : [showEdit(d.edit)]),
+        ...(d.edit.approved ? [] : [showEdit(d.edit), ...showVerification(d.verification)]),
         ...problems,
         msg('gen.next', { file: d.path }),
       ].join('\n');
@@ -306,6 +382,7 @@ export default defineCommand({
       ...list('Hosts', d.hosts),
       ...list('Credentials', d.credentials),
       ...problems,
+      ...showVerification(d.verification),
       msg('gen.next', { file: d.path }),
     ].join('\n');
   },

@@ -114,7 +114,8 @@ Each line is: type | in ports | out ports | fields. A \`?\` means optional, \`a|
 ${nodeList(registry)}
 
 Notes:
-- \`std.code\` reads \`inputs.<name>\` and returns an object keyed by output name. Its \`inputs\` and \`outputs\` fields declare ports as \`["name:kind"]\`. Do not name one \`in\` or \`out\`.
+- \`std.code\` reads \`inputs.<name>\` and returns an object keyed by output name. Its \`inputs\` and \`outputs\` fields declare ports as \`["name:kind"]\`. Do not name one \`in\` or \`out\`. The kinds are any, string, number, boolean, object, array, and json.
+- An input port of kind \`array\` collects one value per edge into a list. To pass a value that is already a list into \`std.code\`, declare that input as \`json\`, not \`array\`.
 - \`std.const\` with an edge into \`in\` sends that value on instead of its own. For a fixed text on one branch, use \`std.text.template\`, as in the first example.
 - \`std.if\` sends its input to \`then\` or \`else\`; the other branch does not run. Join two branches with \`std.first\`.
 - \`std.switch\` has one output port per rule name, plus \`fallback\`.

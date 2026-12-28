@@ -7,6 +7,7 @@ import type { AiSource } from './ai-source.js';
 import { checkV1, type V1Diagnostic } from './check-v1.js';
 import { CliError } from './errors.js';
 import { genRepairPrompt } from './gen-prompt.js';
+import { afterRepair, type Example, extractExample, type Verification, verifyRepairPrompt } from './gen-verify.js';
 import { hostOf } from './local-host.js';
 import { msg } from './run-messages.js';
 
@@ -27,6 +28,8 @@ export interface Generated {
   flow?: Flow;
   diagnostics: V1Diagnostic[];
   repairs: number;
+  /** Set when the flow was tried on an example. */
+  verification?: Verification;
   /** The model that answered, when the service says. */
   model?: string;
   /** Summed over the calls; absent when the service reports none. */
@@ -106,6 +109,8 @@ export async function generateFlow(o: {
   request: string;
   log: (message: string) => void;
   signal?: AbortSignal;
+  /** Tries a valid flow on an example: the user's, else the one in the reply. A wrong result gets one repair of its own. */
+  verify?: { user?: Example; run: (flow: Flow, example: Example | undefined) => Promise<Verification> };
 }): Promise<Generated> {
   const base: Message[] = [
     { role: 'system', content: o.system },
@@ -115,6 +120,8 @@ export async function generateFlow(o: {
   let model: string | undefined;
   let usage: Generated['usage'];
   let warnedCut = false;
+  let example: Example | undefined;
+  let missed = false;
   const limit = o.ai.local ? LOCAL_TIMEOUT_MS : CALL_TIMEOUT_MS;
   for (let repairs = 0; ; repairs++) {
     const timeout = AbortSignal.timeout(limit);
@@ -167,13 +174,24 @@ export async function generateFlow(o: {
       ...(model ? { model } : {}),
       ...(usage ? { usage } : {}),
     };
-    if (!errors.length && checked.flow) return { ...done, flow: checked.flow };
-    if (repairs >= MAX_REPAIRS) return done;
-    o.log(msg('gen.repairing', { count: errors.length, round: repairs + 1, max: MAX_REPAIRS }));
-    messages = [
-      ...base,
-      { role: 'assistant', content: reply.text },
-      { role: 'user', content: genRepairPrompt(errors) },
-    ];
+    const max = MAX_REPAIRS + (missed ? 1 : 0);
+    let ask: string;
+    if (!errors.length && checked.flow) {
+      if (!o.verify) return { ...done, flow: checked.flow };
+      const first = example;
+      example = o.verify.user ?? extractExample(reply.text) ?? first;
+      o.log(msg('gen.verify.running'));
+      const verification = afterRepair(await o.verify.run(checked.flow, example), first);
+      if (o.signal?.aborted) throw new CliError('AI_REPLY', msg('gen.canceled'), { hint: msg('gen.nothingWritten') });
+      if (verification.result !== 'mismatched' || missed) return { ...done, flow: checked.flow, verification };
+      missed = true;
+      o.log(msg('gen.verify.repairing'));
+      ask = verifyRepairPrompt(verification);
+    } else {
+      if (repairs >= max) return done;
+      o.log(msg('gen.repairing', { count: errors.length, round: repairs + 1, max }));
+      ask = genRepairPrompt(errors);
+    }
+    messages = [...base, { role: 'assistant', content: reply.text }, { role: 'user', content: ask }];
   }
 }
