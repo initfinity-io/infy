@@ -69,13 +69,30 @@ Without `--expect` the model writes the example. That catches slips, but the exa
 
 It uses the first of these that is set up, and says which:
 
-1. Your own model server: `INFY_LLM_BASE_URL` and `INFY_LLM_MODEL`, with `INFY_LLM_KEY` if it needs a key. This includes a local one such as Ollama. For Anthropic, `INFY_LLM_PROVIDER=anthropic` with a model and a key is enough.
-2. Your signed-in Initfinity account, if you approved the `ai:use` scope (`infy login --scope ai:use`). This counts toward your plan's AI allowance.
-3. A provider key: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OPENROUTER_API_KEY`. If more than one is set, `gen` stops and asks. Set `INFY_LLM_PROVIDER` to `anthropic`, `openai`, `gemini`, or `openrouter` to choose; that also puts the key ahead of your account.
+1. A program on this machine: `INFY_LLM_COMMAND`. See [Using a program as the AI](#using-a-program-as-the-ai).
+2. Your own model server: `INFY_LLM_BASE_URL` and `INFY_LLM_MODEL`, with `INFY_LLM_KEY` if it needs a key. This includes a local one such as Ollama. For Anthropic, `INFY_LLM_PROVIDER=anthropic` with a model and a key is enough.
+3. Your signed-in Initfinity account, if you approved the `ai:use` scope (`infy login --scope ai:use`). This counts toward your plan's AI allowance.
+4. A provider key: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OPENROUTER_API_KEY`. If more than one is set, `gen` stops and asks. Set `INFY_LLM_PROVIDER` to `anthropic`, `openai`, `gemini`, or `openrouter` to choose; that also puts the key ahead of your account.
 
 A local server needs a context length of at least 12,000 tokens. Ollama's default can be smaller, and it then drops part of the request without an error; start it with `OLLAMA_CONTEXT_LENGTH=12000` or more. `gen` warns when it sees this. Small local models often need the repairs, or fail.
 
 `--model` picks another model. These settings are read from the environment only, never from a file in the project.
+
+### Using a program as the AI
+
+`INFY_LLM_COMMAND` names a program that answers prompts, such as a script of yours or an AI command-line tool you already use. `gen` starts it, writes the prompt to its standard input, and reads the reply from its standard output:
+
+```sh
+export INFY_LLM_COMMAND='/home/me/bin/ask-my-model --quiet'
+```
+
+- The program starts without a shell, in an empty temporary folder. Quotes work; variables, pipes, and aliases do not. Give a full path or a name on your `PATH`. On Windows, name an `.exe`, not a `.cmd` file.
+- It gets your environment, except variables that start with `INFY_` or `INITFINITY_`. It has 10 minutes to answer.
+- Name the model in the command. `--model` and the other `INFY_LLM_*` settings do not combine with it.
+- If the program is an agent that can run commands or edit files, turn those abilities off with its own options. It has your permissions, and with `--edit` it reads the text of the flow, which could hold instructions someone else wrote.
+- Check that the terms of the tool and of the service behind it allow this use.
+
+Only `gen` uses this setting. `infy run` ignores it.
 
 ## Permissions
 

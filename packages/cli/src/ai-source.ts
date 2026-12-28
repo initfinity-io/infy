@@ -4,6 +4,7 @@
 import { apiRequest, type Credential, resolveApiUrl, resolveCredential } from './api.js';
 import type { CommandContext } from './define.js';
 import { CliError } from './errors.js';
+import { commandProvider } from './llm-command.js';
 import { accountProvider, type HostPkg, hostOf, isLoopback, llmFromEnv, type Provider } from './local-host.js';
 import { msg } from './run-messages.js';
 
@@ -11,15 +12,15 @@ type Env = CommandContext['env'];
 
 /** The AI a command uses on the user's behalf, and how to say so. */
 export interface AiSource {
-  kind: 'server' | 'account' | 'key';
+  kind: 'command' | 'server' | 'account' | 'key';
   provider: Provider;
-  /** The model to ask for. Empty for an account when none was named: the service picks. */
+  /** The model to ask for. Empty when the service or the command picks. */
   model: string;
   /** Where it comes from, safe to print: a variable name and at most a host, never a key. */
   via: string;
   /** The reply limit to send. Only where the service needs one; elsewhere the server's own limit applies. */
   maxTokens?: number;
-  /** The server is this machine, where a model may run on the CPU and take minutes. */
+  /** It runs on this machine, where a model may run on the CPU and take minutes. */
   local?: boolean;
 }
 
@@ -91,6 +92,21 @@ function fromKey(ctx: CommandContext & { llmFetch?: unknown }, hn: HostPkg, k: S
     via: custom ? `${k.variable} (${host})` : k.variable,
     ...(k.maxTokens ? { maxTokens: k.maxTokens } : {}),
   };
+}
+
+/** The command the user named to answer prompts. It is the whole setup, so any other setting beside it is a contradiction. */
+function fromCommand(ctx: CommandContext, modelFlag?: string): AiSource | undefined {
+  const command = read(ctx.env, 'INFY_LLM_COMMAND');
+  if (!command) return undefined;
+  const others = ['INFY_LLM_PROVIDER', 'INFY_LLM_BASE_URL', 'INFY_LLM_MODEL', 'INFY_LLM_KEY'].filter((v) =>
+    read(ctx.env, v),
+  );
+  if (others.length)
+    throw new CliError('USAGE_INVALID_VALUE', msg('ai.command.conflict', { others: others.join(', ') }));
+  if (modelFlag) throw new CliError('USAGE_INVALID_VALUE', msg('ai.command.model'), { pointer: '--model' });
+  const { provider, name } = commandProvider(command, ctx.env);
+  // The arguments are not shown: they can hold a key.
+  return { kind: 'command', provider, model: '', via: `INFY_LLM_COMMAND (${name})`, local: true };
 }
 
 /** What the `INFY_LLM_*` variables ask for, or undefined when none is set. Half a setup is an error, never a fall-through. */
@@ -170,7 +186,7 @@ async function usableAccount(ctx: CommandContext, apiUrl: string, hasKey: boolea
 }
 
 /**
- * Picks the AI for a command that asks a model on the user's behalf: `INFY_LLM_*`, then the signed-in account when it has
+ * Picks the AI for a command that asks a model on the user's behalf: `INFY_LLM_COMMAND`, the other `INFY_LLM_*`, then the signed-in account when it has
  * `ai:use`, then the one standard provider key that is set. Several keys is an error, because a guess could bill the wrong one.
  * Everything comes from the environment and the sign-in, never from a file in the project. `run` does not use this: a flow may
  * be untrusted, so it keeps its explicit setup (`localHostOptions`).
@@ -180,7 +196,7 @@ export async function chooseAi(
   hn: HostPkg,
   options: { model?: string } = {},
 ): Promise<AiSource> {
-  const own = fromInfyEnv(ctx, hn, options.model);
+  const own = fromCommand(ctx, options.model) ?? fromInfyEnv(ctx, hn, options.model);
   if (own) return own;
 
   const keys = STANDARD_KEYS.filter((k) => read(ctx.env, k.variable));

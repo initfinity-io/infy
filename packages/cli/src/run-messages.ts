@@ -34,6 +34,20 @@ const EN = {
   'ai.partial':
     '{missing} is not set. Your own model server needs INFY_LLM_BASE_URL and INFY_LLM_MODEL (INFY_LLM_PROVIDER=anthropic needs only a model and a key).',
   'ai.badBase': '{variable} is not an http or https address.',
+  'ai.command.conflict': 'INFY_LLM_COMMAND is set together with {others}. Keep one of the two.',
+  'ai.command.model': '--model does not reach INFY_LLM_COMMAND. Name the model in the command itself.',
+  'ai.command.quote': 'INFY_LLM_COMMAND has a quote that is not closed.',
+  'ai.command.empty': 'INFY_LLM_COMMAND names no program.',
+  'ai.command.relative':
+    'INFY_LLM_COMMAND starts with "{program}", a path that depends on the folder. Use a full path, or a name on your PATH.',
+  'ai.command.missing': '{name}, named in INFY_LLM_COMMAND, was not found.',
+  'ai.command.noStart': '{name}, named in INFY_LLM_COMMAND, could not be started ({reason}).',
+  'ai.command.startHint':
+    'Check the name, or use a full path. It starts without a shell, so aliases, pipes, and Windows .cmd files do not work.',
+  'ai.command.failed': '{name} ended with {code}.',
+  'ai.command.failedHint': 'Try the command from INFY_LLM_COMMAND by itself, with a short text on its standard input.',
+  'ai.command.silent': '{name} ended without printing a reply.',
+  'ai.command.long': '{name} printed far more than a flow, so it was stopped.',
   'ai.expired': 'Your saved sign-in has expired, so your Initfinity account is not used.',
   'gen.notFdl': '{file} is not an .fdl file.',
   'gen.notFdlHint': 'gen writes FDL. Use a name that ends in .fdl, then `initfinity convert` for another format.',
