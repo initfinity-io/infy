@@ -1,9 +1,9 @@
 {
   "catalogSchema": 1,
   "license": "Initfinity Catalog Data License 1.0, see DATA-LICENSE or https://initfinity.io/terms",
-  "catalogRevision": "b768eb1f8a440b10",
-  "appVersion": "1.7.2",
-  "generatedAt": "2026-12-23T01:48:40.698Z",
+  "catalogRevision": "fa30a495bc62bad3",
+  "appVersion": "1.8.0",
+  "generatedAt": "2026-12-25T21:20:35.088Z",
   "lang": "de",
   "nodes": [
     {
@@ -3643,6 +3643,70 @@
           "label": "Authentifizierung",
           "type": "credential",
           "description": "Ein gespeicherter Zugang zur Autorisierung der Anfrage. Der Ablauf speichert nur seinen Namen, nie das Geheimnis."
+        },
+        {
+          "key": "paging",
+          "label": "Seiten",
+          "type": "select",
+          "defaultValue": "none",
+          "options": [
+            {
+              "value": "none",
+              "label": "Aus"
+            },
+            {
+              "value": "link",
+              "label": "Link-Header"
+            },
+            {
+              "value": "next",
+              "label": "Wert in der Antwort"
+            },
+            {
+              "value": "page",
+              "label": "Seitenzahl"
+            }
+          ],
+          "description": "Für eine Liste, die in Seiten kommt: wie die nächste gefunden wird. Alle Seiten werden gelesen und an „Einträge“ zusammengefügt, sonst schlägt der Knoten fehl."
+        },
+        {
+          "key": "items",
+          "label": "Pfad der Einträge",
+          "type": "string",
+          "description": "Wo die Liste in der Antwort steht, zum Beispiel data.items. Leer, wenn die Antwort selbst die Liste ist."
+        },
+        {
+          "key": "nextPath",
+          "label": "Pfad der nächsten Seite",
+          "type": "string",
+          "description": "Bei „Wert in der Antwort“: wo Adresse oder Cursor der nächsten Seite steht, zum Beispiel paging.next."
+        },
+        {
+          "key": "nextParam",
+          "label": "Cursor-Parameter",
+          "type": "string",
+          "description": "Bei „Wert in der Antwort“: der URL-Parameter, der den Wert bekommt. Leer, wenn der Wert eine Adresse ist."
+        },
+        {
+          "key": "pageParam",
+          "label": "Seitenparameter",
+          "type": "string",
+          "defaultValue": "page",
+          "description": "Bei „Seitenzahl“: der URL-Parameter mit der Zahl."
+        },
+        {
+          "key": "firstPage",
+          "label": "Erste Seite",
+          "type": "number",
+          "defaultValue": 1,
+          "description": "Bei „Seitenzahl“: die Zahl der ersten Seite, bei den meisten Diensten 1 oder 0."
+        },
+        {
+          "key": "maxPages",
+          "label": "Seitenlimit",
+          "type": "number",
+          "defaultValue": 100,
+          "description": "Der Knoten schlägt fehl, wenn es mehr Seiten gibt, höchstens 1.000."
         }
       ],
       "ports": [
@@ -3673,6 +3737,20 @@
           "direction": "output",
           "kind": "data",
           "dataType": "any"
+        },
+        {
+          "id": "items",
+          "label": "Einträge",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "pages",
+          "label": "Seiten",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
         }
       ],
       "credentials": [
@@ -5447,6 +5525,345 @@
           "direction": "output",
           "kind": "data",
           "dataType": "any"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.table.append",
+      "label": "An Tabelle anhängen",
+      "description": "Fügt einer Tabelle in einer SQLite-Datei Zeilen hinzu, immer als neue.",
+      "icon": "📎",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "device"
+      ],
+      "keywords": [
+        "table",
+        "append"
+      ],
+      "fields": [
+        {
+          "key": "file",
+          "label": "Datei",
+          "type": "string",
+          "description": "Die SQLite-Datei mit der Tabelle, zum Beispiel /workspace/crm.sqlite."
+        },
+        {
+          "key": "table",
+          "label": "Tabelle",
+          "type": "string",
+          "description": "Der Name der Tabelle in der Datei."
+        },
+        {
+          "key": "create",
+          "label": "Anlegen, wenn sie fehlt",
+          "type": "boolean",
+          "defaultValue": true,
+          "description": "Legt Datei und Tabelle beim ersten Schreiben an. Wenn aus, lässt eine fehlende den Knoten fehlschlagen."
+        },
+        {
+          "key": "newColumns",
+          "label": "Neue Felder",
+          "type": "select",
+          "defaultValue": "add",
+          "options": [
+            {
+              "value": "add",
+              "label": "Spalte hinzufügen"
+            },
+            {
+              "value": "ignore",
+              "label": "Weglassen"
+            },
+            {
+              "value": "fail",
+              "label": "Fehlschlagen"
+            }
+          ],
+          "description": "Was mit einem Feld geschieht, für das die Tabelle keine Spalte hat."
+        }
+      ],
+      "ports": [
+        {
+          "id": "rows",
+          "label": "Zeilen",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "count",
+          "label": "Anzahl",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
+        },
+        {
+          "id": "ids",
+          "label": "Zeilen-IDs",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.table.find",
+      "label": "In Tabelle suchen",
+      "description": "Liest Zeilen aus einer Tabelle in einer SQLite-Datei.",
+      "icon": "🪣",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "device"
+      ],
+      "keywords": [
+        "table",
+        "find"
+      ],
+      "fields": [
+        {
+          "key": "file",
+          "label": "Datei",
+          "type": "string",
+          "description": "Die SQLite-Datei mit der Tabelle, zum Beispiel /workspace/crm.sqlite."
+        },
+        {
+          "key": "table",
+          "label": "Tabelle",
+          "type": "string",
+          "description": "Der Name der Tabelle in der Datei."
+        },
+        {
+          "key": "conditions",
+          "label": "Bedingungen",
+          "type": "json",
+          "defaultValue": [],
+          "description": "Eine Liste von Tests, jeder mit einer Spalte (path), einem Test (op) und einem Wert (than). Ohne Bedingungen passt jede Zeile."
+        },
+        {
+          "key": "combine",
+          "label": "Behalten, wenn",
+          "type": "select",
+          "defaultValue": "all",
+          "options": [
+            {
+              "value": "all",
+              "label": "Alle treffen zu"
+            },
+            {
+              "value": "any",
+              "label": "Eine trifft zu"
+            }
+          ],
+          "description": "Alle behält eine Zeile, wenn jede Bedingung zutrifft; Eine, wenn mindestens eine zutrifft. Ein verbundener Abgleich muss immer zutreffen."
+        },
+        {
+          "key": "columns",
+          "label": "Spalten",
+          "type": "string",
+          "defaultValue": "",
+          "description": "Die Spalten, die gelesen werden, mit Kommas getrennt. Leer liest alle."
+        },
+        {
+          "key": "sort",
+          "label": "Sortierung",
+          "type": "json",
+          "defaultValue": [],
+          "description": "Eine Liste von Spalten zum Sortieren, zum Beispiel [{\"column\": \"name\", \"dir\": \"asc\"}]. Bis zu 4."
+        },
+        {
+          "key": "limit",
+          "label": "Limit",
+          "type": "number",
+          "defaultValue": 100,
+          "description": "Die höchste Zahl an Zeilen, bis 10.000. „Weitere“ ist wahr, wenn welche fehlen."
+        },
+        {
+          "key": "offset",
+          "label": "Überspringen",
+          "type": "number",
+          "defaultValue": 0,
+          "description": "Wie viele Zeilen zuerst übergangen werden, um eine Tabelle seitenweise zu lesen."
+        }
+      ],
+      "ports": [
+        {
+          "id": "match",
+          "label": "Abgleich",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "rows",
+          "label": "Zeilen",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "first",
+          "label": "Erste",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "count",
+          "label": "Anzahl",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
+        },
+        {
+          "id": "more",
+          "label": "Weitere",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "boolean"
+        }
+      ],
+      "credentials": []
+    },
+    {
+      "typeKey": "std.table.upsert",
+      "label": "In Tabelle speichern",
+      "description": "Fügt einer Tabelle in einer SQLite-Datei neue Zeilen hinzu und aktualisiert vorhandene.",
+      "icon": "💾",
+      "category": "processor",
+      "runtimeKind": "compute",
+      "runsIn": [
+        "browser",
+        "device"
+      ],
+      "keywords": [
+        "table",
+        "upsert"
+      ],
+      "fields": [
+        {
+          "key": "file",
+          "label": "Datei",
+          "type": "string",
+          "description": "Die SQLite-Datei mit der Tabelle, zum Beispiel /workspace/crm.sqlite."
+        },
+        {
+          "key": "table",
+          "label": "Tabelle",
+          "type": "string",
+          "description": "Der Name der Tabelle in der Datei."
+        },
+        {
+          "key": "key",
+          "label": "Schlüssel",
+          "type": "string",
+          "description": "Die Spalte, die Zeilen unterscheidet, zum Beispiel id. Trenne mehrere mit Kommas. Jede Zeile braucht dafür einen Wert."
+        },
+        {
+          "key": "create",
+          "label": "Anlegen, wenn sie fehlt",
+          "type": "boolean",
+          "defaultValue": true,
+          "description": "Legt Datei und Tabelle beim ersten Schreiben an. Wenn aus, lässt eine fehlende den Knoten fehlschlagen."
+        },
+        {
+          "key": "newColumns",
+          "label": "Neue Felder",
+          "type": "select",
+          "defaultValue": "add",
+          "options": [
+            {
+              "value": "add",
+              "label": "Spalte hinzufügen"
+            },
+            {
+              "value": "ignore",
+              "label": "Weglassen"
+            },
+            {
+              "value": "fail",
+              "label": "Fehlschlagen"
+            }
+          ],
+          "description": "Was mit einem Feld geschieht, für das die Tabelle keine Spalte hat."
+        },
+        {
+          "key": "missing",
+          "label": "Verschwundene Zeilen",
+          "type": "select",
+          "defaultValue": "keep",
+          "options": [
+            {
+              "value": "keep",
+              "label": "Behalten"
+            },
+            {
+              "value": "mark",
+              "label": "Mit Datum markieren"
+            },
+            {
+              "value": "delete",
+              "label": "Löschen"
+            }
+          ],
+          "description": "Was mit einer gespeicherten Zeile geschieht, die in diesem Aufruf fehlt. Für eine Tabelle, die eine Quelle abbildet; sende alle ihre Zeilen in einem Aufruf."
+        },
+        {
+          "key": "removedColumn",
+          "label": "Datumsspalte",
+          "type": "string",
+          "defaultValue": "removed_at",
+          "description": "Bei „Mit Datum markieren“: die Spalte mit dem Zeitpunkt, seit dem eine Zeile fehlt."
+        }
+      ],
+      "ports": [
+        {
+          "id": "rows",
+          "label": "Zeilen",
+          "direction": "input",
+          "kind": "data",
+          "dataType": "any"
+        },
+        {
+          "id": "inserted",
+          "label": "Neu",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "updated",
+          "label": "Geändert",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "removed",
+          "label": "Entfernt",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "array"
+        },
+        {
+          "id": "unchanged",
+          "label": "Unverändert",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
+        },
+        {
+          "id": "total",
+          "label": "Gesamt",
+          "direction": "output",
+          "kind": "data",
+          "dataType": "number"
         }
       ],
       "credentials": []

@@ -69,6 +69,7 @@ export const COMMAND_MANIFEST: readonly ManifestEntry[] = [
   { path: ['flows', 'unlink'], summary: 'Forget which cloud flow a file belongs to' },
   { path: ['catalog', 'update'], summary: 'Download the current node catalog into the local cache' },
   { path: ['format'], summary: 'Rewrite FDL files in canonical form' },
+  { path: ['gen'], summary: 'Write or change a flow from a description, using your own AI' },
   { path: ['git', 'setup'], summary: 'Install a pre-commit hook that checks staged flows' },
   { path: ['git', 'merge-driver'], summary: 'Merge three versions of a flow by node and edge (the git merge driver)' },
   { path: ['git', 'textconv'], summary: 'Print a flow as canonical text without layout (the git diff filter)' },

@@ -7,7 +7,7 @@ import { guardedFetch } from './mcp-client.js';
 import { trimTrailingSlashes } from './url.js';
 
 /** Options for the Anthropic provider: the OpenAI-compatible options (key, headers, network guards), with an optional API root and version header. */
-export interface AnthropicOptions extends Omit<OpenAiCompatibleOptions, 'baseUrl'> {
+export interface AnthropicOptions extends Omit<OpenAiCompatibleOptions, 'baseUrl' | 'extraBody'> {
   /** API root; defaults to the public Messages API host. */
   baseUrl?: string;
   /** Sent as the `anthropic-version` header. */

@@ -10,7 +10,7 @@
       {
         "name": "AnthropicOptions",
         "kind": "interface",
-        "signature": "export interface AnthropicOptions extends Omit<OpenAiCompatibleOptions, 'baseUrl'> { baseUrl?: string; version?: string; }"
+        "signature": "export interface AnthropicOptions extends Omit<OpenAiCompatibleOptions, 'baseUrl' | 'extraBody'> { baseUrl?: string; version?: string; }"
       },
       {
         "name": "AttrValue",
@@ -120,7 +120,7 @@
       {
         "name": "OpenAiCompatibleOptions",
         "kind": "interface",
-        "signature": "export interface OpenAiCompatibleOptions extends Pick<McpClientOptions, 'allowPrivate' | 'resolve'> { baseUrl: string; apiKey?: string | (() => string | undefined); headers?: { [name: string]: string; }; fetch?: typeof fetch; }"
+        "signature": "export interface OpenAiCompatibleOptions extends Pick<McpClientOptions, 'allowPrivate' | 'resolve'> { baseUrl: string; apiKey?: string | (() => string | undefined); headers?: { [name: string]: string; }; extraBody?: { [name: string]: unknown; }; fetch?: typeof fetch; }"
       },
       {
         "name": "QuickJsOptions",

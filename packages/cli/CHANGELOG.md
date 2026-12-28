@@ -1,5 +1,56 @@
 # @initfinity/cli
 
+## 0.8.0
+
+### Minor Changes
+
+- 6f04be7: New command `gen` writes a flow from a description: `infy gen multiply.fdl --prompt "multiply two numbers"`. It uses your own model server, your signed-in account, or a provider key you already have set, and it saves the file only when the flow passes `check`.
+- 6f04be7: `gen --edit` changes an existing flow from a description: `infy gen multiply.fdl --edit --prompt "add a third number"`. It shows the difference and any new access, and saves only when you agree (or pass `--yes`). It keeps the flow's id and layout, and it stops before sending a file that seems to hold a secret.
+  
+  Commands that ask for confirmation, such as `runs prune`, `test --update`, and `eval --live`, now really ask in a terminal; before, they always took no for an answer. Nobody is asked with `--json`, in CI, or when `INITFINITY_NON_INTERACTIVE` is set.
+  
+  `diff` now also reports changes to a flow's inputs, outputs, triggers, modules, MCP servers, description, and limits, and shows the settings of added nodes. Before, it called two flows identical when only those differed, and `flows diff` and `flows link` compared them the same way.
+- 6f04be7: `gen --verify` runs a new or edited flow on an example before saving it, with no permissions and for at most 10 seconds, and asks for one more fix when the result is wrong. Give your own example with `--input` and `--expect`, or let the model write one; the result says which.
+- 6f04be7: `gen` can use a program on your machine as its AI. Set `INFY_LLM_COMMAND` to a command that reads a prompt on standard input and prints the reply. It starts without a shell, in an empty temporary folder, and does not receive your Initfinity tokens.
+
+### Patch Changes
+
+- Updated dependencies [6f04be7]
+  - @initfinity/host-node@0.8.0
+  - @initfinity/nodes-std@0.8.0
+  - @initfinity/client@0.8.0
+  - @initfinity/runtime@0.8.0
+  - @initfinity/toolchain@0.8.0
+
+## 0.7.0
+
+### Minor Changes
+
+- 6194193: `infy tools call` prints only what the flow declares, which costs an agent far fewer tokens. **Breaking:** `outputs` and `trace` are left out of a call that succeeded. Add `--trace` to get them back. A run that failed, was refused, or is waiting still has both, and `infy run` is unchanged.
+  
+  The instructions `infy agent install` writes now use `--text` to look up nodes, which is about half the size of the JSON. Text that comes from a plugin is marked as such in that form too. Run `infy agent install --update` to refresh a project.
+
+### Patch Changes
+
+- @initfinity/client@0.7.0
+  - @initfinity/host-node@0.7.0
+  - @initfinity/nodes-std@0.7.0
+  - @initfinity/runtime@0.7.0
+  - @initfinity/toolchain@0.7.0
+
+## 0.6.1
+
+### Patch Changes
+
+- 585b57a: The node catalog built into `infy` lists the table nodes and the paging fields of `std.http`, so `infy nodes list` shows them.
+- Updated dependencies [585b57a]
+  - @initfinity/catalog@0.4.0
+  - @initfinity/client@0.6.1
+  - @initfinity/host-node@0.6.1
+  - @initfinity/nodes-std@0.6.1
+  - @initfinity/runtime@0.6.1
+  - @initfinity/toolchain@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes

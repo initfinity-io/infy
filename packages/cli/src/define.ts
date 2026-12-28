@@ -52,6 +52,8 @@ export interface CommandContext {
   loadCatalog: () => Promise<Catalog>;
   /** In MCP this is a typed refusal, never a prompt. */
   confirm: (question: string) => Promise<boolean>;
+  /** True when `confirm` can really ask someone. Otherwise it answers no, and a command that needs a yes should say so first. */
+  interactive?: boolean;
   signal?: AbortSignal;
   /** Which front end is running the command (`mcp`), sent to the API so its audit log can tell agents from people. Absent means the terminal CLI. */
   client?: 'mcp';

@@ -7,7 +7,7 @@ import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
 import { type FlowTool, findTools, noTools } from '../flow-tools.js';
 import { grantFlags, toolPaths } from '../tool-flags.js';
-import run from './run.js';
+import run, { RUN_EXIT, runOutput } from './run.js';
 
 const name = z.string().meta({ positional: true, description: 'Tool name, as tools list shows it' });
 const where = z.array(z.string()).default([]).meta({
@@ -99,11 +99,14 @@ export const toolsSchema = defineCommand({
   render: (d) => JSON.stringify(d, null, 2),
 });
 
+// A call that worked repeats its input in `outputs` and `trace`, which an agent would pay for twice.
+const callOutput = runOutput.partial({ outputs: true, trace: true });
+
 export const toolsCall = defineCommand({
   path: ['tools', 'call'],
   summary: 'Call a flow as a tool, the way an agent would',
   description:
-    'Checks the input against what the flow declares, runs it on this machine, and prints the declared outputs under result. Output and exit codes match run.',
+    'Checks the input against what the flow declares, runs it on this machine, and prints the declared outputs under result. --trace adds the value of every port and the trace, as run prints them; a run that did not succeed always has them. Exit codes match run.',
   keywords: ['invoke', 'try', 'execute'],
   examples: [],
   input: z.object({
@@ -111,18 +114,22 @@ export const toolsCall = defineCommand({
     in: where,
     input: z.string().optional().meta({ description: 'Values for the flow inputs: a JSON object, or @file' }),
     runId: z.string().optional().meta({ description: 'Name of the run in .infy/runs' }),
+    trace: z.boolean().default(false).meta({ description: 'Also print the value of every port, and the trace' }),
     ...grantFlags,
   }),
-  output: run.output,
+  output: callOutput,
   errors: run.errors,
   scopes: [],
   effect: 'write',
   idempotent: false,
-  untrusted: run.untrusted,
-  exitCode: run.exitCode,
-  handler: async ({ name: wanted, in: paths, ...rest }, ctx) => {
+  untrusted: ['outputs', 'result', 'error.message', 'trace', 'diagnostics[].message'],
+  exitCode: (d) => RUN_EXIT[d.status],
+  handler: async ({ name: wanted, in: paths, trace: full, ...rest }, ctx): Promise<z.infer<typeof callOutput>> => {
     const { file } = await toolNamed(ctx, wanted, paths);
-    return run.handler({ ...rest, file: path.resolve(ctx.cwd, file), resume: false } as never, ctx);
+    const done = await run.handler({ ...rest, file: path.resolve(ctx.cwd, file), resume: false } as never, ctx);
+    if (full || done.status !== 'succeeded') return done;
+    const { outputs: _outputs, trace: _trace, ...short } = done;
+    return { ...short, result: done.result ?? {} };
   },
-  render: run.render,
+  render: (d, ctx) => run.render?.({ ...d, outputs: d.outputs ?? {}, trace: d.trace ?? [] }, ctx) ?? '',
 });
