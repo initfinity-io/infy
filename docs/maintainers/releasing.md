@@ -33,7 +33,7 @@ The mechanics are in [docs/versioning.md](../versioning.md). This is the list to
 ## After the tag
 
 - [ ] The GitHub release has binaries, `checksums.txt`, its signature, and notes that name contributors.
-- [ ] `npm view @initfinity/cli version` shows the new version, with a provenance badge.
+- [ ] `npm view initfinity version` shows the new version, with a provenance badge.
 - [ ] `initfinity self-update` works from the previous version on at least one platform.
 - [ ] The extension is live on both registries (or you know why not).
 - [ ] The docs site rebuilt at `docs.initfinity.io`.
