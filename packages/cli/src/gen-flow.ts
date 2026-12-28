@@ -76,6 +76,7 @@ function callError(e: unknown, via: string): CliError {
   const status = Number(/answered (\d{3})/.exec(message)?.[1]);
   if (status === 401 || status === 403)
     return new CliError('AUTH_REQUIRED', message, { hint: msg('gen.refused'), cause: e });
+  if (status === 402) return new CliError('RATE_LIMITED', message, { hint: msg('gen.noCredit'), cause: e });
   if (status === 429) return new CliError('RATE_LIMITED', message, { hint: msg('gen.limited'), cause: e });
   if (status >= 400 && status < 500)
     return new CliError('USAGE_INVALID_VALUE', message, { hint: msg('gen.rejected'), cause: e });

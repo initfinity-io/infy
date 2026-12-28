@@ -163,6 +163,7 @@ describe('gen', () => {
 
   it.each([
     [401, 'AUTH_REQUIRED', 4],
+    [402, 'RATE_LIMITED', 7],
     [404, 'USAGE_INVALID_VALUE', 2],
     [429, 'RATE_LIMITED', 7],
     [500, 'NETWORK', 8],

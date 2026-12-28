@@ -54,6 +54,7 @@ const EN = {
   'gen.noFlow': 'The model did not return a flow.',
   'gen.refused': 'Check that the key or sign-in is valid and may use this model.',
   'gen.limited': 'Wait and try again, or check the usage limits of the AI you are using.',
+  'gen.noCredit': 'The account behind this key does not have enough credit. Add credit, or use another AI.',
   'gen.rejected': 'Check the model name (--model or INFY_LLM_MODEL) and the server address.',
   'gen.stillBroken': 'The flow still has problems after {rounds} repair(s):',
   'gen.nothingWritten': 'Nothing was written.',

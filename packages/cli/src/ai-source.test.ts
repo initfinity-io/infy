@@ -141,8 +141,9 @@ describe('chooseAi: provider keys', () => {
     },
   );
 
-  it('sends a reply limit to Anthropic, which needs one, and not to the others', async () => {
+  it('sends a reply limit to Anthropic and OpenRouter, which need one, and not to the others', async () => {
     expect((await setup({ env: ANTHROPIC }).ask()).call.body.max_tokens).toBe(16_000);
+    expect((await setup({ env: { OPENROUTER_API_KEY: 'k' } }).ask()).call.body.max_tokens).toBe(8_000);
     expect((await setup({ env: OPENAI }).ask()).call.body).not.toHaveProperty('max_tokens');
   });
 

@@ -17,7 +17,7 @@ export interface AiSource {
   model: string;
   /** Where it comes from, safe to print: a variable name and at most a host, never a key. */
   via: string;
-  /** The reply limit to send. Only where the API requires one; elsewhere the server's own limit applies. */
+  /** The reply limit to send. Only where the service needs one; elsewhere the server's own limit applies. */
   maxTokens?: number;
   /** The server is this machine, where a model may run on the CPU and take minutes. */
   local?: boolean;
@@ -30,7 +30,13 @@ interface StandardKey {
   baseVariable?: string;
   baseUrl: string;
   model: string;
+  maxTokens?: number;
 }
+
+/** Enough for a large flow. The Messages API requires a limit. */
+const REPLY_LIMIT = 16_000;
+/** OpenRouter refuses a call when the balance does not cover the longest reply allowed, so a lower limit works on a small balance. */
+const OPENROUTER_REPLY_LIMIT = 8_000;
 
 /** The well-known provider keys, with the model used when none is named. Review the models each release. */
 export const STANDARD_KEYS: readonly StandardKey[] = [
@@ -40,6 +46,7 @@ export const STANDARD_KEYS: readonly StandardKey[] = [
     baseVariable: 'ANTHROPIC_BASE_URL',
     baseUrl: 'https://api.anthropic.com',
     model: 'claude-sonnet-5-6',
+    maxTokens: REPLY_LIMIT,
   },
   {
     id: 'openai',
@@ -59,11 +66,9 @@ export const STANDARD_KEYS: readonly StandardKey[] = [
     variable: 'OPENROUTER_API_KEY',
     baseUrl: 'https://openrouter.ai/api/v1',
     model: 'anthropic/claude-sonnet-5.6',
+    maxTokens: OPENROUTER_REPLY_LIMIT,
   },
 ];
-
-/** The Messages API requires a limit, and the provider's default is too small for a whole flow. */
-const ANTHROPIC_MAX_TOKENS = 16_000;
 
 const read = (env: Env, name: string): string | undefined => env[name]?.trim() || undefined;
 
@@ -79,13 +84,12 @@ function fromKey(ctx: CommandContext & { llmFetch?: unknown }, hn: HostPkg, k: S
     allowPrivate: ctx.env.INFY_LLM_ALLOW_PRIVATE === '1' || isLoopback(host),
     ...(ctx.llmFetch ? { fetch: ctx.llmFetch as typeof fetch } : {}),
   };
-  const anthropic = k.id === 'anthropic';
   return {
     kind: 'key',
-    provider: anthropic ? hn.anthropicMessages(options) : hn.openAiCompatible(options),
+    provider: k.id === 'anthropic' ? hn.anthropicMessages(options) : hn.openAiCompatible(options),
     model: model ?? k.model,
     via: custom ? `${k.variable} (${host})` : k.variable,
-    ...(anthropic ? { maxTokens: ANTHROPIC_MAX_TOKENS } : {}),
+    ...(k.maxTokens ? { maxTokens: k.maxTokens } : {}),
   };
 }
 
@@ -137,7 +141,7 @@ function fromInfyEnv(
     model,
     via: host ? `INFY_LLM_BASE_URL (${host})` : 'INFY_LLM_KEY',
     ...(host && isLoopback(host) ? { local: true } : {}),
-    ...(anthropic ? { maxTokens: ANTHROPIC_MAX_TOKENS } : {}),
+    ...(anthropic ? { maxTokens: REPLY_LIMIT } : {}),
   };
 }
 
