@@ -1,0 +1,43 @@
+name: MCP Registry
+# Lists the version in server.json on the official MCP Registry. A maintainer starts it from `main` after that version
+# is on npm. It needs no secret: the registry accepts this repository's GitHub token as proof of the organization name.
+# A listed version cannot be edited, so a second run for the same version fails.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mcp-registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Only reviewed code can publish. The `release` environment accepts only `v*` tags, so it cannot be used here.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write # the registry swaps this GitHub token for a short-lived publish token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # To upgrade, change the version and the checksum together (the release page lists the checksums).
+      - name: Install mcp-publisher
+        env:
+          PUBLISHER_VERSION: v1.8.55
+          PUBLISHER_SHA256: 7c9f89c22990dc13766590bf4f7141973c4e094e31a8a0e563e02b8d2ed8458f
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/mcp-publisher.tar.gz"
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
+          echo "$PUBLISHER_SHA256  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" mcp-publisher
+      - name: Validate server.json
+        run: '"$RUNNER_TEMP/mcp-publisher" validate server.json'
+      - name: Sign in with the workflow's GitHub token
+        run: '"$RUNNER_TEMP/mcp-publisher" login github-oidc'
+      - name: Publish
+        run: '"$RUNNER_TEMP/mcp-publisher" publish server.json'

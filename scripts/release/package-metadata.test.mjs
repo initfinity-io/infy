@@ -27,11 +27,18 @@ test('every published library has an author and says whether importing it has si
   }
 });
 
-test('the staged npm manifest names the server for the MCP Registry', () => {
-  assert.match(
-    readFileSync(new URL('stage-npm.mjs', import.meta.url), 'utf8'),
-    /mcpName: 'io\.github\.initfinity-io\/infy'/,
+test('server.json lists the published package under the name and version the MCP Registry checks', () => {
+  const server = JSON.parse(readFileSync(path.join(packages, '../server.json'), 'utf8'));
+  const { version } = manifests.find(({ dir }) => dir === 'cli').pkg;
+  const mcpName = /mcpName: '([^']+)'/.exec(readFileSync(new URL('stage-npm.mjs', import.meta.url), 'utf8'))?.[1];
+  assert.equal(mcpName, 'io.github.initfinity-io/infy');
+  assert.equal(server.name, mcpName);
+  assert.equal(server.version, version);
+  assert.deepEqual(
+    server.packages.map((p) => [p.identifier, p.version]),
+    [['initfinity', version]],
   );
+  assert.ok(server.description.length <= 100, 'the registry allows 100 characters');
 });
 
 test('the staged npm manifest has a bug tracker too', () => {
