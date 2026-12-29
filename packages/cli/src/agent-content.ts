@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
 
-import { FLOW_FDL_EXAMPLES, FLOW_FDL_PROMPT_SYNTAX } from '@initfinity/fdl';
 import { CLI_VERSION } from './commands/version.js';
 import type { AnyCommand } from './define.js';
 import { EXIT_CODES } from './docs.js';
+import { FDL_EXAMPLES, FDL_SYNTAX } from './fdl-guide.js';
 import { defined } from './invariant.js';
 
 export const MARK_BEGIN = (v: string) => `<!-- initfinity:begin v${v} -->`;
@@ -64,7 +64,7 @@ export function skillReferences(
 
 export function skillMd(commands: readonly AnyCommand[]): string {
   const offline = commands.filter((c) => c.scopes.length === 0 && c.path[0] !== 'gen');
-  const ex = defined(FLOW_FDL_EXAMPLES[0], 'the first FDL example');
+  const ex = defined(FDL_EXAMPLES[0], 'the first FDL example');
   return `---
 name: initfinity
 description: Write, check, format, convert and plan Initfinity flows (FDL, .fdl, .flow, .flob files). Use when the user mentions Initfinity, FDL, flows or node graphs.
@@ -84,7 +84,7 @@ description: Write, check, format, convert and plan Initfinity flows (FDL, .fdl,
 4. \`initfinity format <file>\` then \`initfinity plan <file>\`.
 
 ## 3. Rules models get wrong
-${FLOW_FDL_PROMPT_SYNTAX.split('\n').slice(1).join('\n')}
+${FDL_SYNTAX.split('\n').slice(1).join('\n')}
 
 ## 4. Safety
 - ${UNTRUSTED}

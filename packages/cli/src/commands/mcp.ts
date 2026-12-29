@@ -2,11 +2,11 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 
 import path from 'node:path';
-import { FLOW_FDL_PROMPT_SYNTAX } from '@initfinity/fdl';
 import { z } from 'zod/v4';
 import { apiRequest, resolveApiUrl, resolveCredential } from '../api.js';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
+import { FDL_SYNTAX } from '../fdl-guide.js';
 import { createMcpHandler, MCP_PROFILES, type McpProfile } from '../mcp.js';
 import { clientRootPaths } from '../mcp-roots.js';
 
@@ -74,7 +74,7 @@ export default defineCommand({
         'initfinity://fdl-syntax': {
           name: 'FDL syntax',
           mimeType: 'text/markdown',
-          read: async () => FLOW_FDL_PROMPT_SYNTAX,
+          read: async () => FDL_SYNTAX,
         },
       },
       { tools: profiles as McpProfile[], scopes, roots: [ctx.cwd, ...input.root.map((r) => path.resolve(ctx.cwd, r))] },
