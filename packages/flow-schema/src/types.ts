@@ -80,8 +80,7 @@ export interface TriggerConcurrency {
  * stdio.
  */
 export type McpServer =
-  | { transport: 'http'; url: string; credential?: string }
-  | { transport: 'stdio'; command: string; args?: string[] };
+  { transport: 'http'; url: string; credential?: string } | { transport: 'stdio'; command: string; args?: string[] };
 
 /**
  * Editor-only data stored beside a flow: node positions, viewport, decorators, background, and sticky notes. It

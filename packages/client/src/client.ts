@@ -52,12 +52,10 @@ export type ResponsesOf<O> = O extends { responses: infer R } ? R : never;
 export type Success<O> = ResponsesOf<O>[Extract<keyof ResponsesOf<O>, 200 | 201 | 202 | 203 | 204>];
 /** Body of the 2xx answer; `undefined` too when the route can answer 304, which has no body. */
 export type DataOf<P extends Path, M extends MethodOf<P>> =
-  | JsonBody<Success<OperationOf<P, M>>>
-  | (304 extends keyof ResponsesOf<OperationOf<P, M>> ? undefined : never);
+  JsonBody<Success<OperationOf<P, M>>> | (304 extends keyof ResponsesOf<OperationOf<P, M>> ? undefined : never);
 /** Body of any answer, for calls made with `lenient`. */
 export type AnyDataOf<P extends Path, M extends MethodOf<P>> =
-  | JsonBody<ResponsesOf<OperationOf<P, M>>[keyof ResponsesOf<OperationOf<P, M>>]>
-  | undefined;
+  JsonBody<ResponsesOf<OperationOf<P, M>>[keyof ResponsesOf<OperationOf<P, M>>]> | undefined;
 
 /**
  * Options for one request: the token, idempotency key, headers, abort signal, and the path, query, and body the

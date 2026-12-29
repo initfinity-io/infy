@@ -9,8 +9,7 @@ export type InputMode = 'strict' | 'coerce';
 
 /** The values a run may start with, or why it may not. */
 export type InputsResult =
-  | { ok: true; inputs: { [name: string]: Json }; warnings: Diagnostic[] }
-  | { ok: false; diagnostics: Diagnostic[] };
+  { ok: true; inputs: { [name: string]: Json }; warnings: Diagnostic[] } | { ok: false; diagnostics: Diagnostic[] };
 
 const NUMBER = /^-?\d+(\.\d+)?$/;
 const BOOLEANS: { [text: string]: boolean } = { true: true, on: true, false: false, off: false };
