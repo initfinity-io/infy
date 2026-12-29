@@ -25,12 +25,15 @@ export default defineCommand({
   keywords: ['create', 'scaffold', 'template', 'start', 'blank', 'flow', 'file'],
   examples: [{ cmd: 'initfinity new "Daily report" --template http-fetch', why: 'Start from the HTTP fetch template' }],
   input: z.object({
-    name: z.string().meta({ positional: true, description: 'Flow name' }),
+    name: z.string().meta({ positional: true, description: 'Flow name; the file name is made from it' }),
     format: z
       .enum(['fdl', 'json'])
       .default('fdl')
       .meta({ description: 'fdl (FDL 1, the default) or json for an initfinity.flow/1 starter' }),
-    template: z.string().default('blank').meta({ alias: 't', description: 'Template id' }),
+    template: z
+      .string()
+      .default('blank')
+      .meta({ alias: 't', description: `Starting point: ${TEMPLATE_IDS.join(', ')}` }),
     out: z
       .string()
       .optional()

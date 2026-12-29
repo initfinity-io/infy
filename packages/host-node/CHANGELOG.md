@@ -1,5 +1,12 @@
 # @initfinity/host-node
 
+## 0.8.1
+
+### Patch Changes
+
+- d3d7523: Update the MCP SDK to 1.32.3.
+- @initfinity/runtime@0.8.1
+
 ## 0.8.0
 
 ### Minor Changes

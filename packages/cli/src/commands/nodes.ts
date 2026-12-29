@@ -39,8 +39,11 @@ const filters = {
   category: z
     .enum(['trigger', 'source', 'processor', 'sink', 'annotation'])
     .optional()
-    .meta({ description: 'Only this category' }),
-  'runs-in': z.enum(['browser', 'cloud', 'device']).optional().meta({ description: 'Only nodes that run here' }),
+    .meta({ description: 'Only this category; trigger nodes start a flow' }),
+  'runs-in': z
+    .enum(['browser', 'cloud', 'device'])
+    .optional()
+    .meta({ description: 'Only nodes that can run in this place; cloud means hosted flows' }),
 };
 
 function renderList(d: z.infer<typeof listOutput>): string {
@@ -206,7 +209,9 @@ export const nodesDescribe = defineCommand({
   path: ['nodes', 'describe'],
   summary: 'Show a node type: fields, ports, credentials and an example line',
   examples: [{ cmd: 'initfinity nodes describe comparison', why: 'See what a node accepts before writing it' }],
-  input: z.object({ typeKey: z.string().meta({ positional: true, description: 'Node type key' }) }),
+  input: z.object({
+    typeKey: z.string().meta({ positional: true, description: 'Full node type id, for example std.http' }),
+  }),
   output: describeOutput,
   errors: ['CATALOG_MISSING', 'FDL_UNKNOWN_NODE_TYPE'],
   scopes: [],

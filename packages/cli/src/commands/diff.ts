@@ -23,8 +23,8 @@ export default defineCommand({
     },
   ],
   input: z.object({
-    a: z.string().meta({ positional: true, description: 'Original flow' }),
-    b: z.string().meta({ positional: true, description: 'Changed flow' }),
+    a: z.string().meta({ positional: true, description: 'Original flow file' }),
+    b: z.string().meta({ positional: true, description: 'Changed flow file' }),
     format: z
       .enum(['text', 'json', 'markdown'])
       .default('text')

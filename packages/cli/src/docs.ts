@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
-import { FLOW_FDL_EXAMPLES, FLOW_FDL_PROMPT_SYNTAX } from '@initfinity/fdl';
+
 import type { CommandContext } from './define.js';
 import { DIAGNOSTIC_DOCS } from './diagnostics-docs.js';
 import { ERROR_TABLE } from './errors.js';
+import { FDL_EXAMPLES, FDL_SYNTAX } from './fdl-guide.js';
 
 export interface Doc {
   slug: string;
@@ -36,7 +37,7 @@ export function buildDocs(ctx: Pick<CommandContext, 'registry'>): Doc[] {
   docs.push({
     slug: 'fdl',
     title: 'FDL 1 syntax',
-    body: `${FLOW_FDL_PROMPT_SYNTAX}\n\n${FLOW_FDL_EXAMPLES.map((e) => `### ${e.title}\n\n\`\`\`\n${e.fdl.trimEnd()}\n\`\`\``).join('\n\n')}`,
+    body: `${FDL_SYNTAX}\n\n${FDL_EXAMPLES.map((e) => `### ${e.title}\n\n\`\`\`\n${e.fdl.trimEnd()}\n\`\`\``).join('\n\n')}`,
   });
   docs.push({ slug: 'exit-codes', title: 'Exit codes', body: EXIT_CODES.map(([c, t]) => `${c}  ${t}`).join('\n') });
   docs.push({

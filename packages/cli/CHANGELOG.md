@@ -1,5 +1,19 @@
 # @initfinity/cli
 
+## 0.8.1
+
+### Patch Changes
+
+- The tools of `initfinity mcp` now tell an agent when to use each one, which tool to use instead, and what to expect back, and they carry titles. Tools that need the network and could only fail there are gone: `plugin_status` and `plugin_terms` from the default set, and `deploy`, `plugin_publish`, and `plugin_withdraw` from `--tools all`. Use those commands in a terminal.
+- The npm package carries the name the official MCP Registry uses to confirm who owns a listing.
+- The FDL examples in the documentation, the agent skill, and the MCP syntax resource now use only standard nodes, so they pass `check` and run on your machine; some used nodes that exist only in the web app. The syntax page also explains how a node declares the hosts it calls. Run `initfinity agent install --update` to refresh a skill you already installed.
+- Updated dependencies [d3d7523]
+  - @initfinity/host-node@0.8.1
+  - @initfinity/nodes-std@0.8.1
+  - @initfinity/client@0.8.1
+  - @initfinity/runtime@0.8.1
+  - @initfinity/toolchain@0.8.1
+
 ## 0.8.0
 
 ### Minor Changes
