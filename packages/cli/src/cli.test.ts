@@ -316,7 +316,8 @@ describe('adapters', () => {
     const results = await runExamples(reg, online);
     expect(results.length).toBeGreaterThan(0);
     for (const r of results) expect(r.envelope.ok, r.cmd + ' ' + JSON.stringify(r.envelope)).toBe(true);
-  });
+    // Every documented command runs here, about a second alone but several when the whole suite shares the machine.
+  }, 20_000);
 
   it('tokenizes quotes', () => {
     expect(tokenize(`initfinity new "my flow" --name='a b' x\\ y ""`)).toEqual([
