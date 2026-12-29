@@ -6,6 +6,7 @@ Initfinity is a local-first workspace for building, running, and shipping automa
 
 [![CI](https://github.com/initfinity-io/infy/actions/workflows/ci.yml/badge.svg)](https://github.com/initfinity-io/infy/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20FSL--1.1--ALv2-blue)](#licenses)
+[![M8ven Score](https://m8ven.ai/badge/mcp/initfinity-io-infy-djtkw3?v=77fd7ecea964cc774fed18ebcb53fe40)](https://m8ven.ai/mcp/initfinity-io-infy-djtkw3?s=readme)
 
 Write, check, run, and ship flows from your terminal. No account, no telemetry.
 
