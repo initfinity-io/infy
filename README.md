@@ -6,7 +6,7 @@ Initfinity is a local-first workspace for building, running, and shipping automa
 
 [![CI](https://github.com/initfinity-io/infy/actions/workflows/ci.yml/badge.svg)](https://github.com/initfinity-io/infy/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20FSL--1.1--ALv2-blue)](#licenses)
-[![M8ven Score](https://m8ven.ai/badge/mcp/initfinity-io-infy-djtkw3?v=77fd7ecea964cc774fed18ebcb53fe40)](https://m8ven.ai/mcp/initfinity-io-infy-djtkw3?s=readme)
+[![M8ven Verified](https://m8ven.ai/badge/mcp/initfinity-io/infy?variant=verified)](https://m8ven.ai/mcp/initfinity-io/infy?s=readme)
 
 Write, check, run, and ship flows from your terminal. No account, no telemetry.
 
@@ -28,6 +28,34 @@ The command sends no telemetry. It makes a network request only when you ask for
 A flow format agents can write, run, read back, and repair. The command line gives coding agents the same tools over MCP.
 
 Report problems and ideas in an issue, or send a pull request: pull requests are open. See [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), the [roadmap](ROADMAP.md), [CLA.md](CLA.md), [SECURITY.md](SECURITY.md), and the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+### Use it as an MCP server
+
+`initfinity mcp` runs an MCP server over stdio. Add it to your agent's MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "initfinity": {
+      "command": "npx",
+      "args": ["-y", "initfinity", "mcp"]
+    }
+  }
+}
+```
+
+By default, the tools cannot change your flow files, and most work without an account:
+
+| Task | Tools |
+| --- | --- |
+| Check and preview flows | `check`, `explain`, `diff`, `plan`, `open` |
+| Find nodes | `nodes_search`, `nodes_list`, `nodes_describe` |
+| Read the docs | `docs_search`, `docs_get`, `docs_llms` |
+| Use flows as tools | `tools_list`, `tools_schema` |
+| Work on plugins and node packs | `plugin_status`, `plugin_terms`, `pack_lint` |
+| Look up commands and check the setup | `cli_search`, `schema`, `doctor`, `version` |
+
+To let the agent edit flow files too, add `"--tools", "authoring"` to `args`. `initfinity mcp --help` lists the other tool sets, including the ones that use your Initfinity account. To offer your own flows as tools, see [Flows as tools](docs/command-line.md#flows-as-tools).
 
 ## How the packages fit
 
