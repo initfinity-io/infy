@@ -35,6 +35,8 @@ cpSync(path.join(cli, 'CHANGELOG.md'), path.join(out, 'CHANGELOG.md'));
 
 const pkg = {
   name: 'initfinity',
+  // The official MCP Registry reads this to confirm that we own the package it lists under this name.
+  mcpName: 'io.github.initfinity-io/infy',
   version: src.version,
   description:
     'Command line, flow runtime, and libraries for Initfinity: write, check, run, and ship automation flows from your terminal or your AI agent.',

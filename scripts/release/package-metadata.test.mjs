@@ -27,6 +27,13 @@ test('every published library has an author and says whether importing it has si
   }
 });
 
+test('the staged npm manifest names the server for the MCP Registry', () => {
+  assert.match(
+    readFileSync(new URL('stage-npm.mjs', import.meta.url), 'utf8'),
+    /mcpName: 'io\.github\.initfinity-io\/infy'/,
+  );
+});
+
 test('the staged npm manifest has a bug tracker too', () => {
   assert.match(
     readFileSync(new URL('stage-npm.mjs', import.meta.url), 'utf8'),
