@@ -42,16 +42,7 @@ export type FieldType = 'string' | 'number' | 'boolean' | 'select' | 'json' | 'c
 
 /** How a node configuration field is edited in the inspector. */
 export type FieldControl =
-  | 'input'
-  | 'textarea'
-  | 'toggle'
-  | 'dropdown'
-  | 'multiselect'
-  | 'code'
-  | 'json'
-  | 'color'
-  | 'credential'
-  | 'emoji';
+  'input' | 'textarea' | 'toggle' | 'dropdown' | 'multiselect' | 'code' | 'json' | 'color' | 'credential' | 'emoji';
 
 /** One configuration field of a plugin node: its key, label, type, control, and defaults. */
 export interface NodeFieldDefinition {

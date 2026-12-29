@@ -19,12 +19,7 @@ export interface Example {
 }
 
 export type NotVerifiedReason =
-  | 'no-example'
-  | 'nothing-to-compare'
-  | 'permission'
-  | 'waits'
-  | 'time-limit'
-  | 'example-changed';
+  'no-example' | 'nothing-to-compare' | 'permission' | 'waits' | 'time-limit' | 'example-changed';
 
 export interface Verification {
   result: 'matched' | 'mismatched' | 'not-verified';

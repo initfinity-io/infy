@@ -10,8 +10,7 @@ import { CliError, ERROR_TABLE, type ErrorCode } from './errors.js';
  * error.
  */
 export type Envelope<T = unknown> =
-  | { ok: true; data: T; untrusted?: readonly string[] }
-  | { ok: false; error: ReturnType<CliError['toJSON']> };
+  { ok: true; data: T; untrusted?: readonly string[] } | { ok: false; error: ReturnType<CliError['toJSON']> };
 
 /** A command known by path and summary only; its module (and schemas) load when it first runs. */
 export interface LazyCommand {

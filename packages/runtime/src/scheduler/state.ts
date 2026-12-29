@@ -15,14 +15,7 @@ export type Delivery = { skip: true } | { skip?: false; value: Json; taint?: Tai
 
 /** Where an activation is in its life: waiting, running, asleep, suspended for input, or finished one way or another. */
 export type ActStatus =
-  | 'pending'
-  | 'running'
-  | 'sleeping'
-  | 'suspended'
-  | 'canceled'
-  | 'completed'
-  | 'failed'
-  | 'skipped';
+  'pending' | 'running' | 'sleeping' | 'suspended' | 'canceled' | 'completed' | 'failed' | 'skipped';
 
 /** The state of one activation: its id, node, wave, iteration, status, attempt, outputs, error, and taint. */
 export interface Act {
