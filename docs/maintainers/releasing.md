@@ -34,6 +34,8 @@ The mechanics are in [docs/versioning.md](../versioning.md). This is the list to
 
 - [ ] The GitHub release has binaries, `checksums.txt`, its signature, and notes that name contributors.
 - [ ] `npm view initfinity version` shows the new version, with a provenance badge.
+- [ ] Run the `MCP Registry` workflow from `main` to list the new version (skip pre-releases). `pnpm version-packages`
+      already updated `server.json`.
 - [ ] `initfinity self-update` works from the previous version on at least one platform.
 - [ ] The extension is live on both registries (or you know why not).
 - [ ] The docs site rebuilt at `docs.initfinity.io`.
