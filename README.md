@@ -52,7 +52,7 @@ By default, the tools cannot change your flow files, and most work without an ac
 | Find nodes | `nodes_search`, `nodes_list`, `nodes_describe` |
 | Read the docs | `docs_search`, `docs_get`, `docs_llms` |
 | Use flows as tools | `tools_list`, `tools_schema` |
-| Work on plugins and node packs | `plugin_status`, `plugin_terms`, `pack_lint` |
+| Check custom node code | `pack_lint` |
 | Look up commands and check the setup | `cli_search`, `schema`, `doctor`, `version` |
 
 To let the agent edit flow files too, add `"--tools", "authoring"` to `args`. `initfinity mcp --help` lists the other tool sets, including the ones that use your Initfinity account. To offer your own flows as tools, see [Flows as tools](docs/command-line.md#flows-as-tools).

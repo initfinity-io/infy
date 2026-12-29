@@ -50,7 +50,11 @@ export const docsGet = defineCommand({
   path: ['docs', 'get'],
   summary: 'Print one documentation page',
   examples: [{ cmd: 'initfinity docs get fdl', why: 'Read the FDL syntax and examples' }],
-  input: z.object({ slug: z.string().meta({ positional: true, description: 'Slug from `docs search`' }) }),
+  input: z.object({
+    slug: z
+      .string()
+      .meta({ positional: true, description: 'Page slug from `docs search`, for example fdl or command/check' }),
+  }),
   output: z.object({ slug: z.string(), title: z.string(), body: z.string() }),
   errors: ['NOT_FOUND'],
   scopes: [],

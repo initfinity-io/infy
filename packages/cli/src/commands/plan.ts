@@ -24,7 +24,9 @@ export default defineCommand({
     'sequence',
   ],
   examples: [{ cmd: 'initfinity plan flows/hello.fdl', why: 'See order, parallel groups and cloud readiness' }],
-  input: z.object({ file: z.string().meta({ positional: true, description: 'Flow file' }) }),
+  input: z.object({
+    file: z.string().meta({ positional: true, description: 'Flow file (.fdl, .flow, .json or .flob)' }),
+  }),
   output: z.object({
     groups: z.array(z.array(z.string())),
     order: z.array(z.string()),
