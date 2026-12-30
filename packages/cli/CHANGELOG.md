@@ -1,5 +1,19 @@
 # @initfinity/cli
 
+## 0.10.0
+
+### Minor Changes
+
+- **Changed:** `initfinity mcp` no longer offers the tools `docs_llms` and `version` in its `read`, `authoring`, and `local` sets, so the tool list takes less of an agent's context. `docs_search` and `doctor` cover the same questions, and `--tools all` still has both.
+
+### Patch Changes
+
+- @initfinity/client@0.10.0
+  - @initfinity/host-node@0.10.0
+  - @initfinity/nodes-std@0.10.0
+  - @initfinity/runtime@0.10.0
+  - @initfinity/toolchain@0.10.0
+
 ## 0.9.0
 
 ### Minor Changes
