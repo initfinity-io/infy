@@ -49,3 +49,10 @@ export function runError(
     | undefined;
   return { code, slug, message: withGrantHint(withDeclareHint(message, node), failed?.error?.data?.grant), node };
 }
+
+/** Cancels a run when the person stops the command (Ctrl-C). Returns the function that stops listening. */
+export function cancelOnStop(signal: AbortSignal | undefined, cancel: () => void): () => void {
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort', cancel, { once: true });
+  return () => signal?.removeEventListener('abort', cancel);
+}

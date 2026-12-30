@@ -6,10 +6,11 @@
 //   node scripts/release/publish-vscode.mjs --channel      (prints --pre-release or nothing)
 // The Marketplace takes only a plain x.y.z version, so the channel follows the convention VS Code recommends: an
 // odd minor version is a pre-release and an even minor version is a release.
-// The Marketplace needs no stored secret: with `id-token: write` on the job and a Trusted Publishing policy on the
-// publisher, `vsce publish --oidc` swaps the job's GitHub token for a short-lived Marketplace one. A VSCE_PAT, when
-// set, takes precedence. Open VSX still takes OVSX_PAT. A registry with no credential is skipped with a warning, and a
-// version that is already published is skipped, so a release can be run again.
+// Neither registry needs a stored secret: with `id-token: write` on the job and this workflow registered as a trusted
+// publisher, `vsce publish --oidc` and `ovsx publish --trusted-publishing` swap the job's GitHub token for a short-lived
+// one. A VSCE_PAT or OVSX_PAT, when set, takes precedence. A registry with no credential is skipped with a warning, and
+// so is Open VSX until it lists this workflow. A version that is already published is skipped, so a release can be run
+// again.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -31,20 +32,36 @@ export const canUseOidc = (env) => Boolean(env.ACTIONS_ID_TOKEN_REQUEST_URL && e
 /** What to run for each registry. A token travels in the environment, never on the command line. */
 export function publishCommands(file, version, env) {
   const pre = isPreRelease(version) ? ['--pre-release'] : [];
-  const oidc = !env.VSCE_PAT;
   return [
     {
       registry: 'Visual Studio Marketplace',
       ready: Boolean(env.VSCE_PAT) || canUseOidc(env),
       missing: 'VSCE_PAT is not set and the job cannot request an OIDC token (it needs `id-token: write`)',
-      args: ['--yes', '--ignore-scripts', VSCE, 'publish', '--packagePath', file, ...(oidc ? ['--oidc'] : []), ...pre],
+      args: [
+        '--yes',
+        '--ignore-scripts',
+        VSCE,
+        'publish',
+        '--packagePath',
+        file,
+        ...(env.VSCE_PAT ? [] : ['--oidc']),
+        ...pre,
+      ],
       env: env.VSCE_PAT ? { VSCE_PAT: env.VSCE_PAT } : {},
     },
     {
       registry: 'Open VSX',
-      ready: Boolean(env.OVSX_PAT),
-      missing: 'OVSX_PAT is not set',
-      args: ['--yes', '--ignore-scripts', OVSX, 'publish', file, ...pre],
+      ready: Boolean(env.OVSX_PAT) || canUseOidc(env),
+      missing: 'OVSX_PAT is not set and the job cannot request an OIDC token (it needs `id-token: write`)',
+      args: [
+        '--yes',
+        '--ignore-scripts',
+        OVSX,
+        'publish',
+        file,
+        ...(env.OVSX_PAT ? [] : ['--trusted-publishing']),
+        ...pre,
+      ],
       env: env.OVSX_PAT ? { OVSX_PAT: env.OVSX_PAT } : {},
     },
   ];
@@ -52,6 +69,9 @@ export function publishCommands(file, version, env) {
 
 /** Both registries reject a second upload of the same version with a message that says so. */
 export const alreadyPublished = (output) => /already exists|is already published|version .* exists/i.test(output);
+
+/** What Open VSX answers when this workflow is not a trusted publisher of the extension. */
+export const notRegistered = (output) => /no trusted publisher matches/i.test(output);
 
 export function publishAll(file, version, { env = process.env, dryRun = false, run, log = console.log } = {}) {
   const exec =
@@ -72,7 +92,10 @@ export function publishAll(file, version, { env = process.env, dryRun = false, r
     const output = `${r.stdout ?? ''}${r.stderr ?? ''}`;
     if (r.status === 0) results.push({ registry: c.registry, outcome: 'published' });
     else if (alreadyPublished(output)) results.push({ registry: c.registry, outcome: 'skipped: already published' });
-    else throw new Error(`Publishing to ${c.registry} failed:\n${output}`);
+    else if (notRegistered(output)) {
+      log(`::warning::${c.registry} does not list this workflow as a trusted publisher, so it was skipped`);
+      results.push({ registry: c.registry, outcome: 'skipped: not a trusted publisher' });
+    } else throw new Error(`Publishing to ${c.registry} failed:\n${output}`);
   }
   return results;
 }

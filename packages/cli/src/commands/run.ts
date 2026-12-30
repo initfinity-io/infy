@@ -6,7 +6,7 @@ import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
 import { HOST_NOT_DECLARED, undeclaredHosts } from '../host-needs.js';
 import { runInputs } from '../input-check.js';
-import { compileLocal, errorText, runError } from '../local-run.js';
+import { cancelOnStop, compileLocal, errorText, runError } from '../local-run.js';
 import { msg } from '../run-messages.js';
 import { grantFlags } from '../tool-flags.js';
 import { jsonArg, loadFlowV1 } from '../v1-flow.js';
@@ -164,7 +164,11 @@ export default defineCommand({
           handle.cancel();
         }, limit)
       : undefined;
-    const r = await handle.done.finally(() => clearTimeout(timer));
+    const stopListening = cancelOnStop(ctx.signal, () => handle.cancel());
+    const r = await handle.done.finally(() => {
+      clearTimeout(timer);
+      stopListening();
+    });
     nh.dispose();
     const status = r.status as Output['status'];
     const error = runError(r);

@@ -1,0 +1,20 @@
+#fdl 1
+# Checks a website every 15 minutes and sends one chat message when it is down.
+# Change the address in `site` and the host in its $needs.
+flow "Uptime check" description="Checks a website and posts to chat only when it is down."
+output status=`{"type":"number"}`
+output alert=`{"type":"string"}`
+trigger every-15-min kind=cron config=`{"expression":"*/15 * * * *","timezone":"UTC"}`
+
+site(std.http) url="https://example.com/" method=GET $needs=`{"net":["example.com"]}`
+# Runs only when the request fails: no answer, or a status outside 200 to 299.
+alert(std.code) outputs=`["text:string","message:object"]` source=`const reason = (inputs.in && inputs.in.message) || 'no response';
+const text = 'https://example.com/ is down: ' + reason;
+return { text, message: { text } };`
+# The webhook address is a secret, so the flow holds only the name of the credential.
+post(std.http) method=POST urlSecret=chat-webhook $needs=`{"net":["hooks.slack.com"]}`
+
+site.status -> $output.status
+site.error -error-> alert.in
+alert.text -> $output.alert
+alert.message -> post.body

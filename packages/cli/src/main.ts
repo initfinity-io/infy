@@ -168,6 +168,8 @@ export async function main(argv: readonly string[], io: MainIo = defaultIo(), in
   const { envelope, command, exit } = await registry.run(flags.rest, ctx).finally(() => {
     process.off('SIGINT', stop);
     process.off('SIGTERM', stop);
+    // A request that is still open must not hold the process after a stop. The timer is unref'd, so it only fires when something else would.
+    if (abort.signal.aborted) setTimeout(() => process.exit(), 500).unref();
   });
   const machine = flags.json || (!io.isTTY && !flags.text);
   if (envelope.ok && command?.silent) return exit;

@@ -5,7 +5,7 @@ import type { Flow } from '@initfinity/flow-schema';
 import type { CommandContext } from './define.js';
 import { stable } from './flowdiff.js';
 import { runInputs } from './input-check.js';
-import { compileLocal, errorText, runError } from './local-run.js';
+import { cancelOnStop, compileLocal, errorText, runError } from './local-run.js';
 import { msg } from './run-messages.js';
 
 /** The longest a trial run may take. */
@@ -113,12 +113,10 @@ export async function verifyFlow(
       late = true;
       run.cancel('run-timeout');
     }, limitMs);
-    const stop = () => run.cancel('user');
-    if (ctx.signal?.aborted) stop();
-    ctx.signal?.addEventListener('abort', stop, { once: true });
+    const stopListening = cancelOnStop(ctx.signal, () => run.cancel('user'));
     const r = await run.done.finally(() => {
       clearTimeout(timer);
-      ctx.signal?.removeEventListener('abort', stop);
+      stopListening();
     });
 
     const ports = r.state.outputs as Values;
