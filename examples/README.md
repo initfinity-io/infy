@@ -1,6 +1,8 @@
 # Examples
 
-Small flows to try the `initfinity` CLI on. Each flow in `flows/` comes in three forms that hold the same flow: `.fdl` (text, the one to read and edit), `.json` and `.flob` (binary). The FDL file is the source; a test keeps the other two in step with it.
+For flows that do a real job, see [`recipes/`](recipes/README.md): an uptime check, a daily digest, and GitHub issue triage.
+
+The rest of this page covers the small flows to try the `initfinity` CLI on. Each flow in `flows/` comes in three forms that hold the same flow: `.fdl` (text, the one to read and edit), `.json` and `.flob` (binary). The FDL file is the source; a test keeps the other two in step with it.
 
 Run these from the repository root (the regenerate step at the end is the one exception: it runs inside `packages/cli`). Build first (`pnpm install && pnpm build`) and use `node packages/cli/bin/initfinity.js` where the commands below say `infy`.
 
