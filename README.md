@@ -71,10 +71,10 @@ By default the tools only read. To let the agent write flows and run them, add `
 | --- | --- |
 | Check and preview flows | `check`, `explain`, `diff`, `plan`, `open` |
 | Find nodes | `nodes_search`, `nodes_list`, `nodes_describe` |
-| Read the docs | `docs_search`, `docs_get`, `docs_llms` |
+| Read the docs | `docs_search`, `docs_get` |
 | Use flows as tools | `tools_list`, `tools_schema` |
 | Check custom node code | `pack_lint` |
-| Look up commands and check the setup | `cli_search`, `schema`, `doctor`, `version` |
+| Look up commands and check the setup | `cli_search`, `schema`, `doctor` |
 | Write flows (`--tools authoring` or `local`) | `new`, `format`, `convert` |
 | Run and test flows (`--tools local`) | `run`, `test` |
 

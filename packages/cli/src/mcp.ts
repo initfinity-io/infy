@@ -56,7 +56,7 @@ const HIDDEN = new Set([
 ]);
 
 /**
- * Which tools a server offers. `read` is every offline command that only reads; `authoring` adds the ones that
+ * Which tools a server offers. `read` is every offline command that only reads, except `ALL_ONLY`; `authoring` adds the ones that
  * edit flow files in place; `local` is `authoring` plus `run` and `test`, so an agent can try what it wrote; `all`
  * adds the rest of the offline commands (project setup, hooks, plugins, agent files). The `cloud-*` profiles add commands that reach the Initfinity API with the user's token; they are
  * never part of `all`, so nothing touches the network unless it was asked for.
@@ -74,6 +74,8 @@ export const MCP_PROFILES = [
 export type McpProfile = (typeof MCP_PROFILES)[number];
 const AUTHORING = new Set(['convert', 'format', 'new']);
 const LOCAL = new Set([...AUTHORING, 'run', 'test']);
+/** Read commands that only `all` offers: `docs_search` and `doctor` answer the same questions, and each tool costs context. */
+const ALL_ONLY = new Set(['docs llms', 'version']);
 
 /**
  * What a flow may reach is decided by the person who starts the server. A tool that runs flows has none of these in
@@ -131,7 +133,7 @@ const inProfile = (c: AnyCommand, profiles: readonly McpProfile[]) => {
   if (!profiles.some((p) => !p.startsWith('cloud-'))) return false;
   return (
     profiles.includes('all') ||
-    c.effect === 'read' ||
+    (c.effect === 'read' && !ALL_ONLY.has(name)) ||
     (profiles.includes('authoring') && AUTHORING.has(name)) ||
     (profiles.includes('local') && LOCAL.has(name))
   );
