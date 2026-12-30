@@ -59,6 +59,26 @@ export function hasChangeset(files) {
   return files.some((file) => /^\.changeset\/(?!README\.md$)[^/]+\.md$/.test(file));
 }
 
+/**
+ * True when the pull request already ran `pnpm version-packages`, which turns its changesets into changelog entries: a
+ * package gets a new version, and its changelog a section for that version that describes a change. Sections that only
+ * say "No changes" or list updated dependencies do not count. Takes the files as the GitHub API returns them.
+ */
+export function hasVersionBump(entries) {
+  const patches = new Map(entries.map((entry) => [entry.filename, entry.patch ?? '']));
+  return [...patches].some(([file, patch]) => {
+    const dir = /^(packages\/[^/]+)\/package\.json$/.exec(file)?.[1];
+    const version = /^\+ {2}"version": "([^"]+)"/m.exec(patch)?.[1];
+    if (!dir || !version) return false;
+    const added = (patches.get(`${dir}/CHANGELOG.md`) ?? '')
+      .split('\n')
+      .filter((line) => line.startsWith('+'))
+      .map((line) => line.slice(1));
+    const start = added.indexOf(`## ${version}`);
+    return start !== -1 && added.slice(start).some((line) => /^- (?!Updated dependencies|@initfinity\/)\S/.test(line));
+  });
+}
+
 export const LABEL_COLORS = { pkg: 'c5def5', size: 'ededed' };
 
 function gh(args, input) {
@@ -69,10 +89,12 @@ function pull(repo, number) {
   return JSON.parse(gh(['api', `repos/${repo}/pulls/${number}`]));
 }
 
-function changedFiles(repo, number) {
+function changedEntries(repo, number) {
   const pages = JSON.parse(gh(['api', '--paginate', '--slurp', `repos/${repo}/pulls/${number}/files?per_page=100`]));
-  return pages.flat().map((entry) => entry.filename);
+  return pages.flat();
 }
+
+const changedFiles = (repo, number) => changedEntries(repo, number).map((entry) => entry.filename);
 
 /**
  * The description of a `pkg: <name>` or `size/*` label. The maintainers' settings script sets the same text, so a label
@@ -122,8 +144,9 @@ function runChangeset(repo, number) {
     console.log('Skipped: no changeset needed for this pull request.');
     return;
   }
-  const files = changedFiles(repo, number);
-  if (needsChangeset(files) && !hasChangeset(files)) {
+  const entries = changedEntries(repo, number);
+  const files = entries.map((entry) => entry.filename);
+  if (needsChangeset(files) && !hasChangeset(files) && !hasVersionBump(entries)) {
     console.log(
       '::error title=Changeset::This change touches package source but adds no changeset. Run `pnpm changeset` and commit the file. If users will not notice the change, ask a maintainer to add the `no-changeset` label.',
     );

@@ -71,7 +71,7 @@ pnpm test
 
 ## Changesets
 
-Add a changeset to every pull request that changes what a user or an integrator sees (`pnpm changeset`, then commit the file it writes to `.changeset/`). Pick the packages, the bump (patch, minor, or major), and write one or two sentences for the release notes; they are published as written. Pure refactors, tests, and documentation do not need one. A check on the pull request fails when package source changed without a changeset; if you think none is needed, say so and a maintainer will add the `no-changeset` label. Which packages version together is in [docs/versioning.md](docs/versioning.md). Releases are prepared and tagged by the maintainers, who run `pnpm version-packages`.
+Add a changeset to every pull request that changes what a user or an integrator sees (`pnpm changeset`, then commit the file it writes to `.changeset/`). Pick the packages, the bump (patch, minor, or major), and write one or two sentences for the release notes; they are published as written. Pure refactors, tests, and documentation do not need one. A check on the pull request fails when package source changed without a changeset (a pull request that already ran `pnpm version-packages` passes with its changelog entry); if you think none is needed, say so and a maintainer will add the `no-changeset` label. Which packages version together is in [docs/versioning.md](docs/versioning.md). Releases are prepared and tagged by the maintainers, who run `pnpm version-packages`.
 
 ## Writing style
 

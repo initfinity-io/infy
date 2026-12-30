@@ -30,10 +30,22 @@ const handler = (tools: McpProfile | readonly McpProfile[]) => {
 const list = async (tools: McpProfile | readonly McpProfile[]) =>
   ((await handler(tools)({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))?.result as { tools: Tool[] }).tools;
 
+/** Read tools that would only take up context in the smaller sets. */
+const ONLY_IN_ALL = ['docs_llms', 'version'];
+
 describe('mcp tool text', () => {
   it('covers every tool in the read, authoring, and local profiles, and nothing that is not offered', async () => {
     const names = (await list('local')).map((t) => t.name);
-    expect(Object.keys(TOOL_TEXT).sort()).toEqual([...names].sort());
+    expect(Object.keys(TOOL_TEXT).sort()).toEqual([...names, ...ONLY_IN_ALL].sort());
+  });
+
+  it('offers docs_llms and version only with all', async () => {
+    for (const profile of ['read', 'authoring', 'local'] as const) {
+      const names = (await list(profile)).map((t) => t.name);
+      for (const gone of ONLY_IN_ALL) expect(names, profile).not.toContain(gone);
+      expect(names, profile).toEqual(expect.arrayContaining(['docs_search', 'docs_get', 'doctor']));
+    }
+    expect((await list('all')).map((t) => t.name)).toEqual(expect.arrayContaining(ONLY_IN_ALL));
   });
 
   it('gives each of those tools a title and says when to use it, in a readable length', async () => {
