@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import { test } from 'node:test';
 import {
   hasChangeset,
+  hasVersionBump,
   labelDescription,
   needsChangeset,
   packageLabels,
@@ -55,6 +56,33 @@ test('a changeset is needed for source changes only', () => {
 test('the changeset folder README is not a changeset', () => {
   assert.strictEqual(hasChangeset(['.changeset/README.md']), false);
   assert.strictEqual(hasChangeset(['.changeset/quiet-owls-sing.md']), true);
+});
+
+const bump = (version, changelog, pkg = 'cli') => [
+  {
+    filename: `packages/${pkg}/package.json`,
+    patch: `@@ -1,6 +1,6 @@\n-  "version": "0.9.0",\n+  "version": "${version}",`,
+  },
+  { filename: `packages/${pkg}/CHANGELOG.md`, patch: `@@ -1,5 +1,11 @@\n # @initfinity/${pkg}\n \n${changelog}` },
+];
+
+test('a version bump with its changelog entry stands in for a changeset', () => {
+  assert.strictEqual(hasVersionBump(bump('0.10.0', '+## 0.10.0\n+\n+### Minor Changes\n+\n+- Fewer tools.')), true);
+});
+
+test('a version bump without a described change does not', () => {
+  assert.strictEqual(hasVersionBump(bump('0.10.0', '+## 0.10.0\n+\n+No changes in this release.')), false);
+  const dependencies = '+## 0.10.0\n+\n+- Updated dependencies\n+  - @initfinity/runtime@0.10.0';
+  assert.strictEqual(hasVersionBump(bump('0.10.0', dependencies)), false);
+  assert.strictEqual(hasVersionBump(bump('0.10.0', '+## 0.9.9\n+\n+- Fewer tools.')), false);
+  assert.strictEqual(hasVersionBump([bump('0.10.0', '')[0]]), false);
+  assert.strictEqual(hasVersionBump([bump('0.10.0', '+## 0.10.0\n+\n+- Fewer tools.')[1]]), false);
+});
+
+test('the changelog entry must belong to the package that was bumped', () => {
+  const [manifest] = bump('0.10.0', '', 'cli');
+  const [, changelog] = bump('0.10.0', '+## 0.10.0\n+\n+- Fewer tools.', 'sdk');
+  assert.strictEqual(hasVersionBump([manifest, changelog]), false);
 });
 
 test('labelDescription matches the text the settings script sets', () => {
