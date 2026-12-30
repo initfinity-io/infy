@@ -28,7 +28,8 @@ The mechanics are in [docs/versioning.md](../versioning.md). This is the list to
 - [ ] Watch the `Release` workflow. The `release` environment waits for a maintainer's approval; check the artifact list
       and checksums before approving.
 - [ ] The `vscode` job packages the extension once, attaches the `.vsix` to the release, and publishes to the
-      Marketplace and Open VSX. A missing token is skipped with a warning, and an "already exists" error is skipped.
+      Marketplace and Open VSX. Open VSX is skipped with a warning until it lists the workflow as a trusted publisher,
+      and an "already exists" error is skipped.
 
 ## After the tag
 

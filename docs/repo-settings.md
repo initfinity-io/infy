@@ -58,7 +58,8 @@ Applies to tags matching `v*`. Tags can be created only by the `maintainers` tea
 | `MINISIGN_SECRET_KEY` | `release` environment | Signs `checksums.txt`. npm publishing uses trusted publishing (OIDC), so there is no npm token. |
 | Marketplace trusted publishing policy | The `initfinity` publisher, Trusted Publishing tab | Lets the `vscode` job publish to the Visual Studio Marketplace with no secret. It names owner `initfinity-io`, repository `infy`, workflow `release.yml`, and environment `release`. |
 | `VSCE_PAT` | `release` environment | Optional. When set it is used instead of the policy, so it works as a fallback. Leave it unset normally. |
-| `OVSX_PAT` | `release` environment | Publishes the extension to Open VSX. |
+| Open VSX trusted publisher | [Settings, Trusted Publishers](https://open-vsx.org/user-settings/trusted-publishers), for `initfinity.initfinity-vscode` | Lets the `vscode` job publish to Open VSX with no secret. It names owner `initfinity-io`, repository `infy`, workflow `release.yml`, and environment `release`. Only an owner of the `initfinity` namespace can add it, and only after a first version is published with a token. |
+| `OVSX_PAT` | `release` environment | Optional fallback for Open VSX, like `VSCE_PAT`. Leave it unset normally. |
 | `PRS_OPEN` | Repository variable | `true` turns on the CLA workflow. It is `true` now. |
 
 Secret values are never written in the repository. Set them with `gh secret set --env release NAME`.
