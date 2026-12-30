@@ -4,7 +4,7 @@
 /**
  * What an agent reads when it picks a tool: a title, then what the tool does, when to use it or a neighbor instead, and
  * what a caller cannot learn from the schema. Terminal help stays in each command's `summary` and `description`,
- * because a person who already typed the command needs different words. Every tool in the `read` and `authoring`
+ * because a person who already typed the command needs different words. Every tool in the `read`, `authoring`, and `local`
  * profiles needs an entry; `mcp-text.test.ts` checks that, and that each tool named in backquotes exists.
  */
 export interface ToolText {
@@ -99,10 +99,20 @@ export const TOOL_TEXT: Readonly<Record<string, ToolText>> = {
     description:
       'Show how one flow would run, without running it: execution order, parallel groups, triggers, loops, unconnected inputs, and the credentials, permissions, and hosts it asks for. Use it once `check` passes, to confirm the wiring and to tell the user what to allow before they run the flow. Nothing executes and no request is sent. Problems that stop the flow from compiling are listed in `diagnostics`.',
   },
+  run: {
+    title: 'Run a flow',
+    description:
+      'Run one flow on this machine and return what it produced: `result` holds the declared outputs, `outputs` the last value of every port, and `trace` each step. Use it once `check` passes, to see whether the flow does what the user asked, then repair the flow and run it again. Pass flow inputs as a JSON object in `input`. The flow can reach only the hosts and files the user allowed when starting this server; `permission-needed` means it wants more, so tell the user what and why. `suspended` means it waits for a person: get the answer from the user, never decide it yourself. To see what a flow would touch without running it, use `plan`.',
+  },
   schema: {
     title: 'Get a command schema',
     description:
       'Return the JSON Schemas for the input and output of one `initfinity` command, with its error codes and the account scopes it needs. Use it before scripting a command in a shell and parsing its JSON output; find the command with `cli_search`. The tools on this server already carry their own schemas. For the schema of a flow used as a tool, use `tools_schema`.',
+  },
+  test: {
+    title: 'Test a flow against a recording',
+    description:
+      'Replay the recorded run of a flow and compare the outputs and steps, with no network and no side effects. Use it after changing a flow that has a recording, to see what else changed; `firstDifference` says where. With `record`, it stores a new recording beside the flow as <name>.test.json. With `update` and `yes`, it replaces the recording, so ask the user first. A flow that needs the network cannot be recorded here. To see the outputs themselves, use `run`.',
   },
   tools_list: {
     title: 'List flows usable as tools',

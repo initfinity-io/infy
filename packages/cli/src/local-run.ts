@@ -6,7 +6,7 @@ import type { Plan, RunResult } from '@initfinity/runtime';
 import type { CommandContext } from './define.js';
 import { type LocalGrants, localHostOptions } from './local-host.js';
 import { withModules } from './modules-v1.js';
-import { withGrantHint } from './permission-hint.js';
+import { withDeclareHint, withGrantHint } from './permission-hint.js';
 
 export interface LocalFlow {
   /** Free it with `dispose` when no run needs it. */
@@ -47,5 +47,5 @@ export function runError(
   const failed = r.events.find((e) => e.type === 'NodeFailed' && e.activation.startsWith(`${node}@`)) as
     | { error?: { data?: { grant?: unknown } } }
     | undefined;
-  return { code, slug, message: withGrantHint(message, failed?.error?.data?.grant), node };
+  return { code, slug, message: withGrantHint(withDeclareHint(message, node), failed?.error?.data?.grant), node };
 }

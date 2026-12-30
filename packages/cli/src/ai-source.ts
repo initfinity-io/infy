@@ -5,7 +5,8 @@ import { apiRequest, type Credential, resolveApiUrl, resolveCredential } from '.
 import type { CommandContext } from './define.js';
 import { CliError } from './errors.js';
 import { commandProvider } from './llm-command.js';
-import { accountProvider, type HostPkg, hostOf, isLoopback, llmFromEnv, type Provider } from './local-host.js';
+import { hostOf } from './host-needs.js';
+import { accountProvider, type HostPkg, isLoopback, llmFromEnv, type Provider } from './local-host.js';
 import { msg } from './run-messages.js';
 
 type Env = CommandContext['env'];

@@ -104,6 +104,12 @@ export const DIAGNOSTIC_DOCS: Record<string, DiagnosticDoc> = {
     why: 'Strings run to the closing quote and may span lines.',
     fix: 'Add the closing quote.',
   },
+  'host-not-declared': {
+    summary: 'A node calls a host the flow does not declare',
+    why: 'A node reaches only the hosts it lists, so everyone can see where a flow connects before running it. Without the line the run is refused.',
+    fix: 'Add the host to the node, then run with `--allow-net <host>`. A wildcard such as `*.example.com` covers subdomains.',
+    example: 'get(std.http) url="https://api.example.com/v1" $needs=`{"net":["api.example.com"]}`',
+  },
   'invalid-flow': {
     summary: 'A JSON flow file has the wrong shape',
     why: 'A flow is an object with `nodes` and `edges` arrays.',

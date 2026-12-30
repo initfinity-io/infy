@@ -9,12 +9,13 @@ import { CliError } from '../errors.js';
 import { FDL_SYNTAX } from '../fdl-guide.js';
 import { createMcpHandler, MCP_PROFILES, type McpProfile } from '../mcp.js';
 import { clientRootPaths } from '../mcp-roots.js';
+import { grantFlags } from '../tool-flags.js';
 
 export default defineCommand({
   path: ['mcp'],
   summary: 'Run an MCP server over stdio',
   description:
-    'Exposes the offline commands as MCP tools, the node catalog and FDL syntax as resources, and two prompts (author-flow, fix-diagnostics). The default tool profile is read-only; --tools authoring adds the commands that edit flow files (convert, fix, format, new) and --tools all adds the rest except self-update. Cloud tools are opt-in and use your saved sign-in or INITFINITY_TOKEN: --tools cloud-read (list, pull, diff, versions, runs, published, orgs, whoami, usage), cloud-write (push, restore, link) cloud-run (enable, disable, run) and cloud-publish (publish, unpublish; public pages, so kept apart); combine profiles with commas, for example --tools read,cloud-read. A cloud tool is offered only when the token has the scope it needs, enable, disable, restore, publish and unpublish (and a push to a live flow) require confirm: true, and files are limited to the working directory plus any --root. Add it to your agent with: claude mcp add initfinity -- initfinity mcp (or `initfinity mcp --tools authoring` to let it edit flow files)',
+    'Exposes the offline commands as MCP tools, the node catalog and FDL syntax as resources, and two prompts (author-flow, fix-diagnostics). The default tool profile is read-only; --tools authoring adds the commands that edit flow files (convert, format, new), --tools local also adds run and test so the agent can try what it wrote, and --tools all adds the rest except self-update. Cloud tools are opt-in and use your saved sign-in or INITFINITY_TOKEN: --tools cloud-read (list, pull, diff, versions, runs, published, orgs, whoami, usage), cloud-write (push, restore, link) cloud-run (enable, disable, run) and cloud-publish (publish, unpublish; public pages, so kept apart); combine profiles with commas, for example --tools read,cloud-read. A cloud tool is offered only when the token has the scope it needs, enable, disable, restore, publish and unpublish (and a push to a live flow) require confirm: true, and files are limited to the working directory plus any --root. A flow the agent runs may reach only what you allow here with --allow-net, --allow-fs, --allow-mcp, or --allow-llm; the agent cannot change that, and each run stops after 50 seconds. Add it to your agent with: claude mcp add initfinity -- initfinity mcp (or `initfinity mcp --tools local` to let it write and run flows)',
   keywords: ['model', 'context', 'protocol', 'assistant', 'tools', 'server', 'ai'],
   examples: [],
   input: z.object({
@@ -29,6 +30,7 @@ export default defineCommand({
       description:
         'Also allow the folders the editor says are open (MCP roots). Off by default: a client is not the user, and a wrong root exposes files such as ~/.ssh. The file system root and the home directory are never accepted.',
     }),
+    ...grantFlags,
   }),
   output: z.object({ messages: z.number() }),
   errors: ['INTERNAL'],
@@ -49,6 +51,12 @@ export default defineCommand({
         hint: `Use ${MCP_PROFILES.join(', ')}, separated by commas.`,
         pointer: '--tools',
       });
+    const { allowNet, allowFs, allowMcp, allowLlm } = input;
+    if (
+      (allowNet.length || allowFs.length || allowMcp.length || allowLlm) &&
+      !profiles.some((p) => p === 'local' || p === 'all')
+    )
+      ctx.log('warning: the --allow flags do nothing here, because these tools do not run flows; add --tools local');
     const wantsCloud = profiles.some((p) => p.startsWith('cloud-'));
     // The scopes come from the token itself, so the tools offered are exactly what it is allowed to do.
     let scopes: string[] | undefined;
@@ -77,7 +85,12 @@ export default defineCommand({
           read: async () => FDL_SYNTAX,
         },
       },
-      { tools: profiles as McpProfile[], scopes, roots: [ctx.cwd, ...input.root.map((r) => path.resolve(ctx.cwd, r))] },
+      {
+        tools: profiles as McpProfile[],
+        scopes,
+        grants: { allowNet, allowFs, allowMcp, allowLlm },
+        roots: [ctx.cwd, ...input.root.map((r) => path.resolve(ctx.cwd, r))],
+      },
     );
     let n = 0;
     let clientHasRoots = false;

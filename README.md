@@ -8,30 +8,51 @@ Initfinity is a local-first workspace for building, running, and shipping automa
 [![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20FSL--1.1--ALv2-blue)](#licenses)
 [![M8ven Verified](https://m8ven.ai/badge/mcp/initfinity-io/infy?variant=verified)](https://m8ven.ai/mcp/initfinity-io/infy?s=readme)
 
-Write, check, run, and ship flows from your terminal. No account, no telemetry.
+A flow is a small text file. You or your coding agent can write one, check it, run it, and read back what each step did. No account, no telemetry.
+
+Save this as `total.fdl`:
+
+```fdl
+#fdl 1
+flow "Order total"
+input prices=`{"type":"array","default":[12.5,30,7.25]}`
+output message=`{"type":"string"}`
+sum(std.code) inputs=`["prices:any"]` outputs=`["order:any"]` source=`return { order: { total: inputs.prices.reduce((a, b) => a + b, 0) } };`
+say(std.text.template) template="The order comes to {{total}} dollars."
+
+$input.prices -> sum.prices
+sum.order -> say.values
+say.out -> $output.message
+```
+
+Then run it, with Node.js 22.13 or later:
+
+```console
+$ npx -y initfinity run total.fdl --input '{"prices":[4,5]}'
+succeeded: r-my9ej3oo
+__input.prices = [4,5]
+sum.order = {"total":9}
+say.out = "The order comes to 9 dollars."
+result.message = "The order comes to 9 dollars."
+```
+
+A flow starts with no access to the network or your files. If it needs a host, it has to say so, and you have to allow it with `--allow-net`.
+
+## Install
 
 ```sh
-npx initfinity --help
 npm install -g initfinity      # installs `initfinity` and the short alias `infy`
 ```
 
-This repository holds the command line for [Initfinity](https://initfinity.io), the flow runtime, and the libraries. It runs, tests, checks, formats, diffs, and plans FDL flow files, and searches the node catalog.
+Or download a binary, which needs no Node.js, from the [releases page](https://github.com/initfinity-io/infy/releases). The [command-line guide](docs/command-line.md) continues from here with commands, tests, and permissions.
 
-Start with the [command-line guide](docs/command-line.md): install, first flow, commands and permissions. The [API reference](https://docs.initfinity.io) covers the TypeScript libraries. The [Initfinity docs](https://initfinity.io/docs) cover the app and the hosted service.
+## Use it with a coding agent
 
-On npm, `initfinity` is the command and the `@initfinity/*` packages are libraries for people who build on the flow format or write node packs. You do not need the libraries to use the command.
+### As an MCP server
 
-The command sends no telemetry. It makes a network request only when you ask for one: signing in, a hosted command, a node reaching an address you allowed, `infy doctor` checking for a newer version (skip with `--offline`), or a project that sets `"catalog": "latest"`.
+[<img src="https://cursor.com/deeplink/mcp-install-dark.svg" alt="Add to Cursor" height="32">](https://cursor.com/en/install-mcp?name=initfinity&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImluaXRmaW5pdHkiLCJtY3AiXX0%3D) [<img src="https://img.shields.io/badge/VS_Code-Install_Server-0098FF" alt="Install in VS Code" height="28">](https://insiders.vscode.dev/redirect/mcp/install?name=initfinity&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22initfinity%22%2C%22mcp%22%5D%7D)
 
-## For agents
-
-A flow format agents can write, run, read back, and repair. The command line gives coding agents the same tools over MCP.
-
-Report problems and ideas in an issue, or send a pull request: pull requests are open. See [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), the [roadmap](ROADMAP.md), [CLA.md](CLA.md), [SECURITY.md](SECURITY.md), and the [Code of Conduct](CODE_OF_CONDUCT.md).
-
-### Use it as an MCP server
-
-`initfinity mcp` runs an MCP server over stdio. Add it to your agent's MCP settings:
+For any other client, add this to its MCP settings:
 
 ```json
 {
@@ -44,7 +65,7 @@ Report problems and ideas in an issue, or send a pull request: pull requests are
 }
 ```
 
-By default, the tools cannot change your flow files, and most work without an account:
+By default the tools only read. To let the agent write flows and run them, add `"--tools", "local"` to `args`. A flow it runs starts with no access to the network or files. Only you can change that, for example by also adding `"--allow-net", "api.example.com"`; the agent cannot.
 
 | Task | Tools |
 | --- | --- |
@@ -54,8 +75,34 @@ By default, the tools cannot change your flow files, and most work without an ac
 | Use flows as tools | `tools_list`, `tools_schema` |
 | Check custom node code | `pack_lint` |
 | Look up commands and check the setup | `cli_search`, `schema`, `doctor`, `version` |
+| Write flows (`--tools authoring` or `local`) | `new`, `format`, `convert` |
+| Run and test flows (`--tools local`) | `run`, `test` |
 
-To let the agent edit flow files too, add `"--tools", "authoring"` to `args`. `initfinity mcp --help` lists the other tool sets, including the ones that use your Initfinity account. To offer your own flows as tools, see [Flows as tools](docs/command-line.md#flows-as-tools).
+`initfinity mcp --help` lists the other tool sets, including the ones that use your Initfinity account. To offer your own flows as tools, see [Flows as tools](docs/command-line.md#flows-as-tools).
+
+### As a skill
+
+```sh
+npx skills add initfinity-io/infy
+```
+
+This installs [`skills/initfinity`](skills/initfinity/SKILL.md), which teaches an agent the flow format and the steps: write, check, run, and repair. With the command installed, `initfinity agent install` writes the same skill into a project, plus `AGENTS.md`.
+
+### On Glama
+
+[![Initfinity on Glama](https://glama.ai/mcp/servers/initfinity-io/infy/badges/score.svg)](https://glama.ai/mcp/servers/initfinity-io/infy)
+
+The [Glama listing](https://glama.ai/mcp/servers/initfinity-io/infy) shows each tool with its quality score, and lets you try the server online before you install it.
+
+## About this repository
+
+This repository holds the command line for [Initfinity](https://initfinity.io), the flow runtime, and the libraries. The [API reference](https://docs.initfinity.io) covers the TypeScript libraries. The [Initfinity docs](https://initfinity.io/docs) cover the app and the hosted service.
+
+On npm, `initfinity` is the command and the `@initfinity/*` packages are libraries for people who build on the flow format or write node packs. You do not need the libraries to use the command.
+
+The command makes a network request only when you ask for one: signing in, a hosted command, a node reaching an address you allowed, `infy doctor` checking for a newer version (skip with `--offline`), or a project that sets `"catalog": "latest"`.
+
+Report problems and ideas in an issue, or send a pull request: pull requests are open. See [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), the [roadmap](ROADMAP.md), [CLA.md](CLA.md), [SECURITY.md](SECURITY.md), and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## How the packages fit
 

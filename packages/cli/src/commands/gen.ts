@@ -14,6 +14,7 @@ import { editRequest, flowForModel, keepIdentity, likelySecrets, lostComments, n
 import { declareHosts, generateFlow } from '../gen-flow.js';
 import { genSystemPrompt } from '../gen-prompt.js';
 import { describeVerification, type Example, isValues, verifyFlow, verifyRequest } from '../gen-verify.js';
+import { HOST_NOT_DECLARED } from '../host-needs.js';
 import { planFlowV1 } from '../plan-v1.js';
 import { msg } from '../run-messages.js';
 import { jsonArg } from '../v1-flow.js';
@@ -312,7 +313,7 @@ export default defineCommand({
     for (const n of unknown)
       report.diagnostics.push({
         severity: 'warning',
-        code: 'host-not-declared',
+        code: HOST_NOT_DECLARED,
         message: msg('gen.noHost', { node: n }),
         line: 1,
         column: 1,

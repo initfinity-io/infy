@@ -4,6 +4,7 @@ import path from 'node:path';
 import { z } from 'zod/v4';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
+import { HOST_NOT_DECLARED, undeclaredHosts } from '../host-needs.js';
 import { runInputs } from '../input-check.js';
 import { compileLocal, errorText, runError } from '../local-run.js';
 import { msg } from '../run-messages.js';
@@ -122,11 +123,22 @@ export default defineCommand({
       nh.dispose();
       const denied = errors.some((d) => d.code === 'IF1201');
       const codes = [...new Set(errors.map((d) => d.code))].join(', ');
+      // Granting the host is only half of it when the flow does not declare it, so say both at once.
+      const std = await import('@initfinity/nodes-std');
+      const undeclared = denied ? undeclaredHosts(flow, std.stdRegistry(), std.FIXED_HOSTS) : [];
       return {
         ...base,
         status: denied ? 'permission-needed' : 'invalid',
-        diagnostics: shown(errors),
-        next: msg(denied ? 'run.permission' : 'run.invalid', { codes }),
+        diagnostics: [
+          ...shown(errors),
+          ...undeclared.map((d) => ({
+            code: HOST_NOT_DECLARED,
+            severity: 'warning',
+            message: d.message,
+            node: d.node,
+          })),
+        ],
+        next: msg(!denied ? 'run.invalid' : ctx.fixedGrants ? 'run.permissionServer' : 'run.permission', { codes }),
       };
     }
 
@@ -144,7 +156,15 @@ export default defineCommand({
       ...(inputs ? { inputs } : {}),
       ...(answer ? { answer } : {}),
     });
-    const r = await handle.done;
+    let timedOut = false;
+    const limit = ctx.runLimitMs;
+    const timer = limit
+      ? setTimeout(() => {
+          timedOut = true;
+          handle.cancel();
+        }, limit)
+      : undefined;
+    const r = await handle.done.finally(() => clearTimeout(timer));
     nh.dispose();
     const status = r.status as Output['status'];
     const error = runError(r);
@@ -165,6 +185,7 @@ export default defineCommand({
         })),
       ],
       ...(error ? { error } : {}),
+      ...(timedOut && limit ? { next: msg('run.timeLimit', { seconds: limit / 1000 }) } : {}),
       ...(r.awaiting?.length
         ? {
             awaiting: r.awaiting,
@@ -186,7 +207,7 @@ export default defineCommand({
       ...(d.error ? [`error ${d.error.code}: ${d.error.message}`] : []),
       ...(d.status === 'permission-needed' || d.status === 'invalid'
         ? d.diagnostics
-            .filter((x) => x.severity === 'error')
+            .filter((x) => x.severity === 'error' || x.code === HOST_NOT_DECLARED)
             .map((x) => `${x.code}${x.node ? ` (${x.node})` : ''}: ${x.message}`)
         : []),
       ...(d.next ? [d.next] : []),

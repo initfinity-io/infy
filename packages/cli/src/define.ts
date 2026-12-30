@@ -59,6 +59,10 @@ export interface CommandContext {
   client?: 'mcp';
   /** Set only by the MCP server: called before a change to a live flow, and throws until the caller has confirmed. */
   guardLive?: (what: string) => void;
+  /** Set only by the MCP server: permissions were fixed when it started, so a refused run cannot be repeated with another flag. */
+  fixedGrants?: boolean;
+  /** Stops a run after this many milliseconds. Set only by the MCP server, where a flow that never ends would block every later call. */
+  runLimitMs?: number;
   /** Starts the user's browser on a URL. Absent in tests and MCP, where nothing may launch; resolves false when no browser could start. */
   openUrl?: (url: string) => Promise<boolean>;
   /** Reads a secret from piped stdin or a hidden terminal prompt. Set only by `main`; absent in tests and MCP, so a secret can never be asked for there. */

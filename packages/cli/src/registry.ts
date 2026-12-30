@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Magos Holdings, LLC
 import { z } from 'zod/v4';
 import { describeInput, kebab, parseArgv, suggest } from './argv.js';
+import { columns } from './columns.js';
 import { type AnyCommand, type CommandContext, untrustedPaths } from './define.js';
 import { CliError, ERROR_TABLE, type ErrorCode } from './errors.js';
 
@@ -101,7 +102,30 @@ export class Registry {
     if (best) return { command: best, rest: argv.slice(best.path.length) };
 
     const word = argv.find((t) => !t.startsWith('-')) ?? '';
-    const firstWords = [...new Set(this.summaries().flatMap((c) => c.path.slice(0, 1)))];
+    const all = this.summaries();
+    // `infy nodes` is not a typo: it is how several commands start, so say what may follow.
+    let known = 0;
+    while (known < argv.length && all.some((c) => startsWith(argv.slice(0, known + 1), c.path))) known++;
+    if (known > 0) {
+      const start = argv.slice(0, known).join(' ');
+      const inGroup = all.filter((c) => startsWith(argv.slice(0, known), c.path));
+      const next = argv[known]?.startsWith('-') ? undefined : argv[known];
+      const guess = next ? suggest(next, [...new Set(inGroup.map((c) => c.path[known] ?? ''))]) : undefined;
+      throw new CliError(
+        'USAGE_UNKNOWN_COMMAND',
+        next ? `Unknown command "${start} ${next}"` : `"${start}" is the start of a command, not a whole one`,
+        {
+          pointer: next ? `${start} ${next}` : start,
+          hint: guess
+            ? `Did you mean "${start} ${guess}"?`
+            : `The commands are: ${inGroup
+                .map((c) => c.path.join(' '))
+                .sort()
+                .join(', ')}.`,
+        },
+      );
+    }
+    const firstWords = [...new Set(all.flatMap((c) => c.path.slice(0, 1)))];
     const guess = word ? suggest(word, firstWords) : undefined;
     throw new CliError('USAGE_UNKNOWN_COMMAND', word ? `Unknown command "${word}"` : 'No command given', {
       pointer: word || undefined,
@@ -209,7 +233,7 @@ export class Registry {
           f.hasDefault && f.defaultValue !== undefined && f.defaultValue !== false
             ? ` (default: ${JSON.stringify(f.defaultValue)})`
             : '';
-        lines.push(`  ${name.padEnd(30)}${(f.description ?? '') + dflt}`.trimEnd());
+        lines.push(`  ${name.length < 29 ? name.padEnd(30) : `${name}  `}${(f.description ?? '') + dflt}`.trimEnd());
       }
     }
     if (command.examples.length) {
@@ -225,7 +249,7 @@ export class Registry {
 
   helpTop(bin = 'initfinity'): string {
     const lines = [`Usage: ${bin} <command> [options]`, '', 'Commands:'];
-    for (const c of this.summaries()) lines.push(`  ${c.path.join(' ').padEnd(22)}${c.summary}`);
+    lines.push(...columns(this.summaries()));
     lines.push('', `Run \`${bin} <command> --help\` for the options of a command.`);
     return lines.join('\n') + '\n';
   }

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { checkV1 } from '../check-v1.js';
 import { extractFdl } from '../gen-flow.js';
 import { GEN_EXAMPLES, genSystemPrompt, nodeList } from '../gen-prompt.js';
+import { HOST_NOT_DECLARED } from '../host-needs.js';
 import { mcpTools } from '../mcp.js';
 import { testContext } from '../testing.js';
 import { createRegistry } from './index.js';
@@ -231,7 +232,9 @@ describe('gen', () => {
 
 describe('gen prompt', () => {
   it.each(GEN_EXAMPLES.map((e) => [e.request, e.fdl]))('example "%s" passes a strict check', async (_, fdl) => {
-    expect((await checkV1(`${fdl}\n`, '.fdl', true)).diagnostics).toEqual([]);
+    // `gen` declares the host itself after the model answers, so its examples leave it out.
+    const { diagnostics } = await checkV1(`${fdl}\n`, '.fdl', true);
+    expect(diagnostics.filter((d) => d.code !== HOST_NOT_DECLARED)).toEqual([]);
   });
 
   it.each([

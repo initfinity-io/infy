@@ -4,12 +4,21 @@
 import { FLOW_FDL_PROMPT_SYNTAX, type FlowFdlExample } from '@initfinity/fdl';
 
 /**
+ * The shared text writes a backtick inside a code span as \` , which agents copied into files, where it is wrong. This
+ * shows the real characters, in a span with two backticks around it as Markdown expects.
+ */
+const plainBackticks = (markdown: string): string =>
+  markdown.replace(/`((?:[^`\\]|\\.)*)`/g, (span, code: string) =>
+    code.includes('\\`') ? `\`\` ${code.replaceAll('\\`', '`')} \`\`` : span,
+  );
+
+/**
  * The FDL syntax and examples this command teaches (the `fdl` documentation page, the agent skill, and the MCP syntax
  * resource). The shared set in `@initfinity/fdl` also serves the web app and uses `app.*` nodes, which do not exist
  * here, so an agent that copied one got IF1001. `fdl-guide.test.ts` runs every example.
  */
-export const FDL_SYNTAX = `${FLOW_FDL_PROMPT_SYNTAX.replace('`app.text`', '`std.http`')}
-- Permissions: a node that calls the network must declare its hosts, \`get(std.http) url="https://api.example.com/v1" $needs=\\\`{"net":["api.example.com"]}\\\`\`. The person running the flow must allow the same host with \`--allow-net api.example.com\`; without both, the run is refused`;
+export const FDL_SYNTAX = `${plainBackticks(FLOW_FDL_PROMPT_SYNTAX.replace('`app.text`', '`std.http`'))}
+- Permissions: a node that calls the network must declare its hosts: \`\` get(std.http) url="https://api.example.com/v1" $needs=\`{"net":["api.example.com"]}\` \`\`. The person running the flow must allow the same host with \`--allow-net api.example.com\`; without both, the run is refused`;
 
 /** Worked examples made only of standard nodes. The first one is also the example in the agent skill. */
 export const FDL_EXAMPLES: readonly FlowFdlExample[] = [

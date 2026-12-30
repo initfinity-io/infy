@@ -52,10 +52,7 @@ const pkg = {
   publishConfig: { access: 'public' },
 };
 writeFileSync(path.join(out, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
-writeFileSync(
-  path.join(out, 'README.md'),
-  `# initfinity\n\nCommand line for [Initfinity](https://initfinity.io) flows.\n\n\`\`\`sh\nnpx initfinity --help\nnpm install -g initfinity   # also installs the short alias: infy\n\`\`\`\n\nRun \`initfinity docs search "<question>"\` for the bundled documentation. Code: Apache-2.0, with the flow runtime components under FSL-1.1-ALv2 (see NOTICE, LICENSE and LICENSE-FSL). Catalog data: Initfinity Catalog Data License (see DATA-LICENSE).\n`,
-);
+cpSync(path.join(cli, 'README.md'), path.join(out, 'README.md'));
 // Nothing closed, internal or secret may be in what gets published (the same scan `pnpm guard:public` runs).
 const problems = scanDirectory(out, { label: 'staged' });
 if (problems.length) {

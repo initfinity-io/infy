@@ -40,11 +40,30 @@ class Suspend extends Error {
   }
 }
 
+/** Some services, such as the GitHub API, refuse a request that does not say what sent it. A flow can set its own. */
+const USER_AGENT = 'Initfinity (+https://initfinity.io)';
+
+/** The transport with a `user-agent` on every request that has none, also after a redirect to another host. */
+function named(t: HostCoreOptions['transport']): HostCoreOptions['transport'] {
+  return {
+    resolve: (host) => t.resolve(host),
+    connect: (url, address, headers, req) =>
+      t.connect(
+        url,
+        address,
+        Object.keys(headers ?? {}).some((k) => k.toLowerCase() === 'user-agent')
+          ? headers
+          : { ...headers, 'user-agent': USER_AGENT },
+        req,
+      ),
+  };
+}
+
 /** Builds the Host the driver runs against, and the HostInfo the compiler checks plans with. */
 export function createHost(o: HostCoreOptions): NodeHost {
   const hostFs = o.fs;
   const access = createAccess(o.permissions);
-  const transport = o.transport;
+  const transport = named(o.transport);
   const impls = o.nodes;
   const executors = [...new Set(Object.values(impls).map((i) => i.executor))];
 
