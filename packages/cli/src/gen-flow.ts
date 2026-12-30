@@ -8,7 +8,7 @@ import { checkV1, type V1Diagnostic } from './check-v1.js';
 import { CliError } from './errors.js';
 import { genRepairPrompt } from './gen-prompt.js';
 import { afterRepair, type Example, extractExample, type Verification, verifyRepairPrompt } from './gen-verify.js';
-import { hostOf } from './local-host.js';
+import { HOST_NOT_DECLARED, typedHost } from './host-needs.js';
 import { msg } from './run-messages.js';
 
 /** Repair rounds after the first reply. */
@@ -44,9 +44,6 @@ export function extractFdl(reply: string): string | undefined {
   const fdl = fenced ?? (tagged !== undefined || /^(?:#fdl\s|flow\s+")/.test(text) ? text : undefined);
   return fdl?.trim() ? `${fdl.trim()}\n` : undefined;
 }
-
-const typedHost = (n: Flow['nodes'][number]): string | undefined =>
-  typeof n.config?.url === 'string' ? hostOf(n.config.url) : undefined;
 
 /**
  * Writes the host of each node that uses the network into its `needs`, from the address typed into it. Such a node cannot run
@@ -163,7 +160,8 @@ export async function generateFlow(o: {
     if (!fdl) throw new CliError('AI_REPLY', msg('gen.noFlow'));
 
     const checked = await checkV1(fdl, '.fdl', true);
-    const diagnostics = [...checked.diagnostics];
+    // `declareHosts` writes the hosts in afterwards, so the model is not asked to.
+    const diagnostics = checked.diagnostics.filter((d) => d.code !== HOST_NOT_DECLARED);
     if (checked.flow && checked.flow.nodes.length === 0)
       diagnostics.push({ severity: 'error', code: 'empty-flow', message: msg('gen.empty'), line: 1, column: 1 });
     const errors = diagnostics.filter((d) => d.severity === 'error');

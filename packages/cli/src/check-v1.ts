@@ -3,6 +3,7 @@
 import { parseFlowFdl } from '@initfinity/fdl';
 import type { Flow } from '@initfinity/flow-schema';
 import { scan } from './fdl-scan.js';
+import { HOST_NOT_DECLARED, undeclaredHosts } from './host-needs.js';
 
 export interface V1Diagnostic {
   severity: 'error' | 'warning';
@@ -130,5 +131,16 @@ export async function checkV1(text: string, ext: string, strict: boolean): Promi
   );
   // What the host will allow is the host's business, so `check` leaves permission findings to `run`.
   diagnostics.push(...compiled.diagnostics.filter((d) => d.code !== 'IF1201').map((d) => toCli(d as never)));
+  // The flow's own declaration is not: without it the node is refused whatever the host allows.
+  diagnostics.push(
+    ...undeclaredHosts(validated.flow, base, std.FIXED_HOSTS).map((d) => ({
+      severity: 'warning' as const,
+      code: HOST_NOT_DECLARED,
+      message: d.message,
+      ...where(d),
+      nodeId: d.node,
+      path: d.path,
+    })),
+  );
   return { flow: validated.flow, diagnostics, text };
 }

@@ -8,6 +8,10 @@ const EN = {
   'run.badJson': 'The file is not valid JSON.',
   'run.permission':
     'This flow needs permissions that were not granted: {codes}. Re-run with the matching --allow flag, or review the declaration first.',
+  'run.permissionServer':
+    'This flow needs permissions this server was not started with: {codes}. Tell the user which host or path the flow needs and why; they can restart the server with the matching --allow flag.',
+  'run.timeLimit':
+    'The run was stopped after {seconds} seconds, the limit for one tool call. Give the flow less to do, or run it in a terminal.',
   'run.invalid': 'The flow did not compile: {codes}.',
   'run.noRunToResume': 'No stored run named {id} in {dir}.',
   'run.resumeNeedsId': '--resume needs --run-id.',
@@ -61,6 +65,8 @@ const EN = {
   'gen.empty': 'The flow has no nodes.',
   'gen.noHost':
     'Node "{node}" reaches the network at an address that is not fixed in the flow. Add $needs=`{"net":["<host>"]}` to it before you run the flow.',
+  'host.notDeclared':
+    'Node "{node}" calls {hosts}, but the flow does not declare that host, so the run would be refused. Set {needs} on the node.',
   'gen.canceled': 'Canceled while waiting for the model.',
   'gen.timeout': 'The model did not answer within {minutes} minutes.',
   'gen.timeoutHint': 'Try again, or choose a faster model with --model.',

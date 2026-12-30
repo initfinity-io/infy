@@ -4,6 +4,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { parseFlowFdl } from '@initfinity/fdl';
 import { afterAll, describe, expect, it } from 'vitest';
 import { FDL_EXAMPLES, FDL_SYNTAX } from './fdl-guide.js';
 import { main } from './main.js';
@@ -34,6 +35,19 @@ const EXPECTED: Record<string, { exit: number; text: string }> = {
 describe('the FDL this command teaches', () => {
   it('names no node that exists only in the web app', () => {
     for (const text of [FDL_SYNTAX, ...FDL_EXAMPLES.map((e) => e.fdl)]) expect(text).not.toMatch(/\bapp\.[a-z]/);
+  });
+
+  it('shows only syntax that can be copied as it is', () => {
+    const spans = [...FDL_SYNTAX.matchAll(/`` (.+?) ``|`([^`]+)`/g)].map((m) => m[1] ?? m[2] ?? '');
+    for (const s of spans) expect(s).not.toContain('\\`');
+    const lines = spans.filter(
+      (s) => /^(?:[\w-]+\([\w.]+\) \w+=[^ ]|(?:input|output) \w+=)/.test(s) && !s.includes('...'),
+    );
+    expect(lines.length).toBeGreaterThanOrEqual(4);
+    for (const line of lines) {
+      const parsed = parseFlowFdl(`#fdl 1\nflow "T"\n${line}\n`, { strict: true });
+      expect(parsed.diagnostics, line).toEqual([]);
+    }
   });
 
   it.each(FDL_EXAMPLES.map((e) => [e.id, e.fdl] as const))(

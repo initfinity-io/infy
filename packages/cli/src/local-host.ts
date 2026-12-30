@@ -4,6 +4,7 @@
 import { resolveApiUrl, resolveCredential } from './api.js';
 import type { CommandContext } from './define.js';
 import { CliError } from './errors.js';
+import { hostOf } from './host-needs.js';
 import { defined } from './invariant.js';
 import { msg } from './run-messages.js';
 
@@ -15,13 +16,6 @@ type Env = Readonly<Record<string, string | undefined>>;
 export const isLoopback = (host: string): boolean => {
   const h = host.toLowerCase().replace(/^\[|\]$/g, '');
   return h === 'localhost' || h.endsWith('.localhost') || h === '::1' || /^127\.\d+\.\d+\.\d+$/.test(h);
-};
-export const hostOf = (url: string): string | undefined => {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return undefined;
-  }
 };
 
 /**

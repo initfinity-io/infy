@@ -6,6 +6,7 @@ import { suggest } from '../argv.js';
 import { isExtraNode } from '../catalog.js';
 import { defineCommand } from '../define.js';
 import { CliError } from '../errors.js';
+import { hostOf } from '../host-needs.js';
 
 const summary = z.object({
   typeKey: z.string(),
@@ -132,10 +133,21 @@ export const nodesSearch = defineCommand({
 });
 
 /** Builds a copy-pasteable FDL line for a node from its curated example or field defaults. */
-export function exampleLine(n: CatalogNode, id = n.typeKey.replace(/[^A-Za-z0-9_-]/g, '-')): string {
+export function exampleLine(
+  n: CatalogNode,
+  /** For a node that calls the network: the hosts it always calls, or none when its `url` field decides. */
+  net?: { hosts?: readonly string[] },
+  id = n.typeKey.replace(/[^A-Za-z0-9_-]/g, '-'),
+): string {
   const values: Record<string, unknown> = {};
   for (const f of n.fields) if (f.defaultValue !== undefined && f.type !== 'credential') values[f.key] = f.defaultValue;
   Object.assign(values, n.example ?? EXAMPLES[n.typeKey] ?? {});
+  // Without a declared host the line would be refused when it runs, so the example shows both together.
+  if (net) {
+    if (!net.hosts && !values.url) values.url = 'https://api.example.com/v1';
+    const host = net.hosts ? undefined : hostOf(String(values.url));
+    values.$needs = { net: net.hosts ?? (host ? [host] : []) };
+  }
   const parts = Object.entries(values).map(
     ([k, v]) =>
       `${k}=${typeof v === 'string' ? JSON.stringify(v) : typeof v === 'object' ? `\`${JSON.stringify(v)}\`` : String(v)}`,
@@ -147,11 +159,16 @@ export function exampleLine(n: CatalogNode, id = n.typeKey.replace(/[^A-Za-z0-9_
 const detailsOutput = z.object({
   optional: z.array(z.string()),
   needs: z.array(z.string()),
+  /** Set for a node that always calls the same hosts. */
+  hosts: z.array(z.string()).optional(),
   notes: z.array(z.string()),
 });
 
 /** One-line guidance for node types whose setup is not obvious from the field list. */
 const NOTES: Record<string, string[]> = {
+  'std.http': [
+    'List the host of `url` in $needs, as the example does, and run with --allow-net <host>. Without either, the run is refused.',
+  ],
   'std.llm': [
     'With no apiKey it uses the platform model: run with --allow-llm (model may be left empty when you run against your own server or account).',
     'With apiKey (a credential name) it calls an OpenAI-compatible endpoint itself: set INFY_CRED_<NAME> and run with --allow-net <host>; model is then required.',
@@ -170,6 +187,7 @@ async function v1Details(typeKey: string): Promise<z.infer<typeof detailsOutput>
     optional: Object.entries(config)
       .filter(([, f]) => f.optional === true || f.default !== undefined)
       .map(([k]) => k),
+    ...(std.FIXED_HOSTS[typeKey] ? { hosts: [...std.FIXED_HOSTS[typeKey]] } : {}),
     needs: [...((t.manifest as { needs?: string[] }).needs ?? [])],
     notes: NOTES[typeKey] ?? [],
   };
@@ -224,7 +242,11 @@ export const nodesDescribe = defineCommand({
     const details = isExtraNode(c, node.typeKey) ? undefined : await v1Details(node.typeKey);
     return {
       node,
-      fdl: exampleLine(node),
+      // A model node uses the platform model unless it is given its own key, so its example needs no host.
+      fdl: exampleLine(
+        node,
+        details?.needs.includes('net') && node.typeKey !== 'std.llm' ? { hosts: details.hosts } : undefined,
+      ),
       ...(details ? { details } : {}),
       ...(isExtraNode(c, node.typeKey) ? { source: 'plugin' as const } : {}),
     };

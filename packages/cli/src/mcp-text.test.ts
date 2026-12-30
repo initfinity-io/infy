@@ -31,24 +31,24 @@ const list = async (tools: McpProfile | readonly McpProfile[]) =>
   ((await handler(tools)({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))?.result as { tools: Tool[] }).tools;
 
 describe('mcp tool text', () => {
-  it('covers every tool in the read and authoring profiles, and nothing that is not offered', async () => {
-    const names = (await list('authoring')).map((t) => t.name);
+  it('covers every tool in the read, authoring, and local profiles, and nothing that is not offered', async () => {
+    const names = (await list('local')).map((t) => t.name);
     expect(Object.keys(TOOL_TEXT).sort()).toEqual([...names].sort());
   });
 
   it('gives each of those tools a title and says when to use it, in a readable length', async () => {
-    for (const t of await list('authoring')) {
+    for (const t of await list('local')) {
       expect(t.title, t.name).toBeTruthy();
       expect(t.title?.toLowerCase(), t.name).not.toBe(t.name);
       expect(t.description, t.name).toMatch(
         /\bUse it\b|\bRead `fdl` before\b|\bLeave out\b|\bname the files you mean\b/,
       );
-      expect(t.description.length, t.name).toBeLessThan(700);
+      expect(t.description.length, t.name).toBeLessThan(800);
     }
   });
 
   it('names only tools, options, and fields that exist', async () => {
-    const tools = await list('authoring');
+    const tools = await list('local');
     const names = new Set(tools.map((t) => t.name));
     for (const t of tools) {
       const known = new Set([...names, ...Object.keys(t.inputSchema.properties ?? {})]);

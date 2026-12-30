@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Magos Holdings, LLC
+import { columns } from '../columns.js';
+
 /** Command names and summaries without importing any command, so `--help` stays cheap. `lazy.test.ts` keeps it in step with the definitions. */
 export interface ManifestEntry {
   path: readonly string[];
@@ -116,10 +118,11 @@ export const COMMAND_MANIFEST: readonly ManifestEntry[] = [
 
 export function topHelp(bin = 'initfinity'): string {
   const lines = [`Usage: ${bin} <command> [options]`, '', 'Commands:'];
-  for (const c of COMMAND_MANIFEST.filter((m) => !m.hidden).sort((a, b) =>
-    a.path.join(' ').localeCompare(b.path.join(' ')),
-  ))
-    lines.push(`  ${c.path.join(' ').padEnd(22)}${c.summary}`);
+  lines.push(
+    ...columns(
+      COMMAND_MANIFEST.filter((m) => !m.hidden).sort((a, b) => a.path.join(' ').localeCompare(b.path.join(' '))),
+    ),
+  );
   lines.push(
     '',
     `Run \`${bin} <command> --help\` for the options of a command.`,

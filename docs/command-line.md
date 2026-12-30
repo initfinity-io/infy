@@ -98,6 +98,35 @@ Only `gen` uses this setting. `infy run` ignores it.
 
 A flow runs with nothing granted. If a node needs the network or files, the run stops with exit code 13 and says what is missing. Grant it on purpose with options such as `--allow-net api.example.com` or `--allow-fs ./data`.
 
+A node that calls the network must also name the host in the flow, so a reader can see where the flow connects:
+
+```fdl
+#fdl 1
+flow "Fetch"
+get(std.http) url="https://api.example.com/v1" $needs=`{"net":["api.example.com"]}`
+```
+
+`infy check` warns with `host-not-declared` when that line is missing. Such a run is refused even with `--allow-net`.
+
+## Working with a coding agent
+
+`infy mcp` runs an MCP server over stdio with tools to search nodes, read the docs, and check and plan flows. `--tools` chooses what it offers:
+
+- `read` (the default) changes nothing.
+- `authoring` adds `new`, `format`, and `convert`.
+- `local` also adds `run` and `test`, so the agent can try what it wrote.
+- `all` adds the other local commands. The `cloud-*` sets use your account; `infy mcp --help` describes them.
+
+A flow that the agent runs may reach only what you allowed when you started the server, with the same options as `infy run`:
+
+```text
+infy mcp --tools local --allow-net api.example.com
+```
+
+The agent cannot widen this: the tools have no option for it, and refuse one. Each run stops after 50 seconds. A flow that waits for a person returns `suspended`, and the agent can pass on an answer; the server cannot tell who wrote it, so set your agent to ask you before it uses `run` if an approval must come from you.
+
+`infy agent install` writes instructions for agents into a project: a section in `AGENTS.md`, and a skill. `npx skills add initfinity-io/infy` installs the same skill without the command.
+
 ## Flows as tools
 
 An AI agent can call a flow as a tool. Mark the flow with `tool=true`, describe it, declare what it takes and returns, and wire those to `$input` and `$output`:
