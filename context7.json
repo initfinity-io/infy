@@ -1,0 +1,23 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Initfinity CLI",
+  "description": "Command line (`initfinity`, alias `infy`), MCP server, and TypeScript libraries to write, check, run, and test automation flows. A flow is a small text file in FDL, and runs on your own machine.",
+  "folders": ["docs", "examples", "packages", "skills"],
+  "excludeFolders": [
+    "docs/maintainers",
+    "examples/invalid",
+    "packages/catalog/data",
+    "packages/runtime/corpus",
+    "packages/vscode/test"
+  ],
+  "excludeFiles": ["CHANGELOG.md", "DEVELOPMENT.md", "STYLE.md", "api-reference.md", "repo-settings.md"],
+  "includeExtensions": [".fdl"],
+  "rules": [
+    "Start every FDL file with the line `#fdl 1`.",
+    "Look up a node's fields and ports with `infy nodes describe <type>` before you use it. Do not guess them.",
+    "Run `infy check <file>` after every edit, and fix the errors before you run the flow.",
+    "A node that calls a host must declare it, as in $needs=`{\"net\":[\"api.example.com\"]}`. The run also needs `--allow-net api.example.com`.",
+    "Ask the user before you give a flow access to the network, files, MCP servers, or a model.",
+    "Use `std.*` nodes in flows for the command line. `app.*` nodes run only in the Initfinity web app."
+  ]
+}
