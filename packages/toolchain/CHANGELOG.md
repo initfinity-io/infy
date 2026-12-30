@@ -1,5 +1,11 @@
 # @initfinity/toolchain
 
+## 0.9.0
+
+### Patch Changes
+
+- @initfinity/runtime@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes
