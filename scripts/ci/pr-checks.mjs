@@ -75,7 +75,7 @@ export function hasVersionBump(entries) {
       .filter((line) => line.startsWith('+'))
       .map((line) => line.slice(1));
     const start = added.indexOf(`## ${version}`);
-    return start !== -1 && added.slice(start).some((line) => /^- (?!Updated dependencies)\S/.test(line));
+    return start !== -1 && added.slice(start).some((line) => /^- (?!Updated dependencies|@initfinity\/)\S/.test(line));
   });
 }
 

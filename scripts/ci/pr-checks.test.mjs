@@ -74,6 +74,8 @@ test('a version bump without a described change does not', () => {
   assert.strictEqual(hasVersionBump(bump('0.10.0', '+## 0.10.0\n+\n+No changes in this release.')), false);
   const dependencies = '+## 0.10.0\n+\n+- Updated dependencies\n+  - @initfinity/runtime@0.10.0';
   assert.strictEqual(hasVersionBump(bump('0.10.0', dependencies)), false);
+  const siblings = '+## 0.10.0\n+\n+### Patch Changes\n+\n+- @initfinity/runtime@0.10.0';
+  assert.strictEqual(hasVersionBump(bump('0.10.0', siblings, 'toolchain')), false);
   assert.strictEqual(hasVersionBump(bump('0.10.0', '+## 0.9.9\n+\n+- Fewer tools.')), false);
   assert.strictEqual(hasVersionBump([bump('0.10.0', '')[0]]), false);
   assert.strictEqual(hasVersionBump([bump('0.10.0', '+## 0.10.0\n+\n+- Fewer tools.')[1]]), false);
