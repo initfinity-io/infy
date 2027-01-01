@@ -54,7 +54,7 @@ describe('credential store', () => {
     };
     return { run, calls };
   }
-  const cred = { token: FAKE_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['flows:read'] };
+  const cred = { token: FAKE_TOKEN, expiresAt: '2099-01-01T00:00:00.000Z', scopes: ['flows:read'] };
 
   it('keeps the secret off the macOS command line and reads it back', async () => {
     let stored = '';
@@ -187,7 +187,7 @@ describe('org use', () => {
     const c = cloud();
     c.credentials.saved.set(API, {
       token: OLD_TOKEN,
-      expiresAt: '2027-01-01T00:00:00.000Z',
+      expiresAt: '2099-01-01T00:00:00.000Z',
       scopes: ['account:read', 'flows:read'],
     });
     const r = await run(c, ['org', 'use', 'acme', '--no-browser']);
@@ -203,7 +203,7 @@ describe('org use', () => {
     const c = cloud();
     c.credentials.saved.set(API, {
       token: OLD_TOKEN,
-      expiresAt: '2027-01-01T00:00:00.000Z',
+      expiresAt: '2099-01-01T00:00:00.000Z',
       scopes: ['account:read', 'flows:read'],
     });
     const r = await run(c, ['org', 'use', 'acme', '--no-browser']);
@@ -227,7 +227,7 @@ describe('org use', () => {
             })
           : undefined,
     });
-    c.credentials.saved.set(API, { token: OLD_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['account:read'] });
+    c.credentials.saved.set(API, { token: OLD_TOKEN, expiresAt: '2099-01-01T00:00:00.000Z', scopes: ['account:read'] });
     const r = await run(c, ['org', 'use', 'acme', '--no-browser']);
     expect(r.exit).toBe(0);
     expect(r.envelope).toMatchObject({ data: { oldTokenRevoked: false } });
@@ -456,7 +456,7 @@ describe('credentials in use', () => {
 
   it('logout --revoke ends the token on the server, then removes it; plain logout does not call the server', async () => {
     const c = cloud();
-    c.credentials.saved.set(API, { token: OLD_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['account:read'] });
+    c.credentials.saved.set(API, { token: OLD_TOKEN, expiresAt: '2099-01-01T00:00:00.000Z', scopes: ['account:read'] });
     const r = await run(c, ['logout', '--revoke']);
     expect(r.envelope).toMatchObject({ data: { removed: true, revoked: true } });
     expect(c.api.requests.find((q) => q.path.endsWith('/token/revoke'))!.headers.get('authorization')).toBe(
@@ -466,7 +466,7 @@ describe('credentials in use', () => {
     const plain = cloud();
     plain.credentials.saved.set(API, {
       token: OLD_TOKEN,
-      expiresAt: '2027-01-01T00:00:00.000Z',
+      expiresAt: '2099-01-01T00:00:00.000Z',
       scopes: ['account:read'],
     });
     expect((await run(plain, ['logout'])).envelope).toMatchObject({ data: { removed: true, revoked: false } });
@@ -1354,7 +1354,7 @@ describe('open, handing a large flow to the editor', () => {
     '/work/big.flow': JSON.stringify({ format: 'initfinity.flow/1', id: 'b', name: 'big', nodes, edges: [] }),
   };
   const signedIn = async (c: ReturnType<typeof cloud>) =>
-    c.credentials.save(API, { token: FAKE_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z', scopes: ['flows:write'] });
+    c.credentials.save(API, { token: FAKE_TOKEN, expiresAt: '2099-01-01T00:00:00.000Z', scopes: ['flows:write'] });
 
   it('stores the flow with the API and returns a link that carries only the handoff id', async () => {
     const c = cloud({ scopes: WRITE }, {}, BIG);

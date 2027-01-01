@@ -88,9 +88,10 @@ npx skills add initfinity-io/infy
 
 This installs [`skills/initfinity`](skills/initfinity/SKILL.md), which teaches an agent the flow format and the steps: write, check, run, and repair. With the command installed, `initfinity agent install` writes the same skill into a project, plus `AGENTS.md`.
 
-### On Glama
+### MCP directories
 
 [![Initfinity on Glama](https://glama.ai/mcp/servers/initfinity-io/infy/badges/score.svg)](https://glama.ai/mcp/servers/initfinity-io/infy)
+[![Initfinity MCP on mcprush](https://mcprush.com/badge/initfinity-mcp/score.svg)](https://mcprush.com/to/initfinity-mcp?ref=badge)
 
 The [Glama listing](https://glama.ai/mcp/servers/initfinity-io/infy) shows each tool with its quality score, and lets you try the server online before you install it.
 
