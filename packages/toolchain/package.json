@@ -58,7 +58,7 @@
     "@initfinity/flow-schema": "workspace:*",
     "@initfinity/runtime": "workspace:*",
     "acorn": "^8.19.2",
-    "cbor-x": "^1.6.9"
+    "cbor-x": "^1.6.12"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
