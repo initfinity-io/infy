@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+Still a pre-release.
+
+- Updates the glob matcher inside the language client to a release that fixes three published advisories (GHSA-69rp-mmxg-f33g, GHSA-x3pc-7mcg-p4r2, and GHSA-p9q2-3w37-w9wr).
+
 ## 0.1.1
 
 Still a pre-release on the Visual Studio Marketplace.
